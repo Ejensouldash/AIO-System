@@ -144,6 +144,13 @@ model User {
   uploadedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentUploader")
   reviewedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentReviewer")
   createdSalesOrders SalesOrder[]          @relation("SalesOrderCreator")
+
+  // Assets & Facilities Maintenance (FMS) relations
+  assetAssignments               AssetAssignment[]
+  assignedMaintenanceTickets     MaintenanceTicket[] @relation("MaintenanceTicketAssignee")
+  createdMaintenanceTickets      MaintenanceTicket[] @relation("MaintenanceTicketCreator")
+  acknowledgedMaintenanceTickets MaintenanceTicket[] @relation("MaintenanceTicketAcknowledger")
+  closedMaintenanceTickets       MaintenanceTicket[] @relation("MaintenanceTicketCloser")
 }
 
 model Branch {
@@ -1173,4 +1180,426 @@ model CustomerSkuPrice {
   @@unique([customerId, sku])
   @@index([customerId])
   @@index([sku])
+}
+
+// ---------------------------------------------------------------------------------------------
+// COMPANY ASSETS MANAGEMENT
+// ---------------------------------------------------------------------------------------------
+
+enum AssetStatus {
+  AVAILABLE
+  ASSIGNED
+  MAINTENANCE
+  RETIRED
+}
+
+enum AssetType {
+  IT_EQUIPMENT
+  VEHICLE
+  MACHINERY
+  FURNITURE
+  SAFETY
+  OTHER
+  ICT_EQUIPMENT
+  OFFICE_EQUIPMENT
+  EVENT_EQUIPMENT
+  TOOLS
+  SAFETY_EQUIPMENT
+  MACHINE
+  ELECTRICAL_EQUIPMENT
+}
+
+model Department {
+  id     String  @id @default(uuid())
+  name   String  @unique
+  code   String? @unique
+  assets Asset[]
+}
+
+model Location {
+  id     String  @id @default(uuid())
+  name   String
+  block  String?
+  state  String?
+  city   String?
+  assets Asset[]
+}
+
+model Asset {
+  id           String  @id @default(uuid())
+  assetTag     String  @unique
+  name         String
+  brand        String?
+  model        String?
+  serialNumber String?
+  deviceId     String?
+  description  String? @db.Text
+
+  condition String?
+  imageUrl  String?
+
+  type   AssetType   @default(OTHER)
+  status AssetStatus @default(AVAILABLE)
+
+  purchaseDate DateTime? @db.Date
+  price        Float?
+  supplier     String?
+  warrantyInfo String?
+
+  plateNumber String?
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  assignments AssetAssignment[]
+  maintenance MaintenanceLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AssetAssignment {
+  id      String @id @default(uuid())
+  assetId String
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  checkoutDate DateTime  @default(now())
+  returnDate   DateTime?
+  remarks      String?
+}
+
+model MaintenanceLog {
+  id      String @id @default(uuid())
+  assetId String
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  date        DateTime @default(now())
+  cost        Float?
+  vendor      String?
+  description String
+  resolution  String?
+}
+
+// ---------------------------------------------------------------------------------------------
+// FACILITIES MAINTENANCE SYSTEM (FMS)
+// ---------------------------------------------------------------------------------------------
+
+enum MaintenanceTicketType {
+  MECHANICAL
+  CIVIL
+  ELECTRICAL
+  OTHERS
+}
+
+enum MaintenanceTicketStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  AWAITING_VERIFICATION
+  AWAITING_COSTING
+  COMPLETED
+  CLOSED
+  CANCELLED
+  REJECTED
+}
+
+enum MaintenanceTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MaintenancePhotoCategory {
+  INITIAL_COMPLAINT
+  BEFORE
+  PROGRESS
+  AFTER
+}
+
+enum MaintenanceCostCategory {
+  SPARE_PART
+  LABOUR
+  CONTRACTOR
+  OTHER
+}
+
+model MaintenanceTicket {
+  id              String                    @id @default(uuid())
+  ticketNumber    Int                       @unique @default(autoincrement())
+  legacyProjectId String?
+
+  title        String
+  reasonOfWork String?                   @db.Text
+  ticketType   MaintenanceTicketType     @default(MECHANICAL)
+  priority     MaintenanceTicketPriority @default(MEDIUM)
+  status       MaintenanceTicketStatus   @default(OPEN)
+
+  location     String
+  specificArea String?
+
+  requesterName  String
+  requesterPhone String
+  requesterEmail String?
+  requesterToken String? @unique
+  createdById    String?
+  createdBy      User?   @relation("MaintenanceTicketCreator", fields: [createdById], references: [id])
+
+  // PIC Accountability
+  acknowledgedById String?
+  acknowledgedBy   User?     @relation("MaintenanceTicketAcknowledger", fields: [acknowledgedById], references: [id])
+  acknowledgedAt   DateTime?
+  picAgreement     Boolean   @default(false)
+
+  // Assignment
+  assigneeId      String?
+  assignee        User?   @relation("MaintenanceTicketAssignee", fields: [assigneeId], references: [id])
+  assigneeName    String?
+  contractorToken String? @unique
+  contractorPhone String?
+  contractorEmail String?
+
+  // Scheduling & KPI
+  targetStartDate DateTime?
+  targetDateline  DateTime?
+  estimatedDays   Float?
+  startedAt       DateTime?
+  workCompletedAt DateTime?
+  completedAt     DateTime?
+  closedAt        DateTime?
+
+  kpiDays         Int?    @default(0)
+  kpiResponseMins Int?
+  kpiRepairHours  Float?
+  kpiStatus       String?
+
+  rootCause     String? @db.Text
+  resolution    String? @db.Text
+  internalNotes String? @db.Text
+  noPhotoReason String?
+  verifiedBy    String?
+  handover      String?
+
+  // Requester Acceptance & Verification
+  verifiedByRequester Boolean   @default(false)
+  requesterFeedback   String?
+  requesterVerifiedAt DateTime?
+
+  // Closure
+  closedById          String?
+  closedBy            User?   @relation("MaintenanceTicketCloser", fields: [closedById], references: [id])
+  jobSheetNumber      String? @unique
+  jobSheetPdfUrl      String?
+  technicianSignature String? @db.Text
+  requesterSignature  String? @db.Text
+  picSignature        String? @db.Text
+
+  photoUrl       String?
+  requestPdfUrl  String?
+  requestPdfName String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  costs            MaintenanceTicketCost[]
+  photos           MaintenanceTicketPhoto[]
+  activityLogs     MaintenanceActivityLog[]
+  purchaseRequests MaintenancePurchaseRequest[]
+
+  @@index([status])
+  @@index([ticketType])
+  @@index([createdAt])
+  @@index([requesterToken])
+  @@index([contractorToken])
+}
+
+model MaintenanceTicketPhoto {
+  id             String                   @id @default(uuid())
+  ticketId       String
+  ticket         MaintenanceTicket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  category       MaintenancePhotoCategory
+  objectKey      String
+  fileUrl        String
+  fileName       String
+  fileSize       Int?
+  mimeType       String                   @default("image/jpeg")
+  caption        String?
+  uploadedByName String?
+  createdAt      DateTime                 @default(now())
+
+  @@index([ticketId])
+  @@index([category])
+}
+
+model MaintenanceTicketCost {
+  id        String                  @id @default(uuid())
+  ticketId  String
+  ticket    MaintenanceTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  category  MaintenanceCostCategory @default(SPARE_PART)
+  itemId    String?
+  itemName  String
+  quantity  Float                   @default(1.0)
+  unit      String                  @default("PCS")
+  unitPrice Float                   @default(0.0)
+  amount    Float
+  remarks   String?
+  createdAt DateTime                @default(now())
+
+  @@index([ticketId])
+}
+
+model MaintenanceActivityLog {
+  id        String            @id @default(uuid())
+  ticketId  String
+  ticket    MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actorName String
+  actorRole String
+  action    String
+  details   String?           @db.Text
+  isPublic  Boolean           @default(false)
+  createdAt DateTime          @default(now())
+
+  @@index([ticketId])
+}
+
+model MaintenanceNotificationRecipient {
+  id         String                 @id @default(uuid())
+  name       String
+  email      String
+  ticketType MaintenanceTicketType?
+  isEnabled  Boolean                @default(true)
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+
+  @@index([isEnabled])
+  @@index([ticketType])
+}
+
+model MaintenanceNotificationOutbox {
+  id        String    @id @default(uuid())
+  ticketId  String?
+  to        String
+  subject   String
+  html      String    @db.Text
+  status    String    @default("PENDING")
+  error     String?   @db.Text
+  attempts  Int       @default(0)
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status])
+}
+
+model MaintenanceItem {
+  id           String                           @id @default(uuid())
+  name         String
+  brand        String?
+  location     String                           @default("Main Plant")
+  quantity     Int                              @default(0)
+  unit         String                           @default("pcs")
+  pricePerUnit Float                            @default(0)
+  imageUrl     String?
+  department   String?                          @default("BOS")
+  createdAt    DateTime                         @default(now())
+  updatedAt    DateTime                         @updatedAt
+  logs         MaintenanceStockLog[]
+  prItems      MaintenancePurchaseRequestItem[]
+
+  @@unique([name, location])
+}
+
+model MaintenanceStockLog {
+  id           String          @id @default(uuid())
+  itemId       String
+  item         MaintenanceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  type         String
+  quantity     Int
+  totalPrice   Float?
+  pricePerUnit Float?
+  department   String?         @default("BOS")
+  handledBy    String
+  remarks      String?
+  createdAt    DateTime        @default(now())
+}
+
+model MaintenancePurchaseRequest {
+  id           String             @id @default(uuid())
+  prNumber     String             @unique
+  company      String             @default("LANGKAWI WATER INDUSTRY SDN. BHD.")
+  department   String             @default("MAINTENANCE / ENGINEERING")
+  dateRequired DateTime
+  status       String             @default("PENDING_APPROVAL")
+  ticketId     String?
+  ticket       MaintenanceTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  requesterName       String
+  requesterDepartment String    @default("MAINTENANCE")
+  requesterSignature  String?   @db.Text
+  requesterSignedAt   DateTime? @default(now())
+
+  approvedByName     String?
+  approverDepartment String?
+  approverSignature  String?   @db.Text
+  approvedAt         DateTime?
+  approvalRemarks    String?
+
+  estimatedDeliveryDate DateTime?
+  deliveryRemarks       String?   @db.Text
+  deliveryUpdatedByName String?
+  deliveryUpdatedAt     DateTime?
+
+  receivedByName     String?
+  receiverDepartment String?
+  receiverSignature  String?   @db.Text
+  receivedAt         DateTime?
+  receivedPhotoUrl   String?
+
+  damageReportReason   String?   @db.Text
+  damageReportPhotoUrl String?
+  damageReportedByName String?
+  damageReportedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items        MaintenancePurchaseRequestItem[]
+  activityLogs MaintenancePurchaseRequestLog[]
+
+  @@index([status])
+  @@index([prNumber])
+  @@index([ticketId])
+}
+
+model MaintenancePurchaseRequestItem {
+  id              String                     @id @default(uuid())
+  prId            String
+  pr              MaintenancePurchaseRequest @relation(fields: [prId], references: [id], onDelete: Cascade)
+  itemId          String?
+  item            MaintenanceItem?           @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  itemRequested   String
+  brand           String?
+  stockBalance    Int                        @default(0)
+  quantityRequest Int
+  projectMachine  String
+
+  @@index([prId])
+}
+
+model MaintenancePurchaseRequestLog {
+  id        String                     @id @default(uuid())
+  prId      String
+  pr        MaintenancePurchaseRequest @relation(fields: [prId], references: [id], onDelete: Cascade)
+  action    String
+  actorName String
+  details   String                     @db.Text
+  createdAt DateTime                   @default(now())
+
+  @@index([prId])
 }

@@ -68,6 +68,29 @@ const MODULE_CATEGORIES: CategoryDef[] = [
     ],
   },
   {
+    id: "MAINTENANCE",
+    name: "Facilities Maintenance (FMS)",
+    icon: Wrench,
+    iconClass: "bg-cyan-50 text-cyan-600 border-cyan-100",
+    modules: [
+      { id: "MAINTENANCE_TICKETS_MANAGE", name: "FMS Work Requests & Management", description: "Manage, acknowledge, assign PIC/technicians, update status, and close facilities work requests.", icon: Wrench },
+      { id: "MAINTENANCE_DASHBOARD", name: "FMS Inventory Dashboard", description: "Log spare-part stock check-ins, withdrawals, and weighted-average costing.", icon: LayoutDashboard },
+      { id: "MAINTENANCE_INVENTORY_EDIT", name: "FMS Inventory Master Edit", description: "Authority to edit, rename, or update master item names and brand details in FMS Inventory.", icon: FilePenLine },
+      { id: "MAINTENANCE_ASSETS", name: "FMS Asset Ledger", description: "Access to view, check-in, withdraw, and audit the FMS asset ledger.", icon: Boxes },
+      { id: "MAINTENANCE_TECHNICIAN", name: "FMS Technician Assignment", description: "Designate user as an internal technician eligible for work request assignments.", icon: UserCheck },
+      { id: "MAINTENANCE_PR_APPROVE", name: "FMS Purchase Requisition Approval", description: "Approve or reject maintenance purchase requisitions.", icon: FileCheck },
+    ],
+  },
+  {
+    id: "ASSETS",
+    name: "Company Assets",
+    icon: QrCode,
+    iconClass: "bg-teal-50 text-teal-600 border-teal-100",
+    modules: [
+      { id: "ASSETS", name: "Company Assets & QR Tracking", description: "Manage company asset registry, scan/audit QR tags, generate blank QR stickers, and export asset reports.", icon: QrCode },
+    ],
+  },
+  {
     id: "ADMINISTRATION",
     name: "System Administration",
     icon: ShieldCheck,

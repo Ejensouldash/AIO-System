@@ -77,6 +77,13 @@ async function main() {
     'SECURITY_GATEPASS',
     'PALLET_LEDGER',
     'RAW_MATERIAL_WITHDRAWAL',
+    'ASSETS',
+    'MAINTENANCE_TICKETS_MANAGE',
+    'MAINTENANCE_DASHBOARD',
+    'MAINTENANCE_INVENTORY_EDIT',
+    'MAINTENANCE_ASSETS',
+    'MAINTENANCE_TECHNICIAN',
+    'MAINTENANCE_PR_APPROVE',
     'USERS',
     'SETTINGS',
   ]
@@ -129,6 +136,49 @@ async function main() {
       modules: ['SECURITY_GATEPASS'],
     },
   })
+
+  // 6. Seed Default Asset Master Dropdowns (Departments & Locations) — Operational Asset & FMS tables remain 100% empty
+  const defaultDepartments = [
+    { code: 'PRD', name: 'Production Department' },
+    { code: 'LNW', name: 'Logistics and Warehouse' },
+    { code: 'MNT', name: 'Facilities & Maintenance' },
+    { code: 'SOD', name: 'Sales Ordering Department' },
+    { code: 'BDD', name: 'Business Development Department' },
+    { code: 'FIN', name: 'Finance Department' },
+    { code: 'HRD', name: 'Human Resources Department' },
+    { code: 'ITD', name: 'Information Technology Department' },
+    { code: 'HSE', name: 'Health, Safety & Environment' },
+    { code: 'QAQ', name: 'Quality Assurance & QC' },
+    { code: 'CPD', name: 'Corporate & Admin Department' },
+    { code: 'SEC', name: 'Security Department' },
+  ]
+
+  for (const dept of defaultDepartments) {
+    await prisma.department.upsert({
+      where: { code: dept.code },
+      update: {},
+      create: { code: dept.code, name: dept.name },
+    })
+  }
+
+  const defaultLocations = [
+    { name: 'Main Production Plant', block: 'Plant A', city: 'Langkawi', state: 'Kedah' },
+    { name: 'Packaging & Bottling Area', block: 'Plant B', city: 'Langkawi', state: 'Kedah' },
+    { name: 'Warehouse & Loading Bay', block: 'WH-01', city: 'Langkawi', state: 'Kedah' },
+    { name: 'Headquarters / Admin Office', block: 'HQ', city: 'Langkawi', state: 'Kedah' },
+    { name: 'Maintenance Workshop', block: 'FMS-01', city: 'Langkawi', state: 'Kedah' },
+    { name: 'Guardhouse & Main Gate', block: 'Gate 1', city: 'Langkawi', state: 'Kedah' },
+  ]
+
+  for (const loc of defaultLocations) {
+    const existingLoc = await prisma.location.findFirst({
+      where: { name: loc.name },
+      select: { id: true },
+    })
+    if (!existingLoc) {
+      await prisma.location.create({ data: loc })
+    }
+  }
 
   console.log('Seed completed successfully.')
   console.log('Default SuperAdmin: admin@aio-system.local / Admin@aio2026!')

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { LogOut, User, Menu, PanelLeftClose, PanelLeftOpen, Bell, Truck, ArrowRight, ExternalLink } from "lucide-react"
+import { LogOut, User, PanelLeftClose, PanelLeftOpen, Bell, Truck, ArrowRight, ExternalLink } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
@@ -37,29 +37,32 @@ export function Topbar({
     user?.role === "SUPERADMIN" ||
     (Array.isArray(user?.modules) && user.modules.includes("WAREHOUSE"))
 
-  // Keep notifications fresh via background polling for warehouse staff
+  // Fetch immediately on mount (non-blocking) + keep fresh via background polling
   useEffect(() => {
     if (!isWarehouseStaff) return
 
+    let active = true
     const fetchNotifications = async () => {
       try {
         const res = await fetch("/api/warehouse/notifications")
-        if (res.ok) {
+        if (res.ok && active) {
           const data = await res.json()
           if (Array.isArray(data.incomingSalesOrders)) {
             setOrders(data.incomingSalesOrders)
           }
         }
-      } catch (err) {
+      } catch {
         // Ignore network polling glitches silently
       }
     }
 
+    fetchNotifications()
     const interval = setInterval(fetchNotifications, 30_000)
     const handleFocus = () => fetchNotifications()
     window.addEventListener("focus", handleFocus)
 
     return () => {
+      active = false
       clearInterval(interval)
       window.removeEventListener("focus", handleFocus)
     }
@@ -103,19 +106,35 @@ export function Topbar({
   else if (pathname.includes("/forms/sales-ordering/orders")) title = "Sales Orders"
   else if (pathname.includes("/forms/sales-ordering/documents")) title = "Document Control"
   else if (pathname.includes("/forms/sales-ordering")) title = "Sales Ordering Department"
+  else if (pathname.includes("/forms/maintenance/tickets/service-requests")) title = "Service Requests"
+  else if (pathname.includes("/forms/maintenance/tickets/notifications")) title = "FMS Email Alerts & Outbox"
+  else if (pathname.includes("/forms/maintenance/tickets/qr")) title = "FMS Work Request QR Poster"
+  else if (pathname.includes("/forms/maintenance/tickets/new")) title = "New FMS Work Request"
+  else if (pathname.includes("/forms/maintenance/tickets")) title = "FMS Work Requests"
+  else if (pathname.includes("/forms/maintenance/dashboard")) title = "FMS Inventory Dashboard"
+  else if (pathname.includes("/forms/maintenance/assets")) title = "FMS Asset Ledger"
+  else if (pathname.includes("/forms/maintenance")) title = "Facilities Maintenance (FMS)"
+  else if (pathname.includes("/dashboard/assets/list")) title = "Master Asset List"
+  else if (pathname.includes("/dashboard/assets/new")) title = "Register New Asset"
+  else if (pathname.includes("/dashboard/assets/audit")) title = "Asset Audit & QR Scanner"
+  else if (pathname.includes("/dashboard/assets/qr") || pathname.includes("/dashboard/assets/print-qr")) title = "Asset QR Sticker Printing"
+  else if (pathname.includes("/dashboard/assets/report")) title = "Asset Registry Report"
+  else if (pathname.includes("/dashboard/assets/")) title = "Asset Details"
+  else if (pathname.includes("/dashboard/assets")) title = "Enterprise Assets"
   else if (pathname.includes("/users")) title = "User Administration"
   else if (pathname.includes("/settings")) title = "Account & Profile Settings"
 
   return (
-    <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 md:px-6 shadow-sm sticky top-0 z-30 transition-colors">
-      <div className="flex items-center min-w-0">
+    <header className="bg-white/95 backdrop-blur-md md:bg-white border-b border-gray-200 h-14 md:h-16 flex items-center justify-between px-3 md:px-6 shadow-sm sticky top-0 z-30 transition-colors">
+      <div className="flex items-center min-w-0 gap-2 md:gap-0">
         {onMenuClick && (
-          <button 
+          <button
             onClick={onMenuClick}
-            className="mr-3 md:hidden p-2 -ml-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 rounded-lg transition-colors"
-            aria-label="Open Mobile Menu"
+            className="md:hidden w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center font-black text-white text-sm shadow-sm shrink-0"
+            aria-label="Open Mobile App Menu"
+            title="Open Apps Menu"
           >
-            <Menu className="h-5 w-5" />
+            A
           </button>
         )}
         {onToggleCollapse && (
@@ -128,7 +147,17 @@ export function Topbar({
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5 text-cyan-600" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>
         )}
-        <h2 className="text-lg md:text-xl font-black text-slate-800 tracking-tight truncate">{title}</h2>
+        <div className="min-w-0">
+          <p className="md:hidden text-[9px] font-extrabold uppercase tracking-widest text-cyan-600 leading-none mb-0.5">
+            AIO Operations
+          </p>
+          <h2
+            key={title}
+            className="text-sm sm:text-base md:text-xl font-black text-slate-800 tracking-tight truncate animate-title-slide leading-tight"
+          >
+            {title}
+          </h2>
+        </div>
       </div>
       
       <div className="flex items-center space-x-3 sm:space-x-4">
@@ -233,15 +262,15 @@ export function Topbar({
           <span className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 hidden sm:block">{user.name}</span>
         </Link>
         
-        <div className="h-6 w-px bg-gray-300 mx-1"></div>
+        <div className="hidden md:block h-6 w-px bg-gray-300 mx-1"></div>
         
         <button 
           onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center text-sm font-bold text-red-600 hover:text-red-700 transition-colors cursor-pointer"
+          className="hidden md:flex items-center text-sm font-bold text-red-600 hover:text-red-700 transition-colors cursor-pointer"
           title="Sign Out"
         >
           <LogOut className="h-4 w-4 mr-1.5" />
-          <span className="hidden sm:block">Sign out</span>
+          <span>Sign out</span>
         </button>
       </div>
     </header>
