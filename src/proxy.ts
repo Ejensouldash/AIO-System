@@ -8,7 +8,10 @@ export default auth((req) => {
   const { nextUrl } = req
   const isLoggedIn = !!req.auth
   const isAuthRoute = nextUrl.pathname.startsWith("/login")
-  const isPublicRoute = nextUrl.pathname.startsWith("/public/") || nextUrl.pathname.startsWith("/api/auth")
+  const isPublicRoute =
+    nextUrl.pathname.startsWith("/public/") ||
+    nextUrl.pathname.startsWith("/maintenance/work/") ||
+    nextUrl.pathname.startsWith("/api/auth")
 
   if (isPublicRoute) {
     return NextResponse.next()

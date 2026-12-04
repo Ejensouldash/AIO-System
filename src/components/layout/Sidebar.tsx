@@ -1,47 +1,58 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useState, useEffect } from "react"
-import { 
-  LayoutDashboard, 
-  ShoppingCart, 
-  Factory, 
-  Warehouse, 
-  Users, 
-  Settings, 
-  ChevronDown, 
-  ChevronRight,
+import { usePathname, useRouter } from "next/navigation"
+import { useState, useEffect, useCallback } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Factory,
+  Warehouse,
+  Users,
+  Settings,
+  ChevronDown,
   X,
-  FileCheck,
-  FileSearch,
-  ShieldCheck,
   Package,
-  Truck,
-  ClipboardCheck,
-  AlertOctagon,
-  FileBarChart,
-  ClipboardList,
-  History,
+  Wrench,
+  Loader2,
+  type LucideIcon,
 } from "lucide-react"
 
-export function Sidebar({ 
-  role, 
-  user, 
+type SubMenuItem = {
+  label: string
+  href: string
+  isActive: (path: string) => boolean
+}
+
+type AccordionSection = {
+  key: string
+  title: string
+  href: string
+  icon: LucideIcon
+  iconColorClass: string
+  collapsedActiveBg: string
+  subActiveClass: string
+  isGroupActive: (path: string) => boolean
+  items: SubMenuItem[]
+}
+
+export function Sidebar({
+  role,
+  user,
   onMobileClose,
   isCollapsed,
-  onToggleCollapse
-}: { 
-  role: string, 
-  user: any, 
-  onMobileClose?: () => void,
-  isCollapsed?: boolean,
+}: {
+  role: string
+  user: any
+  onMobileClose?: () => void
+  isCollapsed?: boolean
   onToggleCollapse?: () => void
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
-  // Clear pendingHref once navigation finishes and pathname updates
   useEffect(() => {
     setPendingHref(null)
   }, [pathname])
@@ -49,22 +60,43 @@ export function Sidebar({
   const currentPath = pendingHref || pathname
 
   const isSuperAdmin = role === "SUPERADMIN"
-  const userModules = new Set(user?.modules || [])
+  const userModules = new Set<string>(user?.modules || [])
 
   const hasAccess = (mod: string) => isSuperAdmin || userModules.has(mod)
-  const hasAnyAccess = (mods: string[]) => isSuperAdmin || mods.some(m => userModules.has(m))
+  const hasAnyAccess = (mods: string[]) => isSuperAdmin || mods.some((m) => userModules.has(m))
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     salesOrdering: true,
     production: true,
     warehouse: true,
+    fms: true,
+    assets: true,
   })
 
   const toggleSection = (key: string) => {
-    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  // Sales Ordering tab permission check
+  const prefetchRoute = useCallback(
+    (href: string) => {
+      try {
+        router.prefetch(href)
+      } catch {
+        // Ignore prefetch errors
+      }
+    },
+    [router]
+  )
+
+  const handleLinkClick = (href: string) => {
+    if (href !== pathname) {
+      setPendingHref(href)
+    }
+    if (onMobileClose) onMobileClose()
+  }
+
+  const isPending = (href: string) => pendingHref === href && pathname !== href
+
   const canSODTab = (tabModule: string) =>
     isSuperAdmin || userModules.has("SALES_ORDERING") || userModules.has(tabModule)
 
@@ -88,21 +120,194 @@ export function Sidebar({
     "RAW_MATERIAL_WITHDRAWAL",
     "PALLET_LEDGER",
   ])
+  const showFMS = hasAnyAccess([
+    "MAINTENANCE_TICKETS_MANAGE",
+    "MAINTENANCE_DASHBOARD",
+    "MAINTENANCE_ASSETS",
+    "MAINTENANCE_TECHNICIAN",
+    "FORMS",
+  ])
+  const showAssets = hasAccess("ASSETS")
 
-  // Submenu items for Sales Ordering
-  const sodSubmenu = [
-    ...(canSODTab("SALES_ORDERING_DASHBOARD") ? [{ label: "Dashboard", href: "/forms/sales-ordering" }] : []),
-    ...(canSODTab("SALES_ORDERING_CUSTOMERS") ? [{ label: "Customers", href: "/forms/sales-ordering/customers" }] : []),
-    ...(canSODTab("SALES_ORDERING_DOCUMENTS") ? [{ label: "Documents", href: "/forms/sales-ordering/documents" }] : []),
-    ...(canSODTab("SALES_ORDERING_INTAKE") ? [{ label: "PO Upload", href: "/forms/sales-ordering/intake" }] : []),
-    ...(canSODTab("SALES_ORDERING_CREDIT_CHECK") ? [{ label: "PO-SOA Check", href: "/forms/sales-ordering/credit-check" }] : []),
-    ...(canSODTab("SALES_ORDERING_ORDERS") ? [{ label: "Sales Orders", href: "/forms/sales-ordering/orders" }] : []),
+  const fmsEntryHref = hasAccess("MAINTENANCE_TICKETS_MANAGE")
+    ? "/forms/maintenance/tickets"
+    : hasAccess("MAINTENANCE_DASHBOARD")
+    ? "/forms/maintenance/dashboard"
+    : hasAccess("MAINTENANCE_ASSETS")
+    ? "/forms/maintenance/assets"
+    : "/forms/maintenance/tickets/service-requests"
+
+  const sections: AccordionSection[] = [
+    ...(showSOD
+      ? [
+          {
+            key: "salesOrdering",
+            title: "Sales Ordering",
+            href: "/forms/sales-ordering",
+            icon: ShoppingCart,
+            iconColorClass: "text-cyan-400",
+            collapsedActiveBg: "bg-cyan-600 text-white",
+            subActiveClass: "bg-cyan-600/30 text-cyan-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/sales-ordering"),
+            items: [
+              ...(canSODTab("SALES_ORDERING_DASHBOARD")
+                ? [{ label: "Dashboard", href: "/forms/sales-ordering", isActive: (p: string) => p === "/forms/sales-ordering" }]
+                : []),
+              ...(canSODTab("SALES_ORDERING_CUSTOMERS")
+                ? [{ label: "Customers", href: "/forms/sales-ordering/customers", isActive: (p: string) => p.startsWith("/forms/sales-ordering/customers") }]
+                : []),
+              ...(canSODTab("SALES_ORDERING_DOCUMENTS")
+                ? [{ label: "Documents", href: "/forms/sales-ordering/documents", isActive: (p: string) => p.startsWith("/forms/sales-ordering/documents") }]
+                : []),
+              ...(canSODTab("SALES_ORDERING_INTAKE")
+                ? [{ label: "PO Upload", href: "/forms/sales-ordering/intake", isActive: (p: string) => p.startsWith("/forms/sales-ordering/intake") }]
+                : []),
+              ...(canSODTab("SALES_ORDERING_CREDIT_CHECK")
+                ? [{ label: "PO-SOA Check", href: "/forms/sales-ordering/credit-check", isActive: (p: string) => p.startsWith("/forms/sales-ordering/credit-check") }]
+                : []),
+              ...(canSODTab("SALES_ORDERING_ORDERS")
+                ? [{ label: "Sales Orders", href: "/forms/sales-ordering/orders", isActive: (p: string) => p.startsWith("/forms/sales-ordering/orders") }]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...(showProduction
+      ? [
+          {
+            key: "production",
+            title: "Production",
+            href: "/forms/dashboard",
+            icon: Factory,
+            iconColorClass: "text-emerald-400",
+            collapsedActiveBg: "bg-emerald-600 text-white",
+            subActiveClass: "bg-emerald-600/30 text-emerald-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/production") || p === "/forms/dashboard",
+            items: [
+              { label: "Dashboard", href: "/forms/dashboard", isActive: (p: string) => p === "/forms/dashboard" },
+              { label: "Forms Home & Reports", href: "/forms/production", isActive: (p: string) => p === "/forms/production" },
+              { label: "Daily KAR Logs", href: "/forms/production/daily-report", isActive: (p: string) => p.startsWith("/forms/production/daily-report") },
+              { label: "Handover Form", href: "/forms/production/handover/new", isActive: (p: string) => p.startsWith("/forms/production/handover") },
+              { label: "Production Stock", href: "/forms/production/stock", isActive: (p: string) => p.startsWith("/forms/production/stock") },
+            ],
+          },
+        ]
+      : []),
+    ...(showWarehouse
+      ? [
+          {
+            key: "warehouse",
+            title: "Warehouse & Logistics",
+            href: "/forms/warehouse/overview",
+            icon: Warehouse,
+            iconColorClass: "text-amber-400",
+            collapsedActiveBg: "bg-amber-600 text-white",
+            subActiveClass: "bg-amber-600/30 text-amber-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/warehouse"),
+            items: [
+              { label: "Dashboard", href: "/forms/warehouse/overview", isActive: (p: string) => p === "/forms/warehouse/overview" },
+              { label: "Live Inventory & Transfers", href: "/forms/warehouse/dashboard", isActive: (p: string) => p === "/forms/warehouse/dashboard" },
+              { label: "Distribution Orders (DO)", href: "/forms/warehouse/distribution", isActive: (p: string) => p.startsWith("/forms/warehouse/distribution") },
+              {
+                label: "Gatepass Planning",
+                href: "/forms/warehouse/gatepass",
+                isActive: (p: string) =>
+                  p === "/forms/warehouse/gatepass" || (p.startsWith("/forms/warehouse/gatepass") && !p.includes("/security")),
+              },
+              { label: "Security Gate Scanner", href: "/forms/warehouse/gatepass/security", isActive: (p: string) => p.startsWith("/forms/warehouse/gatepass/security") },
+              { label: "Material Withdrawal", href: "/forms/warehouse/reports/raw-material", isActive: (p: string) => p.startsWith("/forms/warehouse/reports/raw-material") },
+              { label: "Quarantine & Returns", href: "/forms/warehouse/quarantine", isActive: (p: string) => p.startsWith("/forms/warehouse/quarantine") },
+            ],
+          },
+        ]
+      : []),
+    ...(showFMS
+      ? [
+          {
+            key: "fms",
+            title: "Facilities Maintenance",
+            href: fmsEntryHref,
+            icon: Wrench,
+            iconColorClass: "text-sky-400",
+            collapsedActiveBg: "bg-sky-600 text-white",
+            subActiveClass: "bg-sky-600/30 text-sky-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/maintenance"),
+            items: [
+              ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
+                ? [
+                    {
+                      label: "FMS Work Request",
+                      href: "/forms/maintenance/tickets",
+                      isActive: (p: string) =>
+                        p.startsWith("/forms/maintenance/tickets") &&
+                        !p.startsWith("/forms/maintenance/tickets/service-requests") &&
+                        !p.startsWith("/forms/maintenance/tickets/notifications"),
+                    },
+                  ]
+                : []),
+              {
+                label: "Service Request",
+                href: "/forms/maintenance/tickets/service-requests",
+                isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/service-requests"),
+              },
+              ...(hasAnyAccess(["MAINTENANCE_DASHBOARD", "MAINTENANCE_TICKETS_MANAGE"])
+                ? [
+                    {
+                      label: "FMS Inventory",
+                      href: "/forms/maintenance/dashboard",
+                      isActive: (p: string) => p.startsWith("/forms/maintenance/dashboard"),
+                    },
+                  ]
+                : []),
+              ...(hasAccess("MAINTENANCE_ASSETS")
+                ? [
+                    {
+                      label: "FMS Asset",
+                      href: "/forms/maintenance/assets",
+                      isActive: (p: string) => p.startsWith("/forms/maintenance/assets"),
+                    },
+                  ]
+                : []),
+              ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
+                ? [
+                    {
+                      label: "Email Alerts & Outbox",
+                      href: "/forms/maintenance/tickets/notifications",
+                      isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/notifications"),
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...(showAssets
+      ? [
+          {
+            key: "assets",
+            title: "Assets",
+            href: "/dashboard/assets",
+            icon: Package,
+            iconColorClass: "text-teal-400",
+            collapsedActiveBg: "bg-teal-600 text-white",
+            subActiveClass: "bg-teal-600/30 text-teal-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/dashboard/assets"),
+            items: [
+              { label: "Dashboard", href: "/dashboard/assets", isActive: (p: string) => p === "/dashboard/assets" },
+              { label: "Master List", href: "/dashboard/assets/list", isActive: (p: string) => p.startsWith("/dashboard/assets/list") },
+              { label: "Add Asset", href: "/dashboard/assets/new", isActive: (p: string) => p.startsWith("/dashboard/assets/new") },
+              { label: "Scan QR & Audit", href: "/dashboard/assets/audit", isActive: (p: string) => p.startsWith("/dashboard/assets/audit") },
+              {
+                label: "Print QR Stickers",
+                href: "/dashboard/assets/qr",
+                isActive: (p: string) => p.startsWith("/dashboard/assets/qr") || p.startsWith("/dashboard/assets/print-qr"),
+              },
+              { label: "Asset Report", href: "/dashboard/assets/report", isActive: (p: string) => p.startsWith("/dashboard/assets/report") },
+            ],
+          },
+        ]
+      : []),
   ]
-
-  const handleLinkClick = (href: string) => {
-    setPendingHref(href)
-    if (onMobileClose) onMobileClose()
-  }
 
   return (
     <aside className={`h-full bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transition-all duration-300 ${isCollapsed ? "w-20" : "w-64"}`}>
@@ -127,8 +332,8 @@ export function Sidebar({
         )}
 
         {onMobileClose && (
-          <button 
-            onClick={onMobileClose} 
+          <button
+            onClick={onMobileClose}
             className="md:hidden text-slate-400 hover:text-white p-1 rounded-md"
             aria-label="Close Sidebar"
           >
@@ -142,387 +347,184 @@ export function Sidebar({
         {/* Control Tower Dashboard */}
         <Link
           href="/dashboard"
+          prefetch={true}
+          onMouseEnter={() => prefetchRoute("/dashboard")}
           onClick={() => handleLinkClick("/dashboard")}
-          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             currentPath === "/dashboard"
               ? "bg-cyan-600 text-white shadow-sm"
               : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
           }`}
-          title="Supply Chain Control Tower"
+          title="Control Tower"
         >
-          <LayoutDashboard className="h-5 w-5 shrink-0" />
-          {!isCollapsed && <span>Control Tower</span>}
+          <span className="flex items-center gap-3 min-w-0">
+            <LayoutDashboard className="h-5 w-5 shrink-0" />
+            {!isCollapsed && <span className="truncate">Control Tower</span>}
+          </span>
+          {!isCollapsed && isPending("/dashboard") && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+          )}
         </Link>
 
-        {/* 1. Sales Ordering Accordion (Split-Click) */}
-        {showSOD && (
-          <div>
-            {!isCollapsed ? (
-              <>
-                <div
-                  className={`flex items-center justify-between rounded-xl transition-all ${
-                    currentPath.startsWith("/forms/sales-ordering")
-                      ? "bg-slate-800/90 text-white"
-                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
-                  }`}
-                >
-                  <Link
-                    href="/forms/sales-ordering"
-                    onClick={() => handleLinkClick("/forms/sales-ordering")}
-                    className="flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-semibold min-w-0"
-                    title="Sales Ordering Dashboard"
-                  >
-                    <ShoppingCart className="h-5 w-5 shrink-0 text-cyan-400" />
-                    <span className="truncate">Sales Ordering</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      toggleSection("salesOrdering")
-                    }}
-                    className="p-2.5 text-slate-400 hover:text-white transition-colors"
-                    aria-label="Toggle Sales Ordering submenu"
-                  >
-                    {openSections.salesOrdering ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
+        {/* Animated Module Accordions */}
+        {sections.map((section) => {
+          const Icon = section.icon
+          const isOpen = !!openSections[section.key]
+          const groupActive = section.isGroupActive(currentPath)
 
-                {openSections.salesOrdering && (
-                  <div className="ml-7 mt-1 space-y-1 border-l-2 border-slate-800 pl-2">
-                    {sodSubmenu.map((item) => {
-                      const active =
-                        item.href === "/forms/sales-ordering"
-                          ? currentPath === item.href
-                          : currentPath.startsWith(item.href)
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => handleLinkClick(item.href)}
-                          className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                            active
-                              ? "bg-cyan-600/30 text-cyan-300 font-bold"
-                              : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                          }`}
-                        >
-                          {item.label}
-                        </Link>
-                      )
-                    })}
+          return (
+            <div key={section.key}>
+              {!isCollapsed ? (
+                <>
+                  <div
+                    className={`flex items-center justify-between rounded-xl transition-all ${
+                      groupActive
+                        ? "bg-slate-800/90 text-white"
+                        : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                    }`}
+                  >
+                    <Link
+                      href={section.href}
+                      prefetch={true}
+                      onMouseEnter={() => prefetchRoute(section.href)}
+                      onClick={() => handleLinkClick(section.href)}
+                      className="flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-semibold min-w-0"
+                      title={section.title}
+                    >
+                      <Icon className={`h-5 w-5 shrink-0 ${section.iconColorClass}`} />
+                      <span className="truncate">{section.title}</span>
+                      {isPending(section.href) && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300 shrink-0 ml-auto" />
+                      )}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        toggleSection(section.key)
+                      }}
+                      className="p-2.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      aria-label={`Toggle ${section.title} submenu`}
+                    >
+                      <motion.span
+                        animate={{ rotate: isOpen ? 0 : -90 }}
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        className="block"
+                      >
+                        <ChevronDown className="h-4 w-4" />
+                      </motion.span>
+                    </button>
                   </div>
-                )}
-              </>
-            ) : (
-              <Link
-                href="/forms/sales-ordering"
-                onClick={() => handleLinkClick("/forms/sales-ordering")}
-                className={`flex justify-center py-2.5 rounded-xl transition ${
-                  currentPath.startsWith("/forms/sales-ordering")
-                    ? "bg-cyan-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-                title="Sales Ordering"
-              >
-                <ShoppingCart className="h-5 w-5" />
-              </Link>
-            )}
-          </div>
-        )}
 
-        {/* 2. Production Accordion (Split-Click) */}
-        {showProduction && (
-          <div>
-            {!isCollapsed ? (
-              <>
-                <div
-                  className={`flex items-center justify-between rounded-xl transition-all ${
-                    currentPath.startsWith("/forms/production") || currentPath === "/forms/dashboard"
-                      ? "bg-slate-800/90 text-white"
-                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
-                  }`}
-                >
-                  <Link
-                    href="/forms/dashboard"
-                    onClick={() => handleLinkClick("/forms/dashboard")}
-                    className="flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-semibold min-w-0"
-                    title="Production Dashboard"
-                  >
-                    <Factory className="h-5 w-5 shrink-0 text-emerald-400" />
-                    <span className="truncate">Production</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      toggleSection("production")
-                    }}
-                    className="p-2.5 text-slate-400 hover:text-white transition-colors"
-                    aria-label="Toggle Production submenu"
-                  >
-                    {openSections.production ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="ml-7 mt-1 space-y-1 border-l-2 border-slate-800 pl-2">
+                          {section.items.map((item) => {
+                            const active = item.isActive(currentPath)
+                            const loadingThis = isPending(item.href)
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                prefetch={true}
+                                onMouseEnter={() => prefetchRoute(item.href)}
+                                onClick={() => handleLinkClick(item.href)}
+                                className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                  active
+                                    ? section.subActiveClass
+                                    : "text-slate-400 hover:text-white hover:bg-slate-800/50 hover:translate-x-0.5"
+                                }`}
+                              >
+                                <span className="truncate">{item.label}</span>
+                                {loadingThis && (
+                                  <Loader2 className="h-3 w-3 animate-spin text-cyan-300 shrink-0" />
+                                )}
+                              </Link>
+                            )
+                          })}
+                        </div>
+                      </motion.div>
                     )}
-                  </button>
-                </div>
-
-                {openSections.production && (
-                  <div className="ml-7 mt-1 space-y-1 border-l-2 border-slate-800 pl-2">
-                    {/* Strict Order: Dashboard > Forms Home & Reports > Daily KAR Logs > Handover Form > Production Stock */}
-                    <Link
-                      href="/forms/dashboard"
-                      onClick={() => handleLinkClick("/forms/dashboard")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath === "/forms/dashboard"
-                          ? "bg-emerald-600/30 text-emerald-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      href="/forms/production"
-                      onClick={() => handleLinkClick("/forms/production")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath === "/forms/production"
-                          ? "bg-emerald-600/30 text-emerald-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Forms Home & Reports
-                    </Link>
-                    <Link
-                      href="/forms/production/daily-report"
-                      onClick={() => handleLinkClick("/forms/production/daily-report")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/production/daily-report")
-                          ? "bg-emerald-600/30 text-emerald-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Daily KAR Logs
-                    </Link>
-                    <Link
-                      href="/forms/production/handover/new"
-                      onClick={() => handleLinkClick("/forms/production/handover/new")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/production/handover")
-                          ? "bg-emerald-600/30 text-emerald-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Handover Form
-                    </Link>
-                    <Link
-                      href="/forms/production/stock"
-                      onClick={() => handleLinkClick("/forms/production/stock")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/production/stock")
-                          ? "bg-emerald-600/30 text-emerald-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Production Stock
-                    </Link>
-                  </div>
-                )}
-              </>
-            ) : (
-              <Link
-                href="/forms/dashboard"
-                onClick={() => handleLinkClick("/forms/dashboard")}
-                className={`flex justify-center py-2.5 rounded-xl transition ${
-                  currentPath.startsWith("/forms/production") || currentPath === "/forms/dashboard"
-                    ? "bg-emerald-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-                title="Production Dashboard"
-              >
-                <Factory className="h-5 w-5" />
-              </Link>
-            )}
-          </div>
-        )}
-
-        {/* 3. Warehouse & Logistics Accordion (Split-Click) */}
-        {showWarehouse && (
-          <div>
-            {!isCollapsed ? (
-              <>
-                <div
-                  className={`flex items-center justify-between rounded-xl transition-all ${
-                    currentPath.startsWith("/forms/warehouse")
-                      ? "bg-slate-800/90 text-white"
-                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                  </AnimatePresence>
+                </>
+              ) : (
+                <Link
+                  href={section.href}
+                  prefetch={true}
+                  onMouseEnter={() => prefetchRoute(section.href)}
+                  onClick={() => handleLinkClick(section.href)}
+                  className={`flex justify-center py-2.5 rounded-xl transition ${
+                    groupActive
+                      ? section.collapsedActiveBg
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
                   }`}
+                  title={section.title}
                 >
-                  <Link
-                    href="/forms/warehouse/overview"
-                    onClick={() => handleLinkClick("/forms/warehouse/overview")}
-                    className="flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-semibold min-w-0"
-                    title="Warehouse Dashboard"
-                  >
-                    <Warehouse className="h-5 w-5 shrink-0 text-amber-400" />
-                    <span className="truncate">Warehouse & Logistics</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      toggleSection("warehouse")
-                    }}
-                    className="p-2.5 text-slate-400 hover:text-white transition-colors"
-                    aria-label="Toggle Warehouse submenu"
-                  >
-                    {openSections.warehouse ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
+                  {isPending(section.href) ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Icon className="h-5 w-5" />
+                  )}
+                </Link>
+              )}
+            </div>
+          )
+        })}
 
-                {openSections.warehouse && (
-                  <div className="ml-7 mt-1 space-y-1 border-l-2 border-slate-800 pl-2">
-                    {/* Dashboard at the very first position */}
-                    <Link
-                      href="/forms/warehouse/overview"
-                      onClick={() => handleLinkClick("/forms/warehouse/overview")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath === "/forms/warehouse/overview"
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/dashboard"
-                      onClick={() => handleLinkClick("/forms/warehouse/dashboard")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath === "/forms/warehouse/dashboard"
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Live Inventory & Transfers
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/distribution"
-                      onClick={() => handleLinkClick("/forms/warehouse/distribution")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/warehouse/distribution")
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Distribution Orders (DO)
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/gatepass"
-                      onClick={() => handleLinkClick("/forms/warehouse/gatepass")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath === "/forms/warehouse/gatepass" || (currentPath.startsWith("/forms/warehouse/gatepass") && !currentPath.includes("/security"))
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Gatepass Planning
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/gatepass/security"
-                      onClick={() => handleLinkClick("/forms/warehouse/gatepass/security")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/warehouse/gatepass/security")
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Security Gate Scanner
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/reports/raw-material"
-                      onClick={() => handleLinkClick("/forms/warehouse/reports/raw-material")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/warehouse/reports/raw-material")
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Material Withdrawal
-                    </Link>
-                    <Link
-                      href="/forms/warehouse/quarantine"
-                      onClick={() => handleLinkClick("/forms/warehouse/quarantine")}
-                      className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        currentPath.startsWith("/forms/warehouse/quarantine")
-                          ? "bg-amber-600/30 text-amber-300 font-bold"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                      }`}
-                    >
-                      Quarantine & Returns
-                    </Link>
-                  </div>
-                )}
-              </>
-            ) : (
-              <Link
-                href="/forms/warehouse/overview"
-                onClick={() => handleLinkClick("/forms/warehouse/overview")}
-                className={`flex justify-center py-2.5 rounded-xl transition ${
-                  currentPath.startsWith("/forms/warehouse")
-                    ? "bg-amber-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-                title="Warehouse & Logistics"
-              >
-                <Warehouse className="h-5 w-5" />
-              </Link>
-            )}
-          </div>
-        )}
-
-        <div className="my-2 border-t border-slate-800/80"></div>
+        <div className="my-2 border-t border-slate-800/80" />
 
         {/* Administration: Users (SuperAdmin only) */}
         {isSuperAdmin && (
           <Link
             href="/users"
+            prefetch={true}
+            onMouseEnter={() => prefetchRoute("/users")}
             onClick={() => handleLinkClick("/users")}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
               currentPath.startsWith("/users")
                 ? "bg-cyan-600 text-white shadow-sm"
                 : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
             }`}
             title="User Management"
           >
-            <Users className="h-5 w-5 shrink-0" />
-            {!isCollapsed && <span>User Management</span>}
+            <span className="flex items-center gap-3 min-w-0">
+              <Users className="h-5 w-5 shrink-0" />
+              {!isCollapsed && <span className="truncate">User Management</span>}
+            </span>
+            {!isCollapsed && isPending("/users") && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+            )}
           </Link>
         )}
 
-        {/* Settings (All users) */}
+        {/* Settings */}
         <Link
           href="/settings"
+          prefetch={true}
+          onMouseEnter={() => prefetchRoute("/settings")}
           onClick={() => handleLinkClick("/settings")}
-          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             currentPath.startsWith("/settings")
               ? "bg-cyan-600 text-white shadow-sm"
               : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
           }`}
-          title="Account Settings"
+          title="Settings"
         >
-          <Settings className="h-5 w-5 shrink-0" />
-          {!isCollapsed && <span>Settings</span>}
+          <span className="flex items-center gap-3 min-w-0">
+            <Settings className="h-5 w-5 shrink-0" />
+            {!isCollapsed && <span className="truncate">Settings</span>}
+          </span>
+          {!isCollapsed && isPending("/settings") && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+          )}
         </Link>
       </nav>
 

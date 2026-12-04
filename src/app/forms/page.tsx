@@ -30,6 +30,10 @@ export default async function FormsPage() {
   if (modules.includes("PRODUCTION_STOCK")) redirect("/forms/production/stock")
   if (modules.includes("TRANSFER_IN_HISTORY")) redirect("/forms/production/transfer-in/history")
   if (modules.includes("HANDOVER")) redirect("/forms/production/handover/new")
+  if (modules.includes("MAINTENANCE_TICKETS_MANAGE")) redirect("/forms/maintenance/tickets")
+  if (modules.includes("MAINTENANCE_DASHBOARD")) redirect("/forms/maintenance/dashboard")
+  if (modules.includes("MAINTENANCE_ASSETS")) redirect("/forms/maintenance/assets")
+  if (modules.includes("ASSETS")) redirect("/dashboard/assets")
 
   redirect("/dashboard")
 }
