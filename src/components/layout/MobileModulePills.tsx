@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type PillLink = {
   label: string
@@ -13,6 +14,7 @@ type PillLink = {
 
 export function MobileModulePills() {
   const pathname = usePathname()
+  const { t } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {
@@ -25,32 +27,32 @@ export function MobileModulePills() {
   if (pathname.startsWith("/dashboard/assets")) {
     activeClass = "bg-teal-600 text-white border-teal-600 shadow-sm"
     pills = [
-      { label: "Dashboard", href: "/dashboard/assets", exact: true },
-      { label: "Master List", href: "/dashboard/assets/list" },
-      { label: "+ Add", href: "/dashboard/assets/new" },
-      { label: "Scan QR", href: "/dashboard/assets/audit" },
-      { label: "Print QR", href: "/dashboard/assets/qr" },
-      { label: "Report", href: "/dashboard/assets/report" },
+      { label: t("nav.dashboard"), href: "/dashboard/assets", exact: true },
+      { label: t("nav.masterList"), href: "/dashboard/assets/list" },
+      { label: t("nav.pillAdd"), href: "/dashboard/assets/new" },
+      { label: t("nav.scanQr"), href: "/dashboard/assets/audit" },
+      { label: t("nav.pillPrintQr"), href: "/dashboard/assets/qr" },
+      { label: t("nav.pillReport"), href: "/dashboard/assets/report" },
     ]
   } else if (pathname.startsWith("/forms/production") || pathname === "/forms/dashboard") {
     activeClass = "bg-emerald-600 text-white border-emerald-600 shadow-sm"
     pills = [
-      { label: "Dashboard", href: "/forms/dashboard", exact: true },
-      { label: "Forms Home", href: "/forms/production", exact: true },
-      { label: "KAR Logs", href: "/forms/production/daily-report" },
-      { label: "Handover", href: "/forms/production/handover/new" },
-      { label: "Stock", href: "/forms/production/stock" },
+      { label: t("nav.dashboard"), href: "/forms/dashboard", exact: true },
+      { label: t("nav.formsHome"), href: "/forms/production", exact: true },
+      { label: t("nav.pillKarLogs"), href: "/forms/production/daily-report" },
+      { label: t("nav.pillHandover"), href: "/forms/production/handover/new" },
+      { label: t("nav.pillStock"), href: "/forms/production/stock" },
     ]
   } else if (pathname.startsWith("/forms/warehouse")) {
     activeClass = "bg-amber-600 text-white border-amber-600 shadow-sm"
     pills = [
-      { label: "Overview", href: "/forms/warehouse/overview", exact: true },
-      { label: "Inventory", href: "/forms/warehouse/dashboard", exact: true },
-      { label: "DO", href: "/forms/warehouse/distribution" },
-      { label: "Gatepass", href: "/forms/warehouse/gatepass", exact: true },
-      { label: "Security", href: "/forms/warehouse/gatepass/security" },
-      { label: "Material", href: "/forms/warehouse/reports/raw-material" },
-      { label: "Quarantine", href: "/forms/warehouse/quarantine" },
+      { label: t("nav.overview"), href: "/forms/warehouse/overview", exact: true },
+      { label: t("nav.pillInventory"), href: "/forms/warehouse/dashboard", exact: true },
+      { label: t("nav.pillDo"), href: "/forms/warehouse/distribution" },
+      { label: t("nav.pillGatepass"), href: "/forms/warehouse/gatepass", exact: true },
+      { label: t("nav.pillSecurity"), href: "/forms/warehouse/gatepass/security" },
+      { label: t("nav.pillMaterial"), href: "/forms/warehouse/reports/raw-material" },
+      { label: t("nav.quarantine"), href: "/forms/warehouse/quarantine" },
     ]
   }
 

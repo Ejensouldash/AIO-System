@@ -4,6 +4,7 @@ import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import SignatureCanvas from "react-signature-canvas"
 import { saveUserSignature, removeUserSignature } from "@/app/actions/user"
+import { useI18n } from "@/components/i18n/I18nProvider"
 import { 
   FileSignature, 
   X, 
@@ -28,6 +29,7 @@ interface UserSignatureProps {
 
 export function UserSignatureButton({ user }: UserSignatureProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const { pick } = useI18n()
 
   return (
     <>
@@ -38,10 +40,10 @@ export function UserSignatureButton({ user }: UserSignatureProps) {
             ? "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300"
             : "bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100 hover:text-gray-700"
         }`}
-        title={user.signatureUrl ? "Urus Tandatangan Digital" : "Rekod Tandatangan Digital"}
+        title={user.signatureUrl ? pick("Manage Digital Signature", "Urus Tandatangan Digital") : pick("Record Digital Signature", "Rekod Tandatangan Digital")}
       >
         <FileSignature className="w-3.5 h-3.5" />
-        <span>{user.signatureUrl ? "Signed" : "Sign"}</span>
+        <span>{user.signatureUrl ? pick("Signed", "Ditandatangani") : pick("Sign", "Tandatangan")}</span>
       </button>
 
       {isOpen && (
@@ -59,6 +61,7 @@ export function UserSignatureModal({
   onClose: () => void 
 }) {
   const router = useRouter()
+  const { pick, formatDate } = useI18n()
   const sigCanvas = useRef<SignatureCanvas>(null)
   
   const [isEmpty, setIsEmpty] = useState(true)
@@ -85,7 +88,7 @@ export function UserSignatureModal({
 
   const handleSave = async () => {
     if (!sigCanvas.current || sigCanvas.current.isEmpty()) {
-      setError("Sila tandatangan di dalam ruang yang disediakan terlebih dahulu.")
+      setError(pick("Please sign inside the provided box first.", "Sila tandatangan di dalam ruang yang disediakan terlebih dahulu."))
       return
     }
 
@@ -101,22 +104,22 @@ export function UserSignatureModal({
       if (res.success && res.signatureUrl) {
         setCurrentSignatureUrl(res.signatureUrl)
         setSignatureDate(new Date())
-        setSuccess("Tandatangan digital berjaya disimpan ke Cloudflare R2!")
+        setSuccess(pick("Digital signature saved to Cloudflare R2!", "Tandatangan digital berjaya disimpan ke Cloudflare R2!"))
         sigCanvas.current.clear()
         setIsEmpty(true)
         router.refresh()
       } else {
-        setError(res.error || "Gagal menyimpan tandatangan.")
+        setError(res.error || pick("Failed to save signature.", "Gagal menyimpan tandatangan."))
       }
     } catch (err: any) {
-      setError(err.message || "Ralat tidak dijangka berlaku.")
+      setError(err.message || pick("An unexpected error occurred.", "Ralat tidak dijangka berlaku."))
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleDelete = async () => {
-    if (!confirm(`Adakah anda pasti ingin memadamkan tandatangan bagi ${user.name}?`)) {
+    if (!confirm(pick(`Are you sure you want to delete the signature for ${user.name}?`, `Adakah anda pasti ingin memadamkan tandatangan bagi ${user.name}?`))) {
       return
     }
 
@@ -129,13 +132,13 @@ export function UserSignatureModal({
       if (res.success) {
         setCurrentSignatureUrl(null)
         setSignatureDate(null)
-        setSuccess("Tandatangan telah berjaya dipadam.")
+        setSuccess(pick("Signature deleted successfully.", "Tandatangan telah berjaya dipadam."))
         router.refresh()
       } else {
-        setError(res.error || "Gagal memadam tandatangan.")
+        setError(res.error || pick("Failed to delete signature.", "Gagal memadam tandatangan."))
       }
     } catch (err: any) {
-      setError(err.message || "Ralat semasa memadam tandatangan.")
+      setError(err.message || pick("Error deleting signature.", "Ralat semasa memadam tandatangan."))
     } finally {
       setIsDeleting(false)
     }
@@ -151,7 +154,7 @@ export function UserSignatureModal({
               <FileSignature className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 text-lg">Tandatangan Digital</h3>
+              <h3 className="font-bold text-gray-900 text-lg">{pick("Digital Signature", "Tandatangan Digital")}</h3>
               <p className="text-xs text-gray-500 font-medium">
                 {user.name} ({user.email})
               </p>
@@ -188,18 +191,14 @@ export function UserSignatureModal({
               <div className="flex justify-between items-center mb-3">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
-                    <Check className="w-3 h-3 mr-1" /> Aktif
+                    <Check className="w-3 h-3 mr-1" /> {pick("Active", "Aktif")}
                   </span>
-                  <span className="text-xs font-semibold text-gray-700">Tandatangan Profil Semasa</span>
+                  <span className="text-xs font-semibold text-gray-700">{pick("Current Profile Signature", "Tandatangan Profil Semasa")}</span>
                 </div>
                 {signatureDate && (
                   <span className="text-[11px] text-gray-500 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    {new Date(signatureDate).toLocaleDateString("ms-MY", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric"
-                    })}
+                    {formatDate(signatureDate, "medium")}
                   </span>
                 )}
               </div>
@@ -207,7 +206,7 @@ export function UserSignatureModal({
               <div className="bg-white rounded-xl border border-purple-200/80 p-4 flex items-center justify-center min-h-[100px] shadow-inner relative group">
                 <img
                   src={currentSignatureUrl}
-                  alt={`Tandatangan ${user.name}`}
+                  alt={pick(`Signature of ${user.name}`, `Tandatangan ${user.name}`)}
                   className="max-h-24 max-w-full object-contain"
                 />
               </div>
@@ -220,14 +219,14 @@ export function UserSignatureModal({
                   className="text-xs text-red-600 hover:text-red-800 font-semibold flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
                 >
                   {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                  <span>Padam Tandatangan</span>
+                  <span>{pick("Delete Signature", "Padam Tandatangan")}</span>
                 </button>
               </div>
             </div>
           ) : (
             <div className="p-3 bg-amber-50 text-amber-800 text-xs rounded-xl border border-amber-200/70 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0 text-amber-600" />
-              <span>Staf ini belum mempunyai tandatangan tersimpan. Sila tandatangan di bawah untuk mendaftar.</span>
+              <span>{pick("This employee does not have a saved signature yet. Please sign below to register.", "Staf ini belum mempunyai tandatangan tersimpan. Sila tandatangan di bawah untuk mendaftar.")}</span>
             </div>
           )}
 
@@ -235,14 +234,14 @@ export function UserSignatureModal({
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
-                {currentSignatureUrl ? "Tukar / Rekod Tandatangan Baharu" : "Ruang Tandatangan Staf"}
+                {currentSignatureUrl ? pick("Replace / Record New Signature", "Tukar / Rekod Tandatangan Baharu") : pick("Staff Signature Area", "Ruang Tandatangan Staf")}
               </label>
               <button
                 type="button"
                 onClick={handleClear}
                 className="text-xs text-gray-500 hover:text-red-600 font-bold flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-gray-100"
               >
-                <Eraser className="w-3 h-3" /> Bersihkan Pad
+                <Eraser className="w-3 h-3" /> {pick("Clear Pad", "Bersihkan Pad")}
               </button>
             </div>
 
@@ -251,9 +250,9 @@ export function UserSignatureModal({
                 <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-gray-400 select-none">
                   <FileSignature className="w-8 h-8 opacity-20 mb-1" />
                   <span className="font-bold text-sm tracking-wide opacity-40 uppercase">
-                    Staf Sila Tandatangan Di Sini
+                    {pick("Please Sign Here", "Staf Sila Tandatangan Di Sini")}
                   </span>
-                  <span className="text-[11px] opacity-40">Gunakan Stylus / Touchscreen / Mouse</span>
+                  <span className="text-[11px] opacity-40">{pick("Use Stylus / Touchscreen / Mouse", "Gunakan Stylus / Skrin Sentuh / Tetikus")}</span>
                 </div>
               )}
               <SignatureCanvas
@@ -276,7 +275,7 @@ export function UserSignatureModal({
             onClick={onClose}
             className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors"
           >
-            Tutup
+            {pick("Close", "Tutup")}
           </button>
 
           <div className="flex gap-2">
@@ -289,12 +288,12 @@ export function UserSignatureModal({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Menyimpan ke R2...</span>
+                  <span>{pick("Saving to R2...", "Menyimpan ke R2...")}</span>
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>Simpan Tandatangan</span>
+                  <span>{pick("Save Signature", "Simpan Tandatangan")}</span>
                 </>
               )}
             </button>

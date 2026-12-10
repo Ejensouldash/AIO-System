@@ -7,6 +7,7 @@ import { logUserAction } from "./audit"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { dailyReportSectionForCategory } from "@/lib/warehouse/withdrawalService"
 import { isOtherLineBottle, isOtherLineLabel } from "@/lib/production/lineScope"
+import { getServerI18n } from "@/lib/i18n/server"
 
 // CAP conversion constants (must stay in sync with DailyReportForm)
 const CAP_PCS_PER_BOX = 4000
@@ -63,6 +64,7 @@ function syncedDOBelongsToReport(row: any, line: string) {
  * actual TransferInItem id. Both shapes are verified against their database source.
  */
 async function validateSyncedDOsForReport(data: any, existingReportId?: string) {
+  const { pick } = await getServerI18n()
   const syncedDOs = Array.isArray(data.syncedDOs)
     ? data.syncedDOs.filter((row: any) => syncedDOBelongsToReport(row, data.line || ""))
     : []
@@ -105,7 +107,10 @@ async function validateSyncedDOsForReport(data: any, existingReportId?: string) 
         Number(log.bags) === Number(row.bags)
       )
       if (!unchangedLog) {
-        throw new Error(`Transfer In ${row.doNumber || "(tanpa DO)"} telah diubah atau tidak lagi wujud dalam report ini.`)
+        throw new Error(pick(
+          `Transfer In ${row.doNumber || "(no DO)"} has been modified or no longer exists in this report.`,
+          `Pindahan Masuk ${row.doNumber || "(tanpa DO)"} telah diubah atau tidak lagi wujud dalam laporan ini.`
+        ))
       }
     }
 
@@ -121,7 +126,10 @@ async function validateSyncedDOsForReport(data: any, existingReportId?: string) 
       : naturalMatches.filter(item => item.id === rowId && Number(item.bags) === Number(row.bags))
 
     if (identityMatches.length === 0) {
-      throw new Error(`Sumber Transfer In ${row.doNumber || "(tanpa DO)"}, batch ${row.batchNo || "-"}, tidak sah atau telah berubah.`)
+      throw new Error(pick(
+        `Transfer In source ${row.doNumber || "(no DO)"}, batch ${row.batchNo || "-"}, is invalid or has changed.`,
+        `Sumber Pindahan Masuk ${row.doNumber || "(tanpa DO)"}, kelompok ${row.batchNo || "-"}, tidak sah atau telah berubah.`
+      ))
     }
 
     const sameDate = identityMatches.filter(item =>
@@ -132,10 +140,10 @@ async function validateSyncedDOsForReport(data: any, existingReportId?: string) 
       const source = sameDate[0] || identityMatches[0]
       const sourceShift = source.transferIn.shift || "AM"
       const sourceDate = source.transferIn.receiveDate.toISOString().split("T")[0]
-      throw new Error(
-        `DO ${source.transferIn.doNumber} is dated ${sourceDate} Shift ${sourceShift} and cannot be attached ` +
-        `to report ${reportDateString} Shift ${reportShift}. Please correct the DO date/shift first.`
-      )
+      throw new Error(pick(
+        `DO ${source.transferIn.doNumber} is dated ${sourceDate} Shift ${sourceShift} and cannot be attached to report ${reportDateString} Shift ${reportShift}. Please correct the DO date/shift first.`,
+        `DO ${source.transferIn.doNumber} bertarikh ${sourceDate} Syif ${sourceShift} dan tidak boleh dilampirkan ke laporan ${reportDateString} Syif ${reportShift}. Sila betulkan tarikh/syif DO terlebih dahulu.`
+      ))
     }
   }
 }
@@ -205,8 +213,9 @@ function buildSourceRows(sectionKey: string, sources: any[], isDraft: boolean, l
 }
 
 export async function createDailyReport(data: any) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   try {
     await validateSyncedDOsForReport(data)
@@ -745,12 +754,13 @@ export async function getDailyReportById(id: string) {
 }
 
 export async function approveDailyReport(id: string, signatureBase64: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   if (user.trueRole !== "SUPERADMIN" && user.trueRole !== "SUPERVISOR") {
-    return { success: false, error: "Only Supervisors or Superadmins can approve reports." }
+    return { success: false, error: pick("Only Supervisors or Superadmins can approve reports.", "Hanya Penyelia atau Superadmin dibenarkan meluluskan laporan.") }
   }
 
   try {
@@ -817,13 +827,14 @@ export async function approveDailyReport(id: string, signatureBase64: string) {
 }
 
 export async function updateDailyReport(id: string, data: any) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   try {
     // Verify report is PENDING, REJECTED, or DRAFT
     const existing = await prisma.dailyReport.findUnique({ where: { id } })
-    if (!existing) return { success: false, error: "Report not found" }
+    if (!existing) return { success: false, error: pick("Report not found", "Laporan tidak ditemui") }
 
     // Approved reports may be edited only by holders of DAILY_REPORT_EDIT_APPROVED.
     // When they are, the report STAYS approved: dropping it back to PENDING would
@@ -833,7 +844,7 @@ export async function updateDailyReport(id: string, data: any) {
     if (existing.status !== "PENDING" && existing.status !== "REJECTED" && existing.status !== "DRAFT") {
       const access = await getAccessInfo()
       isApprovedEdit = existing.status === "APPROVED" && !!access && hasAnyModule(access, ["DAILY_REPORT_EDIT_APPROVED"])
-      if (!isApprovedEdit) return { success: false, error: "Cannot edit an approved report." }
+      if (!isApprovedEdit) return { success: false, error: pick("Cannot edit an approved report.", "Tidak boleh menyunting laporan yang telah diluluskan.") }
     }
 
     await validateSyncedDOsForReport(data, id)
@@ -997,12 +1008,13 @@ export async function updateDailyReport(id: string, data: any) {
 }
 
 export async function rejectDailyReport(id: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   if (user.trueRole !== "SUPERADMIN" && user.trueRole !== "SUPERVISOR") {
-    return { success: false, error: "Only Supervisors or Superadmins can reject reports." }
+    return { success: false, error: pick("Only Supervisors or Superadmins can reject reports.", "Hanya Penyelia atau Superadmin dibenarkan menolak laporan.") }
   }
 
   try {
@@ -1056,12 +1068,13 @@ export async function getDailyReportsByUser(page: number = 1, pageSize: number =
 }
 
 export async function getApprovedDailyReportsByDateRange(startDate: string, endDate: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   if (user.trueRole !== "SUPERADMIN" && user.trueRole !== "SUPERVISOR") {
-    return { success: false, error: "Unauthorized" }
+    return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
   }
 
   try {
@@ -1092,12 +1105,13 @@ export async function getApprovedDailyReportsByDateRange(startDate: string, endD
 }
 
 export async function deleteDailyReport(id: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   if (user.trueRole !== "SUPERADMIN" && user.trueRole !== "SUPERVISOR") {
-    return { success: false, error: "Unauthorized" }
+    return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
   }
 
   try {

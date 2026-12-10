@@ -1,7 +1,10 @@
 "use client"
 import React from "react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export default function PrintButton() {
+  const { pick } = useI18n()
+
   return (
     <button 
       onClick={() => {
@@ -9,7 +12,7 @@ export default function PrintButton() {
       }}
       className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition"
     >
-      Print Now
+      {pick("Print Now", "Cetak Sekarang")}
     </button>
   )
 }

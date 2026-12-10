@@ -3,9 +3,11 @@
 import { prisma } from "@/lib/prisma"
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, parseISO, isBefore, isAfter, isEqual } from "date-fns"
 import { revalidatePath } from "next/cache"
+import { getServerI18n } from "@/lib/i18n/server"
 
 // 1. Fetch Daily Distribution Report Data
 export async function getDailyDistributionReport(dateStr: string) {
+  const { pick } = await getServerI18n()
   try {
     const targetDate = parseISO(dateStr)
     
@@ -29,12 +31,13 @@ export async function getDailyDistributionReport(dateStr: string) {
     return { success: true, data: dos }
   } catch (error) {
     console.error("Error fetching daily report:", error)
-    return { success: false, error: "Failed to fetch daily report" }
+    return { success: false, error: pick("Failed to fetch daily report", "Gagal memuatkan laporan harian") }
   }
 }
 
 // 2. Fetch Monthly Finished Goods Report Data
 export async function getMonthlyDistributionReport(month: number, year: number) {
+  const { pick } = await getServerI18n()
   try {
     const startDate = new Date(year, month - 1, 1)
     const endDate = endOfMonth(startDate)
@@ -212,12 +215,13 @@ export async function getMonthlyDistributionReport(month: number, year: number) 
     return { success: true, data: reportData }
   } catch (error) {
     console.error("Error fetching monthly report:", error)
-    return { success: false, error: "Failed to fetch monthly report" }
+    return { success: false, error: pick("Failed to fetch monthly report", "Gagal memuatkan laporan bulanan") }
   }
 }
 
 // 3. Set Opening Stock (System Initialization)
 export async function setOpeningStock(data: { batchNumber: string, sku: string, openingQty: number, month: number, year: number, userId: string, mode?: "add" | "set" }) {
+  const { pick } = await getServerI18n()
   try {
     const existing = await prisma.warehouseOpeningStock.findFirst({
       where: {
@@ -297,12 +301,13 @@ export async function setOpeningStock(data: { batchNumber: string, sku: string, 
     return { success: true }
   } catch (error) {
     console.error("Error setting opening stock:", error)
-    return { success: false, error: "Failed to set opening stock" }
+    return { success: false, error: pick("Failed to set opening stock", "Gagal menetapkan stok permulaan") }
   }
 }
 
 // 4. Get Existing Opening Stocks
 export async function getOpeningStocks() {
+  const { pick } = await getServerI18n()
   try {
     const data = await prisma.warehouseOpeningStock.findMany({
       include: {
@@ -317,6 +322,6 @@ export async function getOpeningStocks() {
     return { success: true, data }
   } catch (error) {
     console.error("Error fetching opening stocks:", error)
-    return { success: false, error: "Failed to fetch opening stocks" }
+    return { success: false, error: pick("Failed to fetch opening stocks", "Gagal memuatkan stok permulaan") }
   }
 }

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useEffect } from "react"
 import { FileCheck, FileSearch, LayoutDashboard, ShieldCheck, ShoppingCart, Users } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type TabPermissions = {
   dashboard: boolean
@@ -17,6 +18,7 @@ type TabPermissions = {
 
 export function SalesOrderingTabs({ permissions }: { permissions: TabPermissions }) {
   const pathname = usePathname()
+  const { pick } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {
@@ -26,15 +28,15 @@ export function SalesOrderingTabs({ permissions }: { permissions: TabPermissions
   const currentPath = pendingHref || pathname
 
   const visibleTabs = [
-    ...(permissions.dashboard ? [{ label: "Dashboard", href: "/forms/sales-ordering", icon: LayoutDashboard }] : []),
-    ...(permissions.customers ? [{ label: "Customers", href: "/forms/sales-ordering/customers", icon: Users }] : []),
-    ...(permissions.documents ? [{ label: "Documents", href: "/forms/sales-ordering/documents", icon: FileCheck }] : []),
-    ...(permissions.intake ? [{ label: "PO Upload", href: "/forms/sales-ordering/intake", icon: FileSearch }] : []),
-    ...(permissions.creditCheck ? [{ label: "PO-SOA Check", href: "/forms/sales-ordering/credit-check", icon: ShieldCheck }] : []),
-    ...(permissions.orders ? [{ label: "Sales Orders", href: "/forms/sales-ordering/orders", icon: ShoppingCart }] : []),
+    ...(permissions.dashboard ? [{ label: pick("Dashboard", "Papan Pemuka"), href: "/forms/sales-ordering", icon: LayoutDashboard }] : []),
+    ...(permissions.customers ? [{ label: pick("Customers", "Pelanggan"), href: "/forms/sales-ordering/customers", icon: Users }] : []),
+    ...(permissions.documents ? [{ label: pick("Documents", "Dokumen"), href: "/forms/sales-ordering/documents", icon: FileCheck }] : []),
+    ...(permissions.intake ? [{ label: pick("PO Upload", "Muat Naik PO"), href: "/forms/sales-ordering/intake", icon: FileSearch }] : []),
+    ...(permissions.creditCheck ? [{ label: pick("PO-SOA Check", "Semakan PO-SOA"), href: "/forms/sales-ordering/credit-check", icon: ShieldCheck }] : []),
+    ...(permissions.orders ? [{ label: pick("Sales Orders", "Pesanan Jualan (SO)"), href: "/forms/sales-ordering/orders", icon: ShoppingCart }] : []),
   ]
   return (
-    <nav className="mb-7 flex gap-2 overflow-x-auto border-b border-slate-200" aria-label="Sales Ordering navigation">
+    <nav className="mb-7 flex gap-2 overflow-x-auto border-b border-slate-200" aria-label={pick("Sales Ordering navigation", "Navigasi Pesanan Jualan")}>
       {visibleTabs.map(tab => {
         const active = tab.href === "/forms/sales-ordering"
           ? currentPath === tab.href

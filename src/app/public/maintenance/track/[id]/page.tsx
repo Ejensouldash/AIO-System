@@ -16,7 +16,8 @@ import {
   ExternalLink
 } from "lucide-react"
 import { RequesterVerificationCard } from "./RequesterVerificationCard"
-import { formatMalaysiaDateTime, formatMalaysiaDate } from "@/lib/dateTime"
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function generateMetadata(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params
@@ -31,6 +32,7 @@ export default async function PublicTicketTrackPage(props: {
 }) {
   const { id } = await props.params
   const { token } = await props.searchParams
+  const { pick, tStatus, formatDate, formatDateTime } = await getServerI18n()
 
   const ticket = await prisma.maintenanceTicket.findUnique({
     where: { id },
@@ -63,20 +65,31 @@ export default async function PublicTicketTrackPage(props: {
   const progressPhotos = ticket.photos.filter((p) => p.category === "PROGRESS")
   const afterPhoto = ticket.photos.find((p) => p.category === "AFTER")
 
+  const formatTicketType = (type: string) => {
+    if (type === "MECHANICAL") return pick("MECHANICAL", "MEKANIKAL")
+    if (type === "CIVIL") return pick("CIVIL", "SIVIL")
+    if (type === "ELECTRICAL") return pick("ELECTRICAL", "ELEKTRIKAL")
+    if (type === "OTHERS") return pick("OTHERS", "LAIN-LAIN")
+    return type
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 py-6 sm:py-12 px-4 sm:px-6">
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Navigation Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/public/maintenance/request"
             className="inline-flex items-center text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
           >
-            <ArrowLeft className="h-4 w-4 mr-1" /> Submit Another Request
+            <ArrowLeft className="h-4 w-4 mr-1" /> {pick("Submit Another Request", "Hantar Permintaan Lain")}
           </Link>
-          <span className="text-[11px] font-mono font-bold text-slate-700 bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-sm">
-            {formattedLog}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-mono font-bold text-slate-700 bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-sm">
+              {formattedLog}
+            </span>
+            <LanguageSwitcher variant="standalone" />
+          </div>
         </div>
 
         {/* Main Card */}
@@ -88,7 +101,7 @@ export default async function PublicTicketTrackPage(props: {
                 {formattedLog}
               </span>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">
-                {ticket.ticketType}
+                {formatTicketType(ticket.ticketType)}
               </span>
             </div>
             <h1 className="text-lg sm:text-xl font-black">{ticket.title}</h1>
@@ -108,11 +121,11 @@ export default async function PublicTicketTrackPage(props: {
               <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-between text-xs text-emerald-900">
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>Work Confirmed Satisfactory by Requester</span>
+                  <span>{pick("Work Confirmed Satisfactory by Requester", "Kerja Disahkan Memuaskan oleh Pemohon")}</span>
                 </div>
                 {ticket.requesterVerifiedAt && (
                   <span className="text-[11px] text-emerald-700">
-                    {formatMalaysiaDate(ticket.requesterVerifiedAt)}
+                    {formatDate(ticket.requesterVerifiedAt)}
                   </span>
                 )}
               </div>
@@ -127,7 +140,7 @@ export default async function PublicTicketTrackPage(props: {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
-                      <span>Attached Work Order / Memo (PDF)</span>
+                      <span>{pick("Attached Work Order / Memo (PDF)", "Arahan Kerja / Memo Dilampirkan (PDF)")}</span>
                     </div>
                     <p className="text-[11px] text-slate-500 truncate mt-0.5">
                       {ticket.requestPdfName || "Intake Work Request Memo.pdf"}
@@ -141,7 +154,7 @@ export default async function PublicTicketTrackPage(props: {
                   className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 shrink-0"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-                  <span>View Attached PDF</span>
+                  <span>{pick("View Attached PDF", "Lihat PDF Dilampirkan")}</span>
                 </a>
               </div>
             )}
@@ -152,10 +165,10 @@ export default async function PublicTicketTrackPage(props: {
                 <div>
                   <div className="flex items-center gap-1.5 font-bold text-xs text-blue-950">
                     <FileText className="h-4 w-4 text-blue-600" />
-                    <span>Official Maintenance Job Sheet &amp; Billing Memo</span>
+                    <span>{pick("Official Maintenance Job Sheet & Billing Memo", "Helaian Kerja Penyelenggaraan Rasmi & Memo Bil")}</span>
                   </div>
                   <p className="text-[11px] text-blue-700 font-mono mt-0.5">
-                    Ref: {ticket.jobSheetNumber}
+                    {pick("Ref:", "Ruj:")} {ticket.jobSheetNumber}
                   </p>
                 </div>
                 <a
@@ -165,7 +178,7 @@ export default async function PublicTicketTrackPage(props: {
                   className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5 shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download PDF</span>
+                  <span>{pick("Download PDF", "Muat Turun PDF")}</span>
                 </a>
               </div>
             )}
@@ -173,7 +186,7 @@ export default async function PublicTicketTrackPage(props: {
             {/* Status Timeline */}
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">
-                Live Workflow Milestones
+                {pick("Live Workflow Milestones", "Pencapaian Aliran Kerja Langsung")}
               </h2>
 
               <div className="relative pl-6 space-y-6 border-l-2 border-slate-200">
@@ -183,10 +196,10 @@ export default async function PublicTicketTrackPage(props: {
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   </span>
                   <div>
-                    <h3 className="text-xs font-bold text-slate-900">Work Request Logged</h3>
+                    <h3 className="text-xs font-bold text-slate-900">{pick("Work Request Logged", "Permintaan Kerja Direkodkan")}</h3>
                     <p className="text-[11px] text-slate-500">
-                      Logged into LWI BLUE maintenance ledger on{" "}
-                      {formatMalaysiaDateTime(ticket.createdAt)}.
+                      {pick("Logged into LWI BLUE maintenance ledger on", "Direkodkan dalam lejar penyelenggaraan LWI BLUE pada")}{" "}
+                      {formatDateTime(ticket.createdAt)}.
                     </p>
                   </div>
                 </div>
@@ -204,18 +217,18 @@ export default async function PublicTicketTrackPage(props: {
                   </span>
                   <div>
                     <h3 className={`text-xs font-bold ${isAcknowledged ? "text-slate-900" : "text-slate-400"}`}>
-                      PIC Acknowledgment &amp; SLA Commitment
+                      {pick("PIC Acknowledgment & SLA Commitment", "Pengakuan PIC & Komitmen SLA")}
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       {ticket.acknowledgedAt ? (
-                        <>Acknowledged by <strong className="text-slate-700">{ticket.acknowledgedBy?.name || "Maintenance Lead"}</strong> on {formatMalaysiaDateTime(ticket.acknowledgedAt)}.</>
+                        <>{pick("Acknowledged by", "Diakui oleh")} <strong className="text-slate-700">{ticket.acknowledgedBy?.name || pick("Maintenance Lead", "Ketua Penyelenggaraan")}</strong> {pick("on", "pada")} {formatDateTime(ticket.acknowledgedAt)}.</>
                       ) : (
-                        "Pending engineering PIC acknowledgment."
+                        pick("Pending engineering PIC acknowledgment.", "Menunggu pengakuan PIC kejuruteraan.")
                       )}
                     </p>
                     {ticket.targetDateline && (
                       <p className="text-[11px] text-blue-700 font-semibold mt-0.5">
-                        Target Completion Deadline: {formatMalaysiaDateTime(ticket.targetDateline)}
+                        {pick("Target Completion Deadline:", "Tarikh Akhir Sasaran Siap:")} {formatDateTime(ticket.targetDateline)}
                       </p>
                     )}
                   </div>
@@ -240,13 +253,13 @@ export default async function PublicTicketTrackPage(props: {
                   </span>
                   <div>
                     <h3 className={`text-xs font-bold ${isInProgress || isAwaitingVerification || isClosed ? "text-slate-900" : "text-slate-400"}`}>
-                      Technician Execution
+                      {pick("Technician Execution", "Pelaksanaan Juruteknik")}
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       {ticket.assignee?.name || ticket.assigneeName ? (
-                        <>Assigned to <strong className="text-slate-700">{ticket.assignee?.name || ticket.assigneeName}</strong>.</>
+                        <>{pick("Assigned to", "Ditugaskan kepada")} <strong className="text-slate-700">{ticket.assignee?.name || ticket.assigneeName}</strong>.</>
                       ) : (
-                        "Pending technician assignment."
+                        pick("Pending technician assignment.", "Menunggu penugasan juruteknik.")
                       )}
                     </p>
                   </div>
@@ -274,21 +287,21 @@ export default async function PublicTicketTrackPage(props: {
                   <div>
                     <h3 className={`text-xs font-bold ${isClosed ? "text-emerald-700" : isCancelled || isRejected ? "text-red-700" : "text-slate-400"}`}>
                       {isClosed
-                        ? "Ticket Closed & Job Sheet Generated"
+                        ? pick("Ticket Closed & Job Sheet Generated", "Tiket Ditutup & Helaian Kerja Dijana")
                         : isAwaitingCosting
-                        ? "Work Verified • Finalizing Costs"
+                        ? pick("Work Verified • Finalizing Costs", "Kerja Disahkan • Memuktamadkan Kos")
                         : isAwaitingVerification
-                        ? "Work Completed • Awaiting Verification"
+                        ? pick("Work Completed • Awaiting Verification", "Kerja Selesai • Menunggu Pengesahan")
                         : isCancelled
-                        ? "Request Cancelled"
+                        ? pick("Request Cancelled", "Permintaan Dibatalkan")
                         : isRejected
-                        ? "Request Rejected"
-                        : "Completion & Final Closure"}
+                        ? pick("Request Rejected", "Permintaan Ditolak")
+                        : pick("Completion & Final Closure", "Penyelesaian & Penutupan Akhir")}
                     </h3>
                     {ticket.workCompletedAt && (
                       <p className="text-[11px] text-slate-500">
-                        Work finished on {formatMalaysiaDateTime(ticket.workCompletedAt)}
-                        {ticket.kpiRepairHours ? ` (${ticket.kpiRepairHours}h repair time)` : ""}
+                        {pick("Work finished on", "Kerja selesai pada")} {formatDateTime(ticket.workCompletedAt)}
+                        {ticket.kpiRepairHours ? ` (${ticket.kpiRepairHours}${pick("h repair time", "j masa pembaikan")})` : ""}
                       </p>
                     )}
                   </div>
@@ -300,7 +313,7 @@ export default async function PublicTicketTrackPage(props: {
             {ticket.resolution && (
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Technician Resolution &amp; Actions Taken
+                  {pick("Technician Resolution & Actions Taken", "Penyelesaian Juruteknik & Tindakan Diambil")}
                 </p>
                 <p className="text-xs text-slate-900 whitespace-pre-wrap leading-relaxed">
                   {ticket.resolution}
@@ -312,17 +325,17 @@ export default async function PublicTicketTrackPage(props: {
             {(complaintPhoto || beforePhoto || progressPhotos.length > 0 || afterPhoto) && (
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Photographic Evidence
+                  {pick("Photographic Evidence", "Bukti Bergambar")}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {beforePhoto && (
                     <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-2">
                       <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                        Before Repair
+                        {pick("Before Repair", "Sebelum Pembaikan")}
                       </span>
                       <img
                         src={beforePhoto.fileUrl}
-                        alt="Before repair"
+                        alt={pick("Before repair", "Sebelum pembaikan")}
                         className="w-full h-44 object-cover rounded-lg border border-slate-200"
                       />
                     </div>
@@ -330,11 +343,11 @@ export default async function PublicTicketTrackPage(props: {
                   {progressPhotos.length > 0 && (
                     <div className="border border-blue-200 rounded-xl overflow-hidden bg-blue-50/50 p-2">
                       <span className="text-[10px] font-bold text-blue-800 uppercase block mb-1">
-                        In-Progress Repair ({progressPhotos.length})
+                        {pick("In-Progress Repair", "Pembaikan Dalam Proses")} ({progressPhotos.length})
                       </span>
                       <img
                         src={progressPhotos[0].fileUrl}
-                        alt="During repair"
+                        alt={pick("During repair", "Semasa pembaikan")}
                         className="w-full h-44 object-cover rounded-lg border border-slate-200"
                       />
                     </div>
@@ -342,11 +355,11 @@ export default async function PublicTicketTrackPage(props: {
                   {afterPhoto && (
                     <div className="border border-emerald-200 rounded-xl overflow-hidden bg-emerald-50/50 p-2">
                       <span className="text-[10px] font-bold text-emerald-800 uppercase block mb-1">
-                        After Repair / Restored
+                        {pick("After Repair / Restored", "Selepas Pembaikan / Dipulihkan")}
                       </span>
                       <img
                         src={afterPhoto.fileUrl}
-                        alt="After repair"
+                        alt={pick("After repair", "Selepas pembaikan")}
                         className="w-full h-44 object-cover rounded-lg border border-emerald-200"
                       />
                     </div>
@@ -354,11 +367,11 @@ export default async function PublicTicketTrackPage(props: {
                   {complaintPhoto && !beforePhoto && (
                     <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-2">
                       <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                        Reported Damage Photo
+                        {pick("Reported Damage Photo", "Foto Kerosakan Dilaporkan")}
                       </span>
                       <img
                         src={complaintPhoto.fileUrl}
-                        alt="Initial damage"
+                        alt={pick("Initial damage", "Kerosakan awal")}
                         className="w-full h-44 object-cover rounded-lg border border-slate-200"
                       />
                     </div>
@@ -370,15 +383,15 @@ export default async function PublicTicketTrackPage(props: {
             {/* Requester & Priority Summary */}
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between text-xs text-slate-600">
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Requester</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">{pick("Requester", "Pemohon")}</span>
                 <span className="font-semibold text-slate-900">{ticket.requesterName}</span>
               </div>
               <div className="text-right">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Priority</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">{pick("Priority", "Keutamaan")}</span>
                 <span className={`font-bold ${
                   ticket.priority === "URGENT" ? "text-red-600" : ticket.priority === "HIGH" ? "text-orange-600" : "text-blue-600"
                 }`}>
-                  {ticket.priority}
+                  {tStatus(ticket.priority)}
                 </span>
               </div>
             </div>

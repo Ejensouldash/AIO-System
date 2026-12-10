@@ -23,7 +23,7 @@ import {
   Paperclip
 } from "lucide-react"
 import { MaintenanceTicketViewModal } from "./MaintenanceTicketViewModal"
-import { formatMalaysiaDate } from "@/lib/dateTime"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function getPaginationItems(currentPage: number, totalPages: number): (number | string)[] {
   const items: (number | string)[] = []
@@ -48,7 +48,14 @@ export function MaintenanceTicketTable({
   tickets: any[]
   canManage: boolean
 }) {
+  const { pick, tStatus, formatDate } = useI18n()
   const [selectedTicket, setSelectedTicket] = useState<any | null>(null)
+
+  const formatTicketStatus = (status: string) => {
+    if (status === "AWAITING_VERIFICATION") return pick("Awaiting Verification", "Menunggu Pengesahan")
+    if (status === "AWAITING_COSTING") return pick("Awaiting Costing", "Menunggu Pengkosan")
+    return tStatus(status)
+  }
   const [typeFilter, setTypeFilter] = useState<string>("ALL")
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [search, setSearch] = useState<string>("")
@@ -135,11 +142,11 @@ export function MaintenanceTicketTable({
           {/* Category Quick Pills */}
           <div className="flex flex-wrap gap-2">
             {[
-              { id: "ALL", label: "All Categories", icon: Filter, count: typeCounts.ALL },
-              { id: "MECHANICAL", label: "Mechanical", icon: Cog, count: typeCounts.MECHANICAL },
-              { id: "CIVIL", label: "Civil & Facility", icon: Building, count: typeCounts.CIVIL },
-              { id: "ELECTRICAL", label: "Electrical", icon: Zap, count: typeCounts.ELECTRICAL },
-              { id: "OTHERS", label: "Others", icon: HelpCircle, count: typeCounts.OTHERS },
+              { id: "ALL", label: pick("All Categories", "Semua Kategori"), icon: Filter, count: typeCounts.ALL },
+              { id: "MECHANICAL", label: pick("Mechanical", "Mekanikal"), icon: Cog, count: typeCounts.MECHANICAL },
+              { id: "CIVIL", label: pick("Civil & Facility", "Sivil & Fasiliti"), icon: Building, count: typeCounts.CIVIL },
+              { id: "ELECTRICAL", label: pick("Electrical", "Elektrikal"), icon: Zap, count: typeCounts.ELECTRICAL },
+              { id: "OTHERS", label: pick("Others", "Lain-lain"), icon: HelpCircle, count: typeCounts.OTHERS },
             ].map((tab) => {
               const Icon = tab.icon
               const isActive = typeFilter === tab.id
@@ -172,15 +179,15 @@ export function MaintenanceTicketTable({
               onChange={(e) => handleStatusFilter(e.target.value)}
               className="bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="OPEN">Open (Pending PIC)</option>
-              <option value="ACKNOWLEDGED">Acknowledged</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="AWAITING_VERIFICATION">Awaiting Verification</option>
-              <option value="AWAITING_COSTING">Awaiting Costing</option>
-              <option value="CLOSED">Closed / Completed</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="REJECTED">Rejected</option>
+              <option value="ALL">{pick("All Statuses", "Semua Status")}</option>
+              <option value="OPEN">{pick("Open (Pending PIC)", "Terbuka (Menunggu PIC)")}</option>
+              <option value="ACKNOWLEDGED">{tStatus("ACKNOWLEDGED")}</option>
+              <option value="IN_PROGRESS">{tStatus("IN_PROGRESS")}</option>
+              <option value="AWAITING_VERIFICATION">{pick("Awaiting Verification", "Menunggu Pengesahan")}</option>
+              <option value="AWAITING_COSTING">{pick("Awaiting Costing", "Menunggu Pengkosan")}</option>
+              <option value="CLOSED">{pick("Closed / Completed", "Ditutup / Selesai")}</option>
+              <option value="CANCELLED">{tStatus("CANCELLED")}</option>
+              <option value="REJECTED">{tStatus("REJECTED")}</option>
             </select>
 
             <div className="relative flex-1 sm:w-64">
@@ -189,7 +196,7 @@ export function MaintenanceTicketTable({
                 type="text"
                 value={search}
                 onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Search ref, machine, requester..."
+                placeholder={pick("Search ref, machine, requester...", "Cari rujukan, mesin, pemohon...")}
                 className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
               />
             </div>
@@ -199,13 +206,13 @@ export function MaintenanceTicketTable({
         {/* Results summary and Page size */}
         <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
           <span>
-            Showing <strong className="text-slate-800">{totalFiltered === 0 ? 0 : startIndex + 1}</strong> to{" "}
-            <strong className="text-slate-800">{endIndex}</strong> of{" "}
-            <strong className="text-slate-800">{totalFiltered}</strong> tickets
+            {pick("Showing", "Memaparkan")} <strong className="text-slate-800">{totalFiltered === 0 ? 0 : startIndex + 1}</strong> {pick("to", "hingga")}{" "}
+            <strong className="text-slate-800">{endIndex}</strong> {pick("of", "daripada")}{" "}
+            <strong className="text-slate-800">{totalFiltered}</strong> {pick("tickets", "tiket")}
           </span>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs">Per page:</span>
+            <span className="text-xs">{pick("Per page:", "Setiap halaman:")}</span>
             {[10, 25, 50].map((size) => (
               <button
                 key={size}
@@ -229,23 +236,23 @@ export function MaintenanceTicketTable({
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50 text-slate-600 text-left text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3.5">Actions</th>
-                <th className="px-5 py-3.5">Type</th>
-                <th className="px-5 py-3.5">Work Description</th>
-                <th className="px-5 py-3.5">Location</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Priority</th>
-                <th className="px-5 py-3.5">Assigned To</th>
-                <th className="px-5 py-3.5">Requester</th>
-                <th className="px-5 py-3.5">Date</th>
-                <th className="px-5 py-3.5 text-right">Log No.</th>
+                <th className="px-5 py-3.5">{pick("Actions", "Tindakan")}</th>
+                <th className="px-5 py-3.5">{pick("Type", "Jenis")}</th>
+                <th className="px-5 py-3.5">{pick("Work Description", "Keterangan Kerja")}</th>
+                <th className="px-5 py-3.5">{pick("Location", "Lokasi")}</th>
+                <th className="px-5 py-3.5">{pick("Status", "Status")}</th>
+                <th className="px-5 py-3.5">{pick("Priority", "Keutamaan")}</th>
+                <th className="px-5 py-3.5">{pick("Assigned To", "Ditugaskan Kepada")}</th>
+                <th className="px-5 py-3.5">{pick("Requester", "Pemohon")}</th>
+                <th className="px-5 py-3.5">{pick("Date", "Tarikh")}</th>
+                <th className="px-5 py-3.5 text-right">{pick("Log No.", "No. Log")}</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-100 text-xs">
               {totalFiltered === 0 ? (
                 <tr>
                   <td colSpan={10} className="px-6 py-12 text-center text-slate-400 bg-slate-50/50">
-                    No maintenance tickets matching criteria.
+                    {pick("No maintenance tickets matching criteria.", "Tiada tiket penyelenggaraan yang sepadan dengan kriteria.")}
                   </td>
                 </tr>
               ) : (
@@ -264,7 +271,7 @@ export function MaintenanceTicketTable({
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 rounded-lg text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 transition-colors"
-                              title={`View Attached PDF Memo: ${ticket.requestPdfName || "Work Request PDF"}`}
+                              title={`${pick("View Attached PDF Memo:", "Lihat Memo PDF Dilampirkan:")} ${ticket.requestPdfName || pick("Work Request PDF", "PDF Permintaan Kerja")}`}
                             >
                               <Paperclip className="h-4 w-4" />
                             </a>
@@ -275,7 +282,7 @@ export function MaintenanceTicketTable({
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 rounded-lg text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 transition-colors"
-                              title="Download Job Sheet & Billing Memo PDF"
+                              title={pick("Download Job Sheet & Billing Memo PDF", "Muat Turun PDF Helaian Kerja & Memo Bil")}
                             >
                               <FileText className="h-4 w-4" />
                             </a>
@@ -283,7 +290,7 @@ export function MaintenanceTicketTable({
                           <button
                             onClick={() => setSelectedTicket(ticket)}
                             className="p-1.5 rounded-lg text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors"
-                            title="Quick View Details"
+                            title={pick("Quick View Details", "Paparan Ringkas Butiran")}
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -291,7 +298,7 @@ export function MaintenanceTicketTable({
                             <Link
                               href={`/forms/maintenance/tickets/${ticket.id}`}
                               className="p-1.5 rounded-lg text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 transition-colors"
-                              title="Open Maintenance Workspace"
+                              title={pick("Open Maintenance Workspace", "Buka Ruang Kerja Penyelenggaraan")}
                             >
                               <Wrench className="h-4 w-4" />
                             </Link>
@@ -371,13 +378,13 @@ export function MaintenanceTicketTable({
                           {ticket.status === "AWAITING_VERIFICATION" && <RotateCcw className="mr-1 h-3 w-3" />}
                           {ticket.status === "AWAITING_COSTING" && <DollarSign className="mr-1 h-3 w-3" />}
                           {ticket.status === "OPEN" && <AlertCircle className="mr-1 h-3 w-3" />}
-                          {ticket.status.replace("_", " ")}
+                          {formatTicketStatus(ticket.status)}
                         </span>
                         {ticket.kpiStatus && (
                           <span className={`block text-[10px] font-bold mt-1 ${
                             ticket.kpiStatus === "Delay" ? "text-rose-600" : "text-emerald-600"
                           }`}>
-                            KPI: {ticket.kpiStatus}
+                            KPI: {ticket.kpiStatus === "Delay" ? pick("Delay", "Lewat") : ticket.kpiStatus === "On Time" ? pick("On Time", "Tepat Masa") : ticket.kpiStatus}
                           </span>
                         )}
                       </td>
@@ -387,14 +394,14 @@ export function MaintenanceTicketTable({
                         <span className={`font-semibold ${
                           ticket.priority === "HIGH" || ticket.priority === "URGENT" ? "text-orange-600 font-bold" : "text-slate-600"
                         }`}>
-                          {ticket.priority}
+                          {tStatus(ticket.priority)}
                         </span>
                       </td>
 
                       {/* Assigned Worker / Contractor */}
                       <td className="px-5 py-3.5 whitespace-nowrap text-slate-700 font-medium">
                         {ticket.assignee?.name || ticket.assigneeName || (
-                          <span className="text-slate-400 italic">Unassigned</span>
+                          <span className="text-slate-400 italic">{pick("Unassigned", "Belum Ditugaskan")}</span>
                         )}
                       </td>
 
@@ -412,7 +419,7 @@ export function MaintenanceTicketTable({
 
                       {/* Date */}
                       <td className="px-5 py-3.5 whitespace-nowrap text-slate-500">
-                        {formatMalaysiaDate(ticket.createdAt)}
+                        {formatDate(ticket.createdAt)}
                       </td>
 
                       {/* Log No */}
@@ -445,7 +452,7 @@ export function MaintenanceTicketTable({
         {totalPages > 1 && (
           <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
             <span className="text-xs text-slate-500">
-              Page {safeCurrentPage} of {totalPages}
+              {pick("Page", "Halaman")} {safeCurrentPage} {pick("of", "daripada")} {totalPages}
             </span>
 
             <div className="flex items-center gap-1.5">

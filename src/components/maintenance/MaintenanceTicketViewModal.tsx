@@ -17,7 +17,7 @@ import {
   Building2,
   Phone
 } from "lucide-react"
-import { formatMalaysiaDateTime } from "@/lib/dateTime"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function MaintenanceTicketViewModal({
   ticket,
@@ -28,7 +28,20 @@ export function MaintenanceTicketViewModal({
   canManage: boolean
   onClose: () => void
 }) {
+  const { pick, tStatus, formatDate, formatDateTime } = useI18n()
   const formattedLog = `FMS-MT-${ticket.ticketNumber.toString().padStart(4, "0")}`
+  const formatTicketStatus = (status: string) => {
+    if (status === "AWAITING_VERIFICATION") return pick("Awaiting Verification", "Menunggu Pengesahan")
+    if (status === "AWAITING_COSTING") return pick("Awaiting Costing", "Menunggu Pengkosan")
+    return tStatus(status)
+  }
+  const formatTicketType = (type: string) => {
+    if (type === "MECHANICAL") return pick("MECHANICAL", "MEKANIKAL")
+    if (type === "CIVIL") return pick("CIVIL", "SIVIL")
+    if (type === "ELECTRICAL") return pick("ELECTRICAL", "ELEKTRIKAL")
+    if (type === "OTHERS") return pick("OTHERS", "LAIN-LAIN")
+    return type
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
@@ -47,11 +60,11 @@ export function MaintenanceTicketViewModal({
               </span>
               {ticket.legacyProjectId && (
                 <span className="bg-amber-500/20 text-amber-300 font-mono text-xs px-2 py-0.5 rounded border border-amber-400/30">
-                  Ref: {ticket.legacyProjectId}
+                  {pick("Ref:", "Ruj:")} {ticket.legacyProjectId}
                 </span>
               )}
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-700/80 text-slate-300 border border-slate-600">
-                {ticket.ticketType}
+                {formatTicketType(ticket.ticketType)}
               </span>
             </div>
             <h2 className="text-xl font-bold text-white leading-snug">{ticket.title}</h2>
@@ -69,7 +82,7 @@ export function MaintenanceTicketViewModal({
           {/* Status & Priority Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200/80">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Status:</span>
+              <span className="text-xs font-bold uppercase text-slate-400">{pick("Status:", "Status:")}</span>
               <span
                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
                   ticket.status === "COMPLETED"
@@ -85,14 +98,14 @@ export function MaintenanceTicketViewModal({
               >
                 {ticket.status === "COMPLETED" && <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />}
                 {ticket.status === "IN_PROGRESS" && <Clock className="mr-1.5 h-3.5 w-3.5" />}
-                {ticket.status.replace("_", " ")}
+                {formatTicketStatus(ticket.status)}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Priority:</span>
+              <span className="text-xs font-bold uppercase text-slate-400">{pick("Priority:", "Keutamaan:")}</span>
               <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800">
-                {ticket.priority}
+                {tStatus(ticket.priority)}
               </span>
             </div>
 
@@ -104,7 +117,7 @@ export function MaintenanceTicketViewModal({
                     ? "bg-rose-50 text-rose-700 border-rose-200" 
                     : "bg-emerald-50 text-emerald-700 border-emerald-200"
                 }`}>
-                  {ticket.kpiStatus} {ticket.kpiDays !== null && ticket.kpiDays !== 0 ? `(${ticket.kpiDays > 0 ? `+${ticket.kpiDays}` : ticket.kpiDays} days)` : ""}
+                  {ticket.kpiStatus === "Delay" ? pick("Delay", "Lewat") : ticket.kpiStatus === "On Time" ? pick("On Time", "Tepat Masa") : ticket.kpiStatus} {ticket.kpiDays !== null && ticket.kpiDays !== 0 ? `(${ticket.kpiDays > 0 ? `+${ticket.kpiDays}` : ticket.kpiDays} ${pick("days", "hari")})` : ""}
                 </span>
               </div>
             )}
@@ -115,7 +128,7 @@ export function MaintenanceTicketViewModal({
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-100">
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center">
                 <FileText className="h-3.5 w-3.5 mr-1.5 text-blue-500" />
-                Work Description
+                {pick("Work Description", "Keterangan Kerja")}
               </h3>
               <p className="text-sm font-medium text-slate-900 whitespace-pre-wrap">{ticket.title}</p>
             </div>
@@ -123,10 +136,10 @@ export function MaintenanceTicketViewModal({
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-100">
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center">
                 <AlertCircle className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
-                Reason / Justification
+                {pick("Reason / Justification", "Sebab / Justifikasi")}
               </h3>
               <p className="text-sm text-slate-700 whitespace-pre-wrap">
-                {ticket.reasonOfWork || "No specific reason provided."}
+                {ticket.reasonOfWork || pick("No specific reason provided.", "Tiada sebab khusus dinyatakan.")}
               </p>
             </div>
           </div>
@@ -140,7 +153,7 @@ export function MaintenanceTicketViewModal({
                 </div>
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
-                    Attached Document / Work Memo
+                    {pick("Attached Document / Work Memo", "Dokumen Dilampirkan / Memo Kerja")}
                   </span>
                   <p className="text-xs font-bold text-slate-800 truncate">
                     {ticket.requestPdfName || "Intake Work Request Memo.pdf"}
@@ -154,7 +167,7 @@ export function MaintenanceTicketViewModal({
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span>View PDF</span>
+                <span>{pick("View PDF", "Lihat PDF")}</span>
               </a>
             </div>
           )}
@@ -164,18 +177,18 @@ export function MaintenanceTicketViewModal({
             <div className="p-4 bg-white rounded-xl border border-slate-200">
               <div className="flex items-center gap-2 mb-2 text-indigo-600 font-bold text-xs uppercase tracking-wider">
                 <MapPin className="h-4 w-4" />
-                Location
+                {pick("Location", "Lokasi")}
               </div>
               <p className="text-sm font-bold text-slate-900">{ticket.location}</p>
               {ticket.specificArea && (
-                <p className="text-xs text-slate-500 mt-1 font-medium">Area: {ticket.specificArea}</p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">{pick("Area:", "Kawasan:")} {ticket.specificArea}</p>
               )}
             </div>
 
             <div className="p-4 bg-white rounded-xl border border-slate-200">
               <div className="flex items-center gap-2 mb-2 text-indigo-600 font-bold text-xs uppercase tracking-wider">
                 <UserCheck className="h-4 w-4" />
-                Requester
+                {pick("Requester", "Pemohon")}
               </div>
               <p className="text-sm font-bold text-slate-900">{ticket.requesterName}</p>
               <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 font-medium">
@@ -204,14 +217,14 @@ export function MaintenanceTicketViewModal({
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center">
                   <ImageIcon className="h-4 w-4 mr-1.5 text-blue-500" />
-                  Site/Item Photos ({displayPhotos.length})
+                  {pick("Site/Item Photos", "Foto Tapak/Item")} ({displayPhotos.length})
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {displayPhotos.map((p: any, idx: number) => (
                     <div key={idx} className="relative group rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100">
                       <img 
                         src={p.fileUrl} 
-                        alt={`Site/Item Photo ${idx + 1}`} 
+                        alt={`${pick("Site/Item Photo", "Foto Tapak/Item")} ${idx + 1}`} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <a 
@@ -220,7 +233,7 @@ export function MaintenanceTicketViewModal({
                         rel="noreferrer"
                         className="absolute bottom-1.5 right-1.5 bg-slate-900/80 hover:bg-slate-900 text-white text-[10px] px-2 py-0.5 rounded flex items-center gap-1 backdrop-blur-sm transition-colors"
                       >
-                        <ExternalLink className="h-3 w-3" /> View
+                        <ExternalLink className="h-3 w-3" /> {pick("View", "Lihat")}
                       </a>
                     </div>
                   ))}
@@ -233,31 +246,31 @@ export function MaintenanceTicketViewModal({
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center">
               <Calendar className="h-4 w-4 mr-1.5 text-indigo-500" />
-              Schedule &amp; Execution (SOP QR02)
+              {pick("Schedule & Execution (SOP QR02)", "Jadual & Pelaksanaan (SOP QR02)")}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
               <div>
-                <p className="text-slate-400 font-medium">Assigned PIC</p>
+                <p className="text-slate-400 font-medium">{pick("Assigned PIC", "PIC Ditugaskan")}</p>
                 <p className="text-sm font-bold text-slate-800 mt-0.5">
-                  {ticket.assignee?.name || ticket.assigneeName || "Unassigned"}
+                  {ticket.assignee?.name || ticket.assigneeName || pick("Unassigned", "Belum Ditugaskan")}
                 </p>
               </div>
               <div>
-                <p className="text-slate-400 font-medium">Target Start</p>
+                <p className="text-slate-400 font-medium">{pick("Target Start", "Sasaran Mula")}</p>
                 <p className="text-sm font-bold text-slate-800 mt-0.5">
-                  {ticket.targetStartDate ? new Date(ticket.targetStartDate).toLocaleDateString("en-GB") : "-"}
+                  {ticket.targetStartDate ? formatDate(ticket.targetStartDate) : "-"}
                 </p>
               </div>
               <div>
-                <p className="text-slate-400 font-medium">Target Dateline</p>
+                <p className="text-slate-400 font-medium">{pick("Target Dateline", "Tarikh Akhir Sasaran")}</p>
                 <p className="text-sm font-bold text-slate-800 mt-0.5">
-                  {ticket.targetDateline ? new Date(ticket.targetDateline).toLocaleDateString("en-GB") : "-"}
+                  {ticket.targetDateline ? formatDate(ticket.targetDateline) : "-"}
                 </p>
               </div>
               <div>
-                <p className="text-slate-400 font-medium">Completed Date</p>
+                <p className="text-slate-400 font-medium">{pick("Completed Date", "Tarikh Siap")}</p>
                 <p className="text-sm font-bold text-emerald-700 mt-0.5">
-                  {ticket.completedAt ? new Date(ticket.completedAt).toLocaleDateString("en-GB") : "-"}
+                  {ticket.completedAt ? formatDate(ticket.completedAt) : "-"}
                 </p>
               </div>
             </div>
@@ -268,13 +281,13 @@ export function MaintenanceTicketViewModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {ticket.rootCause && (
                 <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-100">
-                  <p className="text-xs font-bold uppercase text-amber-800 mb-1">Root Cause Analysis</p>
+                  <p className="text-xs font-bold uppercase text-amber-800 mb-1">{pick("Root Cause Analysis", "Analisis Punca Masalah")}</p>
                   <p className="text-sm text-slate-800 whitespace-pre-wrap">{ticket.rootCause}</p>
                 </div>
               )}
               {ticket.resolution && (
                 <div className="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100">
-                  <p className="text-xs font-bold uppercase text-emerald-800 mb-1">Resolution Actions</p>
+                  <p className="text-xs font-bold uppercase text-emerald-800 mb-1">{pick("Resolution Actions", "Tindakan Penyelesaian")}</p>
                   <p className="text-sm text-slate-800 whitespace-pre-wrap">{ticket.resolution}</p>
                 </div>
               )}
@@ -286,7 +299,7 @@ export function MaintenanceTicketViewModal({
             <div className="p-4 bg-white rounded-xl border border-slate-200">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center">
                 <DollarSign className="h-4 w-4 mr-1 text-emerald-600" />
-                Material &amp; Repair Costs
+                {pick("Material & Repair Costs", "Kos Bahan & Pembaikan")}
               </h3>
               <div className="divide-y divide-slate-100">
                 {ticket.costs.map((c: any) => (
@@ -296,7 +309,7 @@ export function MaintenanceTicketViewModal({
                   </div>
                 ))}
                 <div className="pt-2 flex justify-between text-xs font-bold text-emerald-800">
-                  <span>Total Cost</span>
+                  <span>{pick("Total Cost", "Jumlah Kos")}</span>
                   <span className="font-mono">
                     RM {ticket.costs.reduce((acc: number, cur: any) => acc + cur.amount, 0).toFixed(2)}
                   </span>
@@ -309,14 +322,14 @@ export function MaintenanceTicketViewModal({
         {/* Footer */}
         <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between flex-shrink-0">
           <span className="text-xs text-slate-400">
-            Created: {formatMalaysiaDateTime(ticket.createdAt)}
+            {pick("Created:", "Dicipta:")} {formatDateTime(ticket.createdAt)}
           </span>
           <div className="flex gap-2">
             <button
               onClick={onClose}
               className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-colors"
             >
-              Close
+              {pick("Close", "Tutup")}
             </button>
             {canManage && (
               <a
@@ -324,7 +337,7 @@ export function MaintenanceTicketViewModal({
                 className="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
               >
                 <Wrench className="h-3.5 w-3.5" />
-                Open Workspace
+                {pick("Open Workspace", "Buka Ruang Kerja")}
               </a>
             )}
           </div>

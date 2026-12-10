@@ -2,6 +2,7 @@
 
 import type { GatePassStatus } from "@prisma/client"
 import { revalidatePath } from "next/cache"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   createWarehouseGatePass,
   createDistributionOrderFromGatePass,
@@ -13,8 +14,10 @@ import {
   type CreateGatePassInput,
 } from "@/lib/warehouse/gatepass-service"
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "An unexpected error occurred."
+async function errorMessage(error: unknown) {
+  if (error instanceof Error) return error.message
+  const { pick } = await getServerI18n()
+  return pick("An unexpected error occurred.", "Ralat tidak dijangka telah berlaku.")
 }
 
 function revalidateGatePass(id?: string) {
@@ -28,7 +31,7 @@ export async function createWarehouseGatePassAction(input: CreateGatePassInput) 
     revalidateGatePass(gatePass.id)
     return { success: true as const, data: gatePass }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -38,7 +41,7 @@ export async function publishWarehouseGatePassAction(gatePassId: string) {
     revalidateGatePass(gatePassId)
     return { success: true as const, data: links }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -55,7 +58,7 @@ export async function transitionWarehouseGatePassAction(input: {
     revalidateGatePass(input.gatePassId)
     return { success: true as const }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -71,7 +74,7 @@ export async function updateWarehouseGatePassActualsAction(input: {
     revalidateGatePass(input.gatePassId)
     return { success: true as const }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -85,7 +88,7 @@ export async function linkWarehouseGatePassDOAction(input: {
     revalidateGatePass(input.gatePassId)
     return { success: true as const }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -95,7 +98,7 @@ export async function unlinkWarehouseGatePassDOAction(input: { gatePassId: strin
     revalidateGatePass(input.gatePassId)
     return { success: true as const }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -109,6 +112,6 @@ export async function createWarehouseGatePassDOAction(input: {
     revalidatePath("/forms/warehouse/distribution")
     return { success: true as const, data }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }

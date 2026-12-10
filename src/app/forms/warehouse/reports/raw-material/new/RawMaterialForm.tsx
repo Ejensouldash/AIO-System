@@ -11,6 +11,7 @@ import {
 } from "@/lib/warehouse/rawMaterialSkus"
 import { normaliseBatchNo, batchInputMaxLength } from "@/lib/warehouse/batchFormat"
 import { createRawMaterialReport, updateRawMaterialReport } from "@/app/actions/warehouseRawMaterial"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Row = {
   uid: string
@@ -83,6 +84,7 @@ export function RawMaterialForm({
   initialData?: RawMaterialInitialData
 }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const isEdit = !!initialData
 
   const today = new Date()
@@ -212,12 +214,12 @@ export function RawMaterialForm({
         ? await updateRawMaterialReport(initialData.id, payload)
         : await createRawMaterialReport({ ...payload, date })
 
-      if (!res.success) throw new Error(res.error || "Failed to save")
+      if (!res.success) throw new Error(res.error || pick("Failed to save", "Gagal menyimpan"))
       const id = initialData?.id ?? (res as any).data.id
       router.push(`/forms/warehouse/reports/raw-material/${id}`)
       router.refresh()
     } catch (e: any) {
-      setError(e.message || "Failed to save")
+      setError(e.message || pick("Failed to save", "Gagal menyimpan"))
       setBusy(false)
     }
   }
@@ -228,40 +230,40 @@ export function RawMaterialForm({
       <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
           <div className="space-y-3">
-            <Field label={isEdit ? "Date (locked)" : "Date"}>
+            <Field label={isEdit ? pick("Date (locked)", "Tarikh (dikunci)") : pick("Date", "Tarikh")}>
               <input
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
                 disabled={isEdit}
-                title={isEdit ? "Date cannot be changed. If incorrect, void this form and create a new one." : undefined}
+                title={isEdit ? pick("Date cannot be changed. If incorrect, void this form and create a new one.", "Tarikh tidak boleh diubah. Jika salah, batalkan (void) borang ini dan cipta yang baharu.") : undefined}
                 className={`${inputCls} disabled:bg-gray-100 disabled:text-gray-500`}
               />
             </Field>
-            <Field label="DO No.">
+            <Field label={pick("DO No.", "No. DO")}>
               <input
                 value={referenceDoNumber}
                 onChange={e => setReferenceDoNumber(e.target.value.toUpperCase())}
                 maxLength={50}
-                placeholder="e.g. 261201 (leave empty for auto)"
-                title="DO number for Transfer In to Production. If empty, system generates automatically."
+                placeholder={pick("e.g. 261201 (leave empty for auto)", "cth. 261201 (kosongkan untuk automatik)")}
+                title={pick("DO number for Transfer In to Production. If empty, system generates automatically.", "Nombor DO untuk Pindahan Masuk ke Pengeluaran. Jika kosong, sistem menjana secara automatik.")}
                 className={`${inputCls} font-mono uppercase`}
               />
             </Field>
           </div>
-          <Field label="Time">
+          <Field label={pick("Time", "Masa")}>
             <input type="time" value={time} onChange={e => setTime(e.target.value)} className={inputCls} />
           </Field>
-          <Field label="Shift">
+          <Field label={pick("Shift", "Syif")}>
             <select value={shift} onChange={e => setShift(e.target.value)} className={inputCls}>
               <option value="AM">AM</option>
               <option value="PM">PM</option>
             </select>
           </Field>
-          <Field label="Prepared By">
+          <Field label={pick("Prepared By", "Disediakan Oleh")}>
             <input value={preparedBy} onChange={e => setPreparedBy(e.target.value)} className={inputCls} />
           </Field>
-          <Field label="Verified By (Optional)">
+          <Field label={pick("Verified By (Optional)", "Disahkan Oleh (Pilihan)")}>
             <input value={verifiedBy} onChange={e => setVerifiedBy(e.target.value)} className={inputCls} />
           </Field>
         </div>
@@ -270,8 +272,10 @@ export function RawMaterialForm({
           <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200">
             <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] font-bold text-amber-900 leading-snug">
-              Correction mode. Saving will regenerate the DO with the same number.
-              Date is locked — if date is incorrect, void this form and create a new one.
+              {pick(
+                "Correction mode. Saving will regenerate the DO with the same number. Date is locked — if date is incorrect, void this form and create a new one.",
+                "Mod pembetulan. Menyimpan akan menjana semula DO dengan nombor yang sama. Tarikh dikunci — jika tarikh salah, batalkan (void) borang ini dan cipta yang baharu."
+              )}
             </p>
           </div>
         )}
@@ -280,8 +284,10 @@ export function RawMaterialForm({
           <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-indigo-50 border border-indigo-200">
             <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
             <p className="text-[11px] font-bold text-indigo-900 leading-snug">
-              Balance In Warehouse prefilled automatically from the latest carry-forward of each batch (last updated: form {prefillFrom.date} #{prefillFrom.sequence} {prefillFrom.shift}).
-              Fully depleted batches are excluded.
+              {pick(
+                `Balance In Warehouse prefilled automatically from the latest carry-forward of each batch (last updated: form ${prefillFrom.date} #${prefillFrom.sequence} ${prefillFrom.shift}). Fully depleted batches are excluded.`,
+                `Baki Di Gudang diisi secara automatik daripada baki bawa ke hadapan terkini setiap batch (kemas kini terakhir: borang ${prefillFrom.date} #${prefillFrom.sequence} ${prefillFrom.shift}). Batch yang sudah habis dikecualikan.`
+              )}
             </p>
           </div>
         )}
@@ -290,13 +296,13 @@ export function RawMaterialForm({
       {/* rows */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-          <h3 className="text-sm font-black uppercase tracking-tight text-gray-800">Raw Material Logs</h3>
+          <h3 className="text-sm font-black uppercase tracking-tight text-gray-800">{pick("Raw Material Logs", "Rekod Bahan Mentah")}</h3>
           <button
             type="button"
             onClick={addRow}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-900 hover:bg-black text-white text-[11px] font-black uppercase tracking-wide rounded-lg"
           >
-            <Plus className="w-3.5 h-3.5" /> Add Row
+            <Plus className="w-3.5 h-3.5" /> {pick("Add Row", "Tambah Baris")}
           </button>
         </div>
 
@@ -305,12 +311,12 @@ export function RawMaterialForm({
             <thead className="bg-gray-50">
               <tr className="text-[10px] font-black uppercase tracking-wider text-gray-500">
                 <th className="px-3 py-2.5 text-left w-[190px]">SKU</th>
-                <th className="px-3 py-2.5 text-left w-[170px]">Batch No</th>
-                <th className="px-3 py-2.5 text-right w-[120px]">Bal. In Whse</th>
-                <th className="px-3 py-2.5 text-right w-[110px] text-emerald-700">+ Qty In</th>
-                <th className="px-3 py-2.5 text-right w-[110px] text-red-700">− Qty Out</th>
-                <th className="px-3 py-2.5 text-right w-[130px] text-indigo-700">= Carry Forward</th>
-                <th className="px-3 py-2.5 text-left">Remarks</th>
+                <th className="px-3 py-2.5 text-left w-[170px]">{pick("Batch No", "No. Batch")}</th>
+                <th className="px-3 py-2.5 text-right w-[120px]">{pick("Bal. In Whse", "Baki Gudang")}</th>
+                <th className="px-3 py-2.5 text-right w-[110px] text-emerald-700">{pick("+ Qty In", "+ Ktt Masuk")}</th>
+                <th className="px-3 py-2.5 text-right w-[110px] text-red-700">{pick("− Qty Out", "− Ktt Keluar")}</th>
+                <th className="px-3 py-2.5 text-right w-[130px] text-indigo-700">{pick("= Carry Forward", "= Bawa Hadapan")}</th>
+                <th className="px-3 py-2.5 text-left">{pick("Remarks", "Catatan")}</th>
                 <th className="px-3 py-2.5 w-[44px]" />
               </tr>
             </thead>
@@ -355,7 +361,7 @@ export function RawMaterialForm({
                             <button
                               type="button"
                               onClick={() => setScanTarget(r.uid)}
-                              title="Scan QR"
+                              title={pick("Scan QR", "Imbas QR")}
                               className="p-1.5 text-gray-400 hover:text-indigo-600 shrink-0"
                             >
                               <QrCode className="w-4 h-4" />
@@ -392,7 +398,10 @@ export function RawMaterialForm({
                           disabled={!isEdit && r.withdrawnQty > 0}
                           title={
                             r.withdrawnQty > 0
-                              ? `${r.withdrawnQty} already recorded via Material Withdrawal. To change, void that withdrawal.`
+                              ? pick(
+                                  `${r.withdrawnQty} already recorded via Material Withdrawal. To change, void that withdrawal.`,
+                                  `${r.withdrawnQty} telah direkodkan melalui Pengeluaran Bahan Mentah. Untuk ubah, batalkan pengeluaran tersebut.`
+                                )
                               : undefined
                           }
                           className={`${cellCls} text-right disabled:bg-indigo-50 disabled:text-indigo-800 disabled:font-black disabled:border-indigo-200 ${n(r.qtyOut) > 0 && r.withdrawnQty === 0 ? "border-red-300 bg-red-50 font-bold" : ""}`}
@@ -402,13 +411,19 @@ export function RawMaterialForm({
                           return (
                             <div className="mt-1 leading-tight">
                               <p className="text-[9px] font-black uppercase text-indigo-600">
-                                {r.withdrawnQty.toLocaleString("en-MY")} from Material Withdrawal
+                                {r.withdrawnQty.toLocaleString("en-MY")} {pick("from Material Withdrawal", "dari Pengeluaran Bahan")}
                                 {r.withdrawalNos.length > 0 && ` (${r.withdrawalNos.join(", ")})`}
                               </p>
                               <p className={`text-[9px] font-black uppercase ${manual < 0 ? "text-red-600" : "text-gray-500"}`}>
                                 {manual < 0
-                                  ? `Kurang ${Math.abs(manual).toLocaleString("en-MY")} dari rekod Ambil Bahan`
-                                  : `${manual.toLocaleString("en-MY")} manual → DO baharu`}
+                                  ? pick(
+                                      `${Math.abs(manual).toLocaleString("en-MY")} less than Material Withdrawal record`,
+                                      `Kurang ${Math.abs(manual).toLocaleString("en-MY")} dari rekod Pengeluaran Bahan`
+                                    )
+                                  : pick(
+                                      `${manual.toLocaleString("en-MY")} manual → new DO`,
+                                      `${manual.toLocaleString("en-MY")} manual → DO baharu`
+                                    )}
                               </p>
                             </div>
                           )
@@ -447,12 +462,15 @@ export function RawMaterialForm({
             <ArrowRight className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-black uppercase tracking-wide text-gray-800">
-                Quantity Stock Out → Transfer In (Daily Production Report)
+                {pick("Quantity Stock Out → Transfer In (Daily Production Report)", "Kuantiti Stok Keluar → Pindahan Masuk (Laporan Pengeluaran Harian)")}
               </p>
               <p className="text-[11px] font-medium text-gray-500 mt-0.5">
                 {outRowCount > 0
-                  ? `${outRowCount} baris (${totalOut.toLocaleString("en-MY")} unit) akan dijana sebagai satu DO untuk shift ${shift} pada ${date}.`
-                  : "No stock out. No DO will be generated."}
+                  ? pick(
+                      `${outRowCount} row(s) (${totalOut.toLocaleString("en-MY")} units) will be generated as one DO for shift ${shift} on ${date}.`,
+                      `${outRowCount} baris (${totalOut.toLocaleString("en-MY")} unit) akan dijana sebagai satu DO untuk syif ${shift} pada ${date}.`
+                    )
+                  : pick("No stock out. No DO will be generated.", "Tiada stok keluar. Tiada DO akan dijana.")}
               </p>
             </div>
           </div>
@@ -460,7 +478,7 @@ export function RawMaterialForm({
           <textarea
             value={remarks}
             onChange={e => setRemarks(e.target.value)}
-            placeholder="Overall remarks (optional)"
+            placeholder={pick("Overall remarks (optional)", "Catatan keseluruhan (pilihan)")}
             rows={2}
             className="w-full lg:w-80 p-2 border border-gray-300 rounded-lg text-xs outline-none focus:border-indigo-500"
           />
@@ -481,7 +499,7 @@ export function RawMaterialForm({
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {busy ? "Saving..." : isEdit ? "Save Changes" : "Submit"}
+            {busy ? pick("Saving...", "Menyimpan...") : isEdit ? pick("Save Changes", "Simpan Perubahan") : pick("Submit", "Hantar")}
           </button>
         </div>
       </div>

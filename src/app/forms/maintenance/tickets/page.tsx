@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { MaintenanceTicketTable } from "@/components/maintenance/MaintenanceTicketTable"
 import { MaintenanceNavTabs } from "@/components/forms/MaintenanceNavTabs"
+import { getServerI18n } from "@/lib/i18n/server"
 import Link from "next/link"
 import { 
   Plus, 
@@ -29,6 +30,8 @@ export default async function MaintenanceTicketsPage() {
 
   const access = await getAccessInfo()
   if (!access) redirect("/login?callbackUrl=/forms/maintenance/tickets")
+
+  const { pick } = await getServerI18n()
 
   const canManage = access.isSuperAdmin || hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"])
   if (!canManage) {
@@ -108,14 +111,17 @@ export default async function MaintenanceTicketsPage() {
                   AIO-FMS-001
                 </span>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
-                  QR01 Plant Work Orders
+                  {pick("QR01 Plant Work Orders", "Arahan Kerja Kilang QR01")}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                FMS Work Request
+                {pick("FMS Work Request", "Permintaan Kerja FMS")}
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Manage plant breakdowns, assign technicians/contractors, and track Job Sheet closures.
+                {pick(
+                  "Manage plant breakdowns, assign technicians/contractors, and track Job Sheet closures.",
+                  "Urus kerosakan kilang, tugaskan juruteknik/kontraktor, dan jejak penutupan Helaian Kerja."
+                )}
               </p>
             </div>
 
@@ -124,26 +130,26 @@ export default async function MaintenanceTicketsPage() {
                 <Link
                   href="/forms/maintenance/tickets/notifications"
                   className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm transition-all flex items-center gap-1.5"
-                  title="Configure notification recipients and monitor email delivery outbox"
+                  title={pick("Configure notification recipients and monitor email delivery outbox", "Konfigurasi penerima notifikasi dan pantau outbox penghantaran e-mel")}
                 >
                   <Bell className="h-4 w-4 text-blue-600" />
-                  <span>Email Alerts &amp; Outbox</span>
+                  <span>{pick("Email Alerts & Outbox", "Notifikasi E-mel & Outbox")}</span>
                 </Link>
               )}
               <Link
                 href="/forms/maintenance/tickets/qr"
                 className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm transition-all flex items-center gap-1.5"
-                title="Generate physical QR posters for factory walls and machinery"
+                title={pick("Generate physical QR posters for factory walls and machinery", "Jana poster QR fizikal untuk dinding kilang dan mesin")}
               >
                 <QrCode className="h-4 w-4 text-slate-500" />
-                <span>Print QR Poster</span>
+                <span>{pick("Print QR Poster", "Cetak Poster QR")}</span>
               </Link>
               <Link
                 href="/forms/maintenance/tickets/new"
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Plus className="h-4 w-4" />
-                <span>New Work Request</span>
+                <span>{pick("New Work Request", "Permintaan Kerja Baru")}</span>
               </Link>
             </div>
           </div>
@@ -151,7 +157,7 @@ export default async function MaintenanceTicketsPage() {
           {/* Metric Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Logged</span>
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{pick("Total Logged", "Jumlah Direkod")}</span>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-2xl font-black text-slate-900">{total}</span>
                 <Boxes className="h-5 w-5 text-slate-300" />
@@ -159,7 +165,7 @@ export default async function MaintenanceTicketsPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-              <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider block">Pending PIC Ack</span>
+              <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider block">{pick("Pending PIC Ack", "Menunggu Pengakuan PIC")}</span>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-2xl font-black text-amber-600">{pendingAckCount}</span>
                 <AlertCircle className="h-5 w-5 text-amber-300" />
@@ -167,7 +173,7 @@ export default async function MaintenanceTicketsPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-              <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">Active Execution</span>
+              <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">{pick("Active Execution", "Pelaksanaan Aktif")}</span>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-2xl font-black text-blue-600">{inProgressCount}</span>
                 <Clock className="h-5 w-5 text-blue-300" />
@@ -175,7 +181,7 @@ export default async function MaintenanceTicketsPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-              <span className="text-[11px] font-bold text-purple-600 uppercase tracking-wider block">Verification / Costing</span>
+              <span className="text-[11px] font-bold text-purple-600 uppercase tracking-wider block">{pick("Verification / Costing", "Pengesahan / Pengkosan")}</span>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-2xl font-black text-purple-600">{awaitingVerificationCount}</span>
                 <RotateCcw className="h-5 w-5 text-purple-300" />
@@ -183,11 +189,11 @@ export default async function MaintenanceTicketsPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm col-span-2 lg:col-span-1">
-              <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block">Closed &amp; On-Time</span>
+              <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block">{pick("Closed & On-Time", "Ditutup & Tepat Masa")}</span>
               <div className="mt-1 flex items-baseline justify-between">
                 <div>
                   <span className="text-2xl font-black text-emerald-600">{closedCount}</span>
-                  <span className="text-[10px] text-slate-400 font-bold ml-1.5">({onTimeRate}% on-time)</span>
+                  <span className="text-[10px] text-slate-400 font-bold ml-1.5">({onTimeRate}% {pick("on-time", "tepat masa")})</span>
                 </div>
                 <CheckCircle2 className="h-5 w-5 text-emerald-300" />
               </div>

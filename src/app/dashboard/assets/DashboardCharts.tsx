@@ -1,12 +1,19 @@
 "use client"
 
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts'
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const COLORS = ['#0f766e', '#1d4ed8', '#0369a1', '#be123c', '#b45309', '#4338ca', '#64748b']
 
 export function DashboardCharts({ data }: { data: any[] }) {
+  const { pick } = useI18n()
+
   if (!data || data.length === 0) {
-    return <div className="h-full flex items-center justify-center text-slate-400 text-sm">No data available</div>
+    return (
+      <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+        {pick("No data available", "Tiada data tersedia")}
+      </div>
+    )
   }
 
   return (

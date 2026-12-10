@@ -11,6 +11,7 @@ import { GenerateReportButton } from "@/components/forms/GenerateReportButton"
 import { ExcelExportDropdown } from "@/components/forms/ExcelExportDropdown"
 import { computeProductionAnalytics } from "@/lib/analytics/compute"
 import { getStoreroomReport } from "@/lib/analytics/storeroom"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -53,6 +54,7 @@ export default async function FormsDashboardPage({
   if (!session) redirect("/login")
   const user = session.user as any
 
+  const { pick } = await getServerI18n()
   const params = await searchParams
   const fallback = defaultRange()
   const rawFrom = typeof params.from === "string" ? params.from : ""
@@ -70,10 +72,10 @@ export default async function FormsDashboardPage({
         <div>
           <h1 className="text-2xl font-black uppercase tracking-tight text-gray-900 flex items-center">
             <LayoutDashboard className="w-6 h-6 mr-3 text-indigo-600" />
-            Forms Analytics Dashboard
+            {pick("Forms Analytics Dashboard", "Papan Pemuka Analitik Borang")}
           </h1>
           <p className="text-sm text-gray-500 mt-1 font-medium">
-            Production analytics, quality reject trends, downtime and shift form compliance.
+            {pick("Production analytics, quality reject trends, downtime and shift form compliance.", "Analitik pengeluaran, trend penolakan kualiti, masa henti dan pematuhan borang syif.")}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">

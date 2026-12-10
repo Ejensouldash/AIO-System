@@ -3,15 +3,17 @@
 import { useState } from "react"
 import { receiveProductionTransfer } from "@/app/actions/warehouse"
 import { CheckCircle2, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function ReceiveTransferButton({ transferId, userId }: { transferId: string, userId: string }) {
+  const { pick } = useI18n()
   const [loading, setLoading] = useState(false)
 
   const handleReceive = async () => {
     setLoading(true)
     const result = await receiveProductionTransfer(transferId, userId)
     if (!result.success) {
-      alert("Error: " + result.error)
+      alert(pick("Error: ", "Ralat: ") + result.error)
       setLoading(false)
     }
     // if success, the server action revalidates the path, so it will disappear
@@ -28,7 +30,7 @@ export function ReceiveTransferButton({ transferId, userId }: { transferId: stri
       ) : (
         <CheckCircle2 className="w-5 h-5 mr-2" />
       )}
-      {loading ? "Receiving..." : "Receive Stock"}
+      {loading ? pick("Receiving...", "Menerima...") : pick("Receive Stock", "Terima Stok")}
     </button>
   )
 }

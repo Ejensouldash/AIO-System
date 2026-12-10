@@ -6,6 +6,7 @@ import Link from "next/link"
 import { ArrowLeft, Plus, Save, Trash2, PackageCheck, Truck, ClipboardList } from "lucide-react"
 import { createWarehouseGatePassAction } from "@/app/actions/warehouse-gatepass"
 import { TactileButton } from "@/components/ui/TactileButton"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Item = { sku: string; description: string; uom: string; plannedQty: number }
 
@@ -19,6 +20,7 @@ const SKU_OPTIONS = [
 
 export function GatePassCreateForm() {
   const router = useRouter()
+  const { pick } = useI18n()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState("")
   const [items, setItems] = useState<Item[]>([{ sku: "", description: "", uom: "BOX", plannedQty: 1 }])
@@ -75,11 +77,11 @@ export function GatePassCreateForm() {
             className="group mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-cyan-800 transition-colors"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            Back to Gatepass List
+            {pick("Back to Gatepass List", "Kembali ke Senarai Gatepass")}
           </Link>
-          <h1 className="text-3xl font-black text-slate-950">New Gatepass Request</h1>
+          <h1 className="text-3xl font-black text-slate-950">{pick("New Gatepass Request", "Permintaan Gatepass Baharu")}</h1>
           <p className="text-xs md:text-sm text-slate-500 mt-1">
-            Record truck dispatch planning and load. No product stock is deducted here.
+            {pick("Record truck dispatch planning and load. No product stock is deducted here.", "Rekod perancangan penghantaran lori dan muatan. Tiada stok produk ditolak di sini.")}
           </p>
         </div>
 
@@ -88,10 +90,10 @@ export function GatePassCreateForm() {
           variant="primary"
           size="lg"
           loading={pending}
-          loadingText="Saving..."
+          loadingText={pick("Saving...", "Menyimpan...")}
           icon={<Save className="h-4 w-4" />}
         >
-          Save Draft Request
+          {pick("Save Draft Request", "Simpan Draf Permintaan")}
         </TactileButton>
       </div>
 
@@ -103,20 +105,20 @@ export function GatePassCreateForm() {
 
       {/* Movement & Destination Planning */}
       <section className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
-        <Field label="Pickup Purpose">
+        <Field label={pick("Pickup Purpose", "Tujuan Pengambilan")}>
           <input
             name="purpose"
             required
             className={inputClass}
-            placeholder="e.g. Customer pickup / Branch transfer"
+            placeholder={pick("e.g. Customer pickup / Branch transfer", "cth. Pengambilan pelanggan / Pindahan cawangan")}
           />
         </Field>
 
-        <Field label="Requested Pickup Date & Time">
+        <Field label={pick("Requested Pickup Date & Time", "Tarikh & Masa Pengambilan Diminta")}>
           <input name="requestedPickupAt" required type="datetime-local" className={inputClass} />
         </Field>
 
-        <Field label="Pickup Location (Warehouse)">
+        <Field label={pick("Pickup Location (Warehouse)", "Lokasi Pengambilan (Gudang)")}>
           <input
             name="pickupLocation"
             required
@@ -125,11 +127,11 @@ export function GatePassCreateForm() {
           />
         </Field>
 
-        <Field label="Final Destination">
+        <Field label={pick("Final Destination", "Destinasi Akhir")}>
           <input
             name="destination"
             required
-            placeholder="e.g. Shah Alam Main Warehouse / Customer Store"
+            placeholder={pick("e.g. Shah Alam Main Warehouse / Customer Store", "cth. Gudang Utama Shah Alam / Stor Pelanggan")}
             className={inputClass}
           />
         </Field>
@@ -137,27 +139,27 @@ export function GatePassCreateForm() {
 
       {/* Customer & Pallet Info */}
       <section className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
-        <Field label="Customer / Company Name">
-          <input name="customerName" required placeholder="e.g. AEON Big / Mydin" className={inputClass} />
+        <Field label={pick("Customer / Company Name", "Nama Pelanggan / Syarikat")}>
+          <input name="customerName" required placeholder={pick("e.g. AEON Big / Mydin", "cth. AEON Big / Mydin")} className={inputClass} />
         </Field>
 
-        <Field label="Customer Reference No. / PO (Optional)">
-          <input name="customerReference" placeholder="e.g. PO-2026-0881" className={inputClass} />
+        <Field label={pick("Customer Reference No. / PO (Optional)", "No. Rujukan Pelanggan / PO (Pilihan)")}>
+          <input name="customerReference" placeholder={pick("e.g. PO-2026-0881", "cth. PO-2026-0881")} className={inputClass} />
         </Field>
 
-        <Field label="Contact Person (PIC)">
-          <input name="customerContactName" placeholder="Customer PIC name..." className={inputClass} />
+        <Field label={pick("Contact Person (PIC)", "Pegawai Untuk Dihubungi (PIC)")}>
+          <input name="customerContactName" placeholder={pick("Customer PIC name...", "Nama PIC pelanggan...")} className={inputClass} />
         </Field>
 
-        <Field label="PIC Phone Number">
-          <input name="customerContactPhone" placeholder="e.g. 0123456789" className={inputClass} />
+        <Field label={pick("PIC Phone Number", "Nombor Telefon PIC")}>
+          <input name="customerContactPhone" placeholder={pick("e.g. 0123456789", "cth. 0123456789")} className={inputClass} />
         </Field>
 
-        <Field label="PIC Email">
+        <Field label={pick("PIC Email", "E-mel PIC")}>
           <input name="customerContactEmail" type="email" placeholder="pic@company.com" className={inputClass} />
         </Field>
 
-        <Field label="Estimated Wooden Pallets">
+        <Field label={pick("Estimated Wooden Pallets", "Anggaran Palet Kayu")}>
           <input
             name="plannedPalletQty"
             type="number"
@@ -173,10 +175,10 @@ export function GatePassCreateForm() {
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="font-black text-slate-900 flex items-center gap-2">
-              <PackageCheck className="h-5 w-5 text-cyan-700" /> Planned Item List
+              <PackageCheck className="h-5 w-5 text-cyan-700" /> {pick("Planned Item List", "Senarai Item Dirancang")}
             </h3>
             <p className="text-xs text-slate-500">
-              Preliminary planning quantities only; actual quantities will be confirmed by Warehouse PIC during loading.
+              {pick("Preliminary planning quantities only; actual quantities will be confirmed by Warehouse PIC during loading.", "Kuantiti perancangan awal sahaja; kuantiti sebenar akan disahkan oleh PIC Gudang semasa pemuatan.")}
             </p>
           </div>
 
@@ -187,7 +189,7 @@ export function GatePassCreateForm() {
             icon={<Plus className="h-4 w-4" />}
             className="bg-cyan-50 text-cyan-900 border-cyan-200"
           >
-            Add Item
+            {pick("Add Item", "Tambah Item")}
           </TactileButton>
         </div>
 
@@ -198,13 +200,13 @@ export function GatePassCreateForm() {
               className="grid gap-3 rounded-2xl bg-slate-50 p-3.5 border border-slate-200 md:grid-cols-[1fr_2fr_100px_120px_40px] items-center"
             >
               <select
-                aria-label={`Item ${index + 1} SKU`}
+                aria-label={pick(`Item ${index + 1} SKU`, `SKU Item ${index + 1}`)}
                 required
                 value={item.sku}
                 onChange={(event) => updateSku(index, event.target.value)}
                 className={inputClass}
               >
-                <option value="">— Select SKU —</option>
+                <option value="">{pick("— Select SKU —", "— Pilih SKU —")}</option>
                 {SKU_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -213,16 +215,16 @@ export function GatePassCreateForm() {
               </select>
 
               <input
-                aria-label={`Item ${index + 1} description`}
+                aria-label={pick(`Item ${index + 1} description`, `Keterangan item ${index + 1}`)}
                 required
                 readOnly
                 value={item.description}
                 className={`${inputClass} bg-slate-100 text-slate-600`}
-                placeholder="Automatic description"
+                placeholder={pick("Automatic description", "Keterangan automatik")}
               />
 
               <input
-                aria-label={`Item ${index + 1} UOM`}
+                aria-label={pick(`Item ${index + 1} UOM`, `UOM item ${index + 1}`)}
                 required
                 value={item.uom}
                 onChange={(event) => updateItem(index, "uom", event.target.value)}
@@ -230,7 +232,7 @@ export function GatePassCreateForm() {
               />
 
               <input
-                aria-label={`Item ${index + 1} quantity`}
+                aria-label={pick(`Item ${index + 1} quantity`, `Kuantiti item ${index + 1}`)}
                 required
                 type="number"
                 min="1"
@@ -240,7 +242,7 @@ export function GatePassCreateForm() {
               />
 
               <button
-                aria-label={`Delete item ${index + 1}`}
+                aria-label={pick(`Delete item ${index + 1}`, `Padam item ${index + 1}`)}
                 type="button"
                 disabled={items.length === 1}
                 onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
@@ -254,12 +256,12 @@ export function GatePassCreateForm() {
       </section>
 
       {/* Internal Remarks */}
-      <Field label="Warehouse Internal Remarks">
+      <Field label={pick("Warehouse Internal Remarks", "Catatan Dalaman Gudang")}>
         <textarea
           name="internalRemarks"
           rows={3}
           className={inputClass}
-          placeholder="Internal staging notes for Warehouse PIC. Not visible to external customers."
+          placeholder={pick("Internal staging notes for Warehouse PIC. Not visible to external customers.", "Nota persediaan dalaman untuk PIC Gudang. Tidak dipaparkan kepada pelanggan luar.")}
         />
       </Field>
     </form>

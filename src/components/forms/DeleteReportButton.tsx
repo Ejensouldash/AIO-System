@@ -4,13 +4,15 @@ import { useState } from "react"
 import { Trash2 } from "lucide-react"
 import { deleteDailyReport } from "@/app/actions/dailyReport"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function DeleteReportButton({ reportId }: { reportId: string }) {
+  const { pick } = useI18n()
   const [isDeleting, setIsDeleting] = useState(false)
   const router = useRouter()
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this Daily Report? This will automatically restore any used materials to the Storeroom balance. This action cannot be undone.")) {
+    if (!window.confirm(pick("Are you sure you want to delete this Daily Report? This will automatically restore any used materials to the Storeroom balance. This action cannot be undone.", "Adakah anda pasti mahu memadam Laporan Harian ini? Bahan yang telah digunakan akan dikembalikan secara automatik ke baki Stor. Tindakan ini tidak boleh dibuat asal."))) {
       return
     }
 
@@ -18,14 +20,14 @@ export function DeleteReportButton({ reportId }: { reportId: string }) {
     try {
       const res = await deleteDailyReport(reportId)
       if (res.success) {
-        alert("Report deleted and stock restored successfully.")
+        alert(pick("Report deleted and stock restored successfully.", "Laporan berjaya dipadam dan stok telah dikembalikan."))
         router.push("/forms/production/daily-report")
       } else {
-        alert("Failed to delete report: " + res.error)
+        alert(pick("Failed to delete report: ", "Gagal memadam laporan: ") + res.error)
         setIsDeleting(false)
       }
     } catch (error) {
-      alert("An unexpected error occurred.")
+      alert(pick("An unexpected error occurred.", "Ralat tidak dijangka telah berlaku."))
       setIsDeleting(false)
     }
   }
@@ -37,7 +39,7 @@ export function DeleteReportButton({ reportId }: { reportId: string }) {
       className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-red-600 text-red-600 px-4 py-2 bg-white hover:bg-red-600 hover:text-white transition-all shadow-[4px_4px_0px_0px_rgba(220,38,38,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Trash2 className="w-4 h-4 mr-2" />
-      {isDeleting ? "Deleting..." : "Delete Report"}
+      {isDeleting ? pick("Deleting...", "Memadam...") : pick("Delete Report", "Padam Laporan")}
     </button>
   )
 }

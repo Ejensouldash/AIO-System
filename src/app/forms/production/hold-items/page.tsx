@@ -4,6 +4,7 @@ import { FormsTabs } from "@/components/forms/FormsTabs"
 import { ShieldAlert } from "lucide-react"
 import { HoldItemsTable } from "./HoldItemsTable"
 import { getHoldItems } from "@/app/actions/holdItems"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const dynamic = "force-dynamic"
 
@@ -15,6 +16,7 @@ export default async function QuarantinePage() {
   const session = await auth()
   if (!session) redirect("/login")
 
+  const { pick } = await getServerI18n()
   const role = (session.user as any).trueRole || session.user.role
   const itemsReq = await getHoldItems()
   const holdItems = itemsReq.success ? (itemsReq.data || []) : []
@@ -27,10 +29,10 @@ export default async function QuarantinePage() {
             <ShieldAlert className="h-10 w-10 text-amber-700" />
             <div>
               <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter text-gray-900">
-                Production Dashboard
+                {pick("Production Dashboard", "Papan Pemuka Pengeluaran")}
               </h1>
               <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">
-                Forms & Logging
+                {pick("Forms & Logging", "Borang & Rekod")}
               </p>
             </div>
           </div>
@@ -39,8 +41,8 @@ export default async function QuarantinePage() {
         <FormsTabs role={role} />
 
         <div className="mb-8">
-          <h2 className="text-2xl font-black uppercase tracking-tight text-gray-900 mb-2">Quarantine / Hold Items</h2>
-          <p className="text-gray-500 font-medium">Manage items held during daily production reports. You can reject, reuse, or return them.</p>
+          <h2 className="text-2xl font-black uppercase tracking-tight text-gray-900 mb-2">{pick("Quarantine / Hold Items", "Kuarantin / Item Hold")}</h2>
+          <p className="text-gray-500 font-medium">{pick("Manage items held during daily production reports. You can reject, reuse, or return them.", "Urus item yang ditahan semasa laporan pengeluaran harian. Anda boleh menolak, mengguna semula, atau memulangkannya.")}</p>
         </div>
 
         <HoldItemsTable initialItems={holdItems} userRole={role} />

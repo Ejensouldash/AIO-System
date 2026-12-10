@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 import { FileText, Loader2, X, Sparkles, CheckCircle2, AlertCircle } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function GenerateReportButton({ from, to }: { from: string; to: string }) {
+  const { pick } = useI18n()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [useAi, setUseAi] = useState(true)
@@ -33,7 +35,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
 
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}))
-        throw new Error(payload.error || `Gagal menjana laporan (${res.status})`)
+        throw new Error(payload.error || pick(`Failed to generate report (${res.status})`, `Gagal menjana laporan (${res.status})`))
       }
 
       const source = res.headers.get("X-Summary-Source")
@@ -49,11 +51,11 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
 
       setDone(
         source === "ai"
-          ? "Laporan siap dimuat turun dengan ringkasan AI."
-          : "Laporan siap dimuat turun. AI tidak tersedia, ringkasan dijana daripada data."
+          ? pick("Report downloaded with AI summary.", "Laporan siap dimuat turun dengan ringkasan AI.")
+          : pick("Report downloaded. AI unavailable, summary generated from data.", "Laporan siap dimuat turun. AI tidak tersedia, ringkasan dijana daripada data.")
       )
     } catch (e: any) {
-      setError(e.message || "Gagal menjana laporan")
+      setError(e.message || pick("Failed to generate report", "Gagal menjana laporan"))
     } finally {
       setBusy(false)
     }
@@ -67,7 +69,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
         className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm transition-colors"
       >
         <FileText className="w-4 h-4" />
-        Generate Report
+        {pick("Generate Report", "Jana Laporan")}
       </button>
 
       {open && (
@@ -76,7 +78,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
               <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-indigo-600" />
-                Jana Laporan PDF
+                {pick("Generate PDF Report", "Jana Laporan PDF")}
               </h3>
               <button
                 type="button"
@@ -91,7 +93,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
             <div className="px-5 py-4 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">Dari</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">{pick("From", "Dari")}</span>
                   <input
                     type="date"
                     value={rangeFrom}
@@ -101,7 +103,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
                   />
                 </label>
                 <label className="block">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">Hingga</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">{pick("To", "Hingga")}</span>
                   <input
                     type="date"
                     value={rangeTo}
@@ -122,17 +124,16 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
                 <span>
                   <span className="text-xs font-black text-gray-800 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                    Executive Summary dengan AI
+                    {pick("Executive Summary with AI", "Executive Summary dengan AI")}
                   </span>
                   <span className="block text-[10px] text-gray-500 font-medium mt-0.5 leading-snug">
-                    Jika AI tidak tersedia, ringkasan tetap dijana terus daripada data.
+                    {pick("If AI is unavailable, the summary is still generated directly from data.", "Jika AI tidak tersedia, ringkasan tetap dijana terus daripada data.")}
                   </span>
                 </span>
               </label>
 
               <p className="text-[10px] text-gray-400 font-medium leading-snug">
-                Laporan mengandungi muka depan, isi kandungan, executive summary, analisis SKU, shift,
-                downtime, kualiti dan kepatuhan borang.
+                {pick("Report includes cover page, table of contents, executive summary, SKU analysis, shift, downtime, quality and form compliance.", "Laporan mengandungi muka depan, isi kandungan, executive summary, analisis SKU, syif, masa henti, kualiti dan kepatuhan borang.")}
               </p>
 
               {error && (
@@ -156,7 +157,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
                 disabled={busy}
                 className="px-4 py-2 text-xs font-black uppercase tracking-wide text-gray-600 hover:text-gray-900 disabled:opacity-40"
               >
-                Tutup
+                {pick("Close", "Tutup")}
               </button>
               <button
                 type="button"
@@ -165,7 +166,7 @@ export function GenerateReportButton({ from, to }: { from: string; to: string })
                 className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-black uppercase tracking-wide rounded-lg transition-colors"
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                {busy ? "Menjana..." : "Jana PDF"}
+                {busy ? pick("Generating...", "Menjana...") : pick("Generate PDF", "Jana PDF")}
               </button>
             </div>
           </div>

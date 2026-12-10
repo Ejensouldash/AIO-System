@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Clock, ShieldAlert, CheckCircle2, ArrowRight, FileText, AlertTriangle, UserCheck } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type CaseItem = {
   id: string
@@ -17,6 +18,7 @@ type CaseItem = {
 }
 
 export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
+  const { pick, tStatus } = useI18n()
   const [activeTab, setActiveTab] = useState<"ALL" | "READY_FOR_SO" | "ON_HOLD" | "REJECTED_BD">("ALL")
 
   const readyItems = items.filter(i => i.status === "READY_FOR_SO" || i.status === "PROCEED" || (!i.finalDecision && i.recommendation === "APPROVE"))
@@ -29,8 +31,8 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
     <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <h3 className="font-black text-slate-950 text-lg">PO-SOA Evaluation & Approval Status List</h3>
-          <p className="text-xs text-slate-500 mt-1">Credit control status: SOD reviews SOA → READY_FOR_SO (Approved) / ON_HOLD (Finance Review) / REJECTED (BD Follow-up)</p>
+          <h3 className="font-black text-slate-950 text-lg">{pick("PO-SOA Evaluation & Approval Status List", "Senarai Penilaian & Status Kelulusan PO-SOA")}</h3>
+          <p className="text-xs text-slate-500 mt-1">{pick("Credit control status: SOD reviews SOA → READY_FOR_SO (Approved) / ON_HOLD (Finance Review) / REJECTED (BD Follow-up)", "Status kawalan kredit: SOD menyemak SOA → SEDIA UNTUK SO (Diluluskan) / DITANGGUHKAN (Semakan Kewangan) / DITOLAK (Tindakan Susulan BD)")}</p>
         </div>
 
         {/* Filter Tabs */}
@@ -39,25 +41,25 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
             onClick={() => setActiveTab("ALL")}
             className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition ${activeTab === "ALL" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
           >
-            <FileText className="h-3.5 w-3.5" /> All ({items.length})
+            <FileText className="h-3.5 w-3.5" /> {pick("All", "Semua")} ({items.length})
           </button>
           <button
             onClick={() => setActiveTab("READY_FOR_SO")}
             className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition ${activeTab === "READY_FOR_SO" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
           >
-            <CheckCircle2 className="h-3.5 w-3.5" /> Passed / Ready SO ({readyItems.length})
+            <CheckCircle2 className="h-3.5 w-3.5" /> {pick("Passed / Ready SO", "Lulus / Sedia SO")} ({readyItems.length})
           </button>
           <button
             onClick={() => setActiveTab("ON_HOLD")}
             className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition ${activeTab === "ON_HOLD" ? "bg-amber-500 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
           >
-            <Clock className="h-3.5 w-3.5" /> ON_HOLD ({onHoldItems.length})
+            <Clock className="h-3.5 w-3.5" /> {pick("ON_HOLD", "DITANGGUHKAN")} ({onHoldItems.length})
           </button>
           <button
             onClick={() => setActiveTab("REJECTED_BD")}
             className={`flex items-center gap-1.5 rounded-xl px-3 py-2 transition ${activeTab === "REJECTED_BD" ? "bg-rose-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
           >
-            <ShieldAlert className="h-3.5 w-3.5" /> Rejected ({rejectedBdItems.length})
+            <ShieldAlert className="h-3.5 w-3.5" /> {pick("Rejected", "Ditolak")} ({rejectedBdItems.length})
           </button>
         </div>
       </div>
@@ -67,9 +69,12 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-black text-sm">Rejected Orders List (Need BD Follow-up)</p>
+            <p className="font-black text-sm">{pick("Rejected Orders List (Need BD Follow-up)", "Senarai Pesanan Ditolak (Perlu Tindakan Susulan BD)")}</p>
             <p className="mt-1 font-semibold text-rose-800">
-              Orders in this list have been rejected by Finance due to overdue invoices or credit limit breaches. The BD team is required to follow up with the customer for payment settlement before new POs can be processed.
+              {pick(
+                "Orders in this list have been rejected by Finance due to overdue invoices or credit limit breaches. The BD team is required to follow up with the customer for payment settlement before new POs can be processed.",
+                "Pesanan dalam senarai ini telah ditolak oleh Kewangan kerana invois tertunggak atau melebihi had kredit. Pasukan BD perlu membuat tindakan susulan dengan pelanggan untuk penyelesaian bayaran sebelum PO baharu dapat diproses."
+              )}
             </p>
           </div>
         </div>
@@ -81,12 +86,12 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900 text-white">
               <tr>
-                <th className="px-4 py-3">PO File</th>
-                <th className="px-4 py-3">SOA File</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">System Status</th>
-                <th className="px-4 py-3">Finance Decision</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-4 py-3">{pick("PO File", "Fail PO")}</th>
+                <th className="px-4 py-3">{pick("SOA File", "Fail SOA")}</th>
+                <th className="px-4 py-3">{pick("Date", "Tarikh")}</th>
+                <th className="px-4 py-3">{pick("System Status", "Status Sistem")}</th>
+                <th className="px-4 py-3">{pick("Finance Decision", "Keputusan Kewangan")}</th>
+                <th className="px-4 py-3 text-right">{pick("Action", "Tindakan")}</th>
               </tr>
             </thead>
             <tbody>
@@ -109,14 +114,14 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
                         isItemRejected ? "bg-rose-100 text-rose-800" :
                         "bg-amber-100 text-amber-800"
                       }`}>
-                        {item.status === "READY_FOR_SO" ? "READY FOR SO" : item.status}
+                        {item.status === "READY_FOR_SO" ? pick("READY FOR SO", "SEDIA UNTUK SO") : tStatus(item.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       {item.finalDecision ? (
-                        <span className="font-bold text-slate-900">{item.finalDecision}</span>
+                        <span className="font-bold text-slate-900">{tStatus(item.finalDecision)}</span>
                       ) : (
-                        <span className="text-slate-400 italic">Pending</span>
+                        <span className="text-slate-400 italic">{pick("Pending", "Menunggu")}</span>
                       )}
                       {item.financeRemarks && (
                         <p className="text-[10px] text-slate-500 truncate max-w-[200px]" title={item.financeRemarks}>
@@ -129,7 +134,7 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
                         href={`/forms/sales-ordering/credit-check/${item.id}`}
                         className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 font-bold text-white hover:bg-cyan-700 transition"
                       >
-                        Review Case <ArrowRight className="h-3 w-3" />
+                        {pick("Review Case", "Semak Kes")} <ArrowRight className="h-3 w-3" />
                       </Link>
                     </td>
                   </tr>
@@ -140,7 +145,7 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
         </div>
       ) : (
         <div className="py-8 text-center text-xs text-slate-400 font-semibold border border-dashed border-slate-200 rounded-2xl">
-          No credit evaluation records found under this tab.
+          {pick("No credit evaluation records found under this tab.", "Tiada rekod penilaian kredit ditemui di bawah tab ini.")}
         </div>
       )}
     </div>

@@ -13,6 +13,7 @@ import {
 } from "@/lib/email-pr-templates"
 import { getActiveMaintenanceNotificationEmails } from "./maintenance-notifications"
 import { DEFAULT_COMPANY_PROFILE } from "@/lib/company-profile"
+import { getServerI18n } from "@/lib/i18n/server"
 
 function getBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")
@@ -74,18 +75,31 @@ export type CreatePrInput = {
  * Auto-capitalizes all operational text fields while preserving user name casing.
  */
 export async function createMaintenancePurchaseRequest(input: CreatePrInput) {
+  const { pick } = await getServerI18n()
   const session = await auth()
   if (!session?.user?.id) {
-    return { success: false, error: "Authentication required to submit Purchase Requisitions." }
+    return {
+      success: false,
+      error: pick(
+        "Authentication required to submit Purchase Requisitions.",
+        "Pengesahan log masuk diperlukan untuk menghantar Permintaan Pembelian."
+      ),
+    }
   }
 
   if (!input.items || input.items.length === 0) {
-    return { success: false, error: "At least one item is required in the Purchase Requisition." }
+    return {
+      success: false,
+      error: pick(
+        "At least one item is required in the Purchase Requisition.",
+        "Sekurang-kurangnya satu item diperlukan dalam Permintaan Pembelian."
+      ),
+    }
   }
 
   const requesterName = input.requesterName.trim()
   if (!requesterName) {
-    return { success: false, error: "Requester name is required." }
+    return { success: false, error: pick("Requester name is required.", "Nama pemohon diperlukan.") }
   }
 
   const prNumber = await generateNextPrNumber()
@@ -168,7 +182,7 @@ export async function createMaintenancePurchaseRequest(input: CreatePrInput) {
     return { success: true, data: pr }
   } catch (error: any) {
     console.error("createMaintenancePurchaseRequest error:", error)
-    return { success: false, error: error.message || "Failed to create Purchase Requisition." }
+    return { success: false, error: error.message || pick("Failed to create Purchase Requisition.", "Gagal mencipta Permintaan Pembelian.") }
   }
 }
 
@@ -179,12 +193,19 @@ export async function approveMaintenancePurchaseRequest(
   id: string,
   data: { remarks?: string; signature?: string }
 ) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_PR_APPROVE"]))) {
-    return { success: false, error: "Unauthorized. Purchase Requisition Approval permission required." }
+    return {
+      success: false,
+      error: pick(
+        "Unauthorized. Purchase Requisition Approval permission required.",
+        "Tidak dibenarkan. Kebenaran Kelulusan Permintaan Pembelian diperlukan."
+      ),
+    }
   }
 
   const approverName = session.user.name || access.name || "Authorized Approver"
@@ -214,7 +235,7 @@ export async function approveMaintenancePurchaseRequest(
     return { success: true, data: updated }
   } catch (error: any) {
     console.error("approveMaintenancePurchaseRequest error:", error)
-    return { success: false, error: error.message || "Failed to approve PR." }
+    return { success: false, error: error.message || pick("Failed to approve PR.", "Gagal meluluskan PR.") }
   }
 }
 
@@ -222,16 +243,29 @@ export async function approveMaintenancePurchaseRequest(
  * Reject a Purchase Requisition (Requires MAINTENANCE_PR_APPROVE or SuperAdmin).
  */
 export async function rejectMaintenancePurchaseRequest(id: string, reason: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_PR_APPROVE"]))) {
-    return { success: false, error: "Unauthorized. Purchase Requisition Approval permission required." }
+    return {
+      success: false,
+      error: pick(
+        "Unauthorized. Purchase Requisition Approval permission required.",
+        "Tidak dibenarkan. Kebenaran Kelulusan Permintaan Pembelian diperlukan."
+      ),
+    }
   }
 
   if (!reason.trim()) {
-    return { success: false, error: "A reason is mandatory when rejecting a Purchase Requisition." }
+    return {
+      success: false,
+      error: pick(
+        "A reason is mandatory when rejecting a Purchase Requisition.",
+        "Sebab penolakan adalah wajib apabila menolak Permintaan Pembelian."
+      ),
+    }
   }
 
   const approverName = session.user.name || access.name || "Authorized Approver"
@@ -258,7 +292,7 @@ export async function rejectMaintenancePurchaseRequest(id: string, reason: strin
     return { success: true, data: updated }
   } catch (error: any) {
     console.error("rejectMaintenancePurchaseRequest error:", error)
-    return { success: false, error: error.message || "Failed to reject PR." }
+    return { success: false, error: error.message || pick("Failed to reject PR.", "Gagal menolak PR.") }
   }
 }
 
@@ -273,11 +307,12 @@ export async function updatePrEstimatedDelivery(
     deliveryRemarks?: string
   }
 ) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   if (!data.estimatedDeliveryDate) {
-    return { success: false, error: "Estimated delivery date is required." }
+    return { success: false, error: pick("Estimated delivery date is required.", "Anggaran tarikh penghantaran diperlukan.") }
   }
 
   const actorName = session.user.name || "Purchasing Coordinator"
@@ -290,7 +325,7 @@ export async function updatePrEstimatedDelivery(
       include: { ticket: true },
     })
 
-    if (!pr) return { success: false, error: "Purchase Requisition not found." }
+    if (!pr) return { success: false, error: pick("Purchase Requisition not found.", "Permintaan Pembelian tidak ditemui.") }
 
     const nextStatus = pr.status === "APPROVED" ? "ORDERED" : pr.status
 
@@ -352,7 +387,7 @@ export async function updatePrEstimatedDelivery(
     return { success: true, data: updated }
   } catch (error: any) {
     console.error("updatePrEstimatedDelivery error:", error)
-    return { success: false, error: error.message || "Failed to update delivery estimate." }
+    return { success: false, error: error.message || pick("Failed to update delivery estimate.", "Gagal mengemas kini anggaran penghantaran.") }
   }
 }
 
@@ -364,8 +399,9 @@ export async function updatePrEstimatedDelivery(
  *   logs damage description, does NOT increment stock, and alerts PIC via email.
  */
 export async function receiveMaintenancePurchaseRequest(formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const id = formData.get("id") as string
   const receiverName = ((formData.get("receiverName") as string) || session.user.name || "Receiver").trim()
@@ -375,14 +411,14 @@ export async function receiveMaintenancePurchaseRequest(formData: FormData) {
   const damageReason = (formData.get("damageReason") as string)?.trim().toUpperCase() || null
   const photoFile = formData.get("photo") as File | null
 
-  if (!id) return { success: false, error: "PR ID is required." }
+  if (!id) return { success: false, error: pick("PR ID is required.", "ID PR diperlukan.") }
   if (isDamaged && !damageReason) {
-    return { success: false, error: "Please provide discrepancy/damage details." }
+    return { success: false, error: pick("Please provide discrepancy/damage details.", "Sila nyatakan butiran percanggahan/kerosakan.") }
   }
 
   // Mandatory photo proof
   if (!photoFile || photoFile.size === 0) {
-    return { success: false, error: "A receipt/evidence photo is mandatory." }
+    return { success: false, error: pick("A receipt/evidence photo is mandatory.", "Foto resit/bukti adalah wajib.") }
   }
 
   try {
@@ -395,7 +431,7 @@ export async function receiveMaintenancePurchaseRequest(formData: FormData) {
       },
     })
 
-    if (!pr) return { success: false, error: "Purchase Requisition not found." }
+    if (!pr) return { success: false, error: pick("Purchase Requisition not found.", "Permintaan Pembelian tidak ditemui.") }
 
     // Upload photo to R2
     const photoBuffer = Buffer.from(await photoFile.arrayBuffer())
@@ -573,7 +609,7 @@ export async function receiveMaintenancePurchaseRequest(formData: FormData) {
     }
   } catch (error: any) {
     console.error("receiveMaintenancePurchaseRequest error:", error)
-    return { success: false, error: error.message || "Failed to process receipt." }
+    return { success: false, error: error.message || pick("Failed to process receipt.", "Gagal memproses penerimaan.") }
   }
 }
 
@@ -584,6 +620,7 @@ export async function getMaintenancePurchaseRequests(filters?: {
   status?: string
   search?: string
 }) {
+  const { pick } = await getServerI18n()
   try {
     const where: any = {}
 
@@ -627,7 +664,7 @@ export async function getMaintenancePurchaseRequests(filters?: {
     return { success: true, data: prs }
   } catch (error: any) {
     console.error("getMaintenancePurchaseRequests error:", error)
-    return { success: false, error: error.message || "Failed to fetch PR list." }
+    return { success: false, error: error.message || pick("Failed to fetch PR list.", "Gagal mendapatkan senarai PR.") }
   }
 }
 
@@ -635,6 +672,7 @@ export async function getMaintenancePurchaseRequests(filters?: {
  * Get a single Purchase Requisition by ID or Number.
  */
 export async function getMaintenancePurchaseRequestById(idOrNumber: string) {
+  const { pick } = await getServerI18n()
   try {
     const pr = await prisma.maintenancePurchaseRequest.findFirst({
       where: {
@@ -659,7 +697,7 @@ export async function getMaintenancePurchaseRequestById(idOrNumber: string) {
       },
     })
 
-    if (!pr) return { success: false, error: "PR not found." }
+    if (!pr) return { success: false, error: pick("PR not found.", "PR tidak ditemui.") }
     return { success: true, data: pr }
   } catch (error: any) {
     console.error("getMaintenancePurchaseRequestById error:", error)

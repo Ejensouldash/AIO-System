@@ -10,6 +10,7 @@ import {
   Boxes,
 } from "lucide-react"
 import { BatchTraceModal } from "./BatchTraceModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface ExcelExportDropdownProps {
   from: string
@@ -17,6 +18,7 @@ interface ExcelExportDropdownProps {
 }
 
 export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
+  const { pick } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -76,15 +78,15 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
 
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}))
-        throw new Error(payload.error || `Failed to generate Storeroom Balance (${res.status})`)
+        throw new Error(payload.error || pick(`Failed to generate Storeroom Balance (${res.status})`, `Gagal menjana Baki Stor (${res.status})`))
       }
 
       const blob = await res.blob()
       triggerDownload(blob, `BubblesO2_Storeroom_Balance_${to}.xlsx`)
-      setSuccess("Storeroom Balance Excel downloaded successfully.")
+      setSuccess(pick("Storeroom Balance Excel downloaded successfully.", "Excel Baki Stor berjaya dimuat turun."))
       setTimeout(() => setSuccess(null), 4000)
     } catch (e: any) {
-      setError(e.message || "Failed to generate Storeroom Balance")
+      setError(e.message || pick("Failed to generate Storeroom Balance", "Gagal menjana Baki Stor"))
       setTimeout(() => setError(null), 6000)
     } finally {
       setBusy(false)
@@ -107,15 +109,15 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
 
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}))
-        throw new Error(payload.error || `Failed to generate Material Usage (${res.status})`)
+        throw new Error(payload.error || pick(`Failed to generate Material Usage (${res.status})`, `Gagal menjana Penggunaan Bahan (${res.status})`))
       }
 
       const blob = await res.blob()
       triggerDownload(blob, `BubblesO2_Usage_Report_${from}_to_${to}.xlsx`)
-      setSuccess("Material Usage Report downloaded successfully.")
+      setSuccess(pick("Material Usage Report downloaded successfully.", "Laporan Penggunaan Bahan berjaya dimuat turun."))
       setTimeout(() => setSuccess(null), 4000)
     } catch (e: any) {
-      setError(e.message || "Failed to generate Material Usage")
+      setError(e.message || pick("Failed to generate Material Usage", "Gagal menjana Penggunaan Bahan"))
       setTimeout(() => setError(null), 6000)
     } finally {
       setBusy(false)
@@ -130,7 +132,7 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
             type="button"
             onClick={() => !busy && setIsOpen(prev => !prev)}
             disabled={busy}
-            title="Export reports in Excel or batch print DPR"
+            title={pick("Export reports in Excel or batch print DPR", "Eksport laporan dalam Excel atau cetak berkelompok DPR")}
             aria-haspopup="true"
             aria-expanded={isOpen}
             className="inline-flex items-center justify-between gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1 select-none cursor-pointer"
@@ -141,7 +143,7 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
               ) : (
                 <FileSpreadsheet className="w-4 h-4 text-emerald-100 shrink-0" />
               )}
-              <span>{busy ? "Generating…" : "Export"}</span>
+              <span>{busy ? pick("Generating…", "Menjana…") : pick("Export", "Eksport")}</span>
             </div>
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${isOpen ? "rotate-180" : ""}`}
@@ -178,13 +180,13 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
                 <Boxes className="w-4 h-4 text-emerald-600 mt-0.5 group-hover:scale-110 transition-transform shrink-0" />
                 <div>
                   <div className="font-bold text-gray-900 group-hover:text-emerald-900 flex items-center gap-1.5">
-                    <span>Batch Traceability &amp; DPR</span>
+                    <span>{pick("Batch Traceability & DPR", "Kebolehkesanan Kelompok & DPR")}</span>
                     <span className="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.2 rounded uppercase">
-                      New
+                      {pick("New", "Baharu")}
                     </span>
                   </div>
                   <div className="text-[10px] text-gray-500 font-normal">
-                    Bottle-to-box Excel &amp; batch print DPRs by ISO week
+                    {pick("Bottle-to-box Excel & batch print DPRs by ISO week", "Excel botol-ke-kotak & cetak berkelompok DPR mengikut minggu ISO")}
                   </div>
                 </div>
               </button>
@@ -198,10 +200,10 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600 mt-0.5 group-hover:scale-110 transition-transform shrink-0" />
                 <div>
                   <div className="font-bold text-gray-900 group-hover:text-emerald-900">
-                    Export Storeroom Balance
+                    {pick("Export Storeroom Balance", "Eksport Baki Stor")}
                   </div>
                   <div className="text-[10px] text-gray-500 font-normal">
-                    Storeroom carry-forward balance as of {to}
+                    {pick(`Storeroom carry-forward balance as of ${to}`, `Baki bawa hadapan stor setakat ${to}`)}
                   </div>
                 </div>
               </button>
@@ -215,10 +217,10 @@ export function ExcelExportDropdown({ from, to }: ExcelExportDropdownProps) {
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600 mt-0.5 group-hover:scale-110 transition-transform shrink-0" />
                 <div>
                   <div className="font-bold text-gray-900 group-hover:text-emerald-900">
-                    Export Material Usage
+                    {pick("Export Material Usage", "Eksport Penggunaan Bahan")}
                   </div>
                   <div className="text-[10px] text-gray-500 font-normal">
-                    Comprehensive 7-sheet usage report ({from} to {to})
+                    {pick(`Comprehensive 7-sheet usage report (${from} to ${to})`, `Laporan penggunaan 7 helaian menyeluruh (${from} hingga ${to})`)}
                   </div>
                 </div>
               </button>

@@ -5,6 +5,7 @@ import { Users, FileCheck2, Tag, Loader2 } from "lucide-react"
 import { CustomerRegistrationSection } from "./CustomerRegistrationSection"
 import { SkuPricingSection } from "./SkuPricingSection"
 import { getPricingCustomersAction } from "@/app/actions/pricing"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function CustomerPageTabs({
   customersContent,
@@ -19,6 +20,7 @@ export function CustomerPageTabs({
   initialPricingCustomers?: any[]
   initialTab?: "CUSTOMERS" | "PRICING" | "REGISTRATIONS"
 }) {
+  const { pick } = useI18n()
   const [tab, setTab] = useState<"CUSTOMERS" | "PRICING" | "REGISTRATIONS">(initialTab)
   const [pricingCustomers, setPricingCustomers] = useState<any[]>(initialPricingCustomers)
   const [loadingPricing, setLoadingPricing] = useState(false)
@@ -52,7 +54,7 @@ export function CustomerPageTabs({
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
-          <Users className="h-4 w-4" /> Customer Master List
+          <Users className="h-4 w-4" /> {pick("Customer Master List", "Senarai Induk Pelanggan")}
         </button>
 
         <button
@@ -63,7 +65,7 @@ export function CustomerPageTabs({
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
-          <Tag className="h-4 w-4" /> SKU Pricing Matrix
+          <Tag className="h-4 w-4" /> {pick("SKU Pricing Matrix", "Matriks Harga SKU")}
         </button>
 
         <button
@@ -74,7 +76,7 @@ export function CustomerPageTabs({
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
-          <FileCheck2 className="h-4 w-4" /> Pending Registrations (Google Form)
+          <FileCheck2 className="h-4 w-4" /> {pick("Pending Registrations (Google Form)", "Pendaftaran Menunggu (Google Form)")}
           {pendingCount > 0 && (
             <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-black text-slate-950 animate-pulse">
               {pendingCount}
@@ -89,8 +91,8 @@ export function CustomerPageTabs({
         loadingPricing ? (
           <div className="flex flex-col items-center justify-center p-16 bg-white rounded-2xl border border-slate-200 shadow-sm text-center">
             <Loader2 className="h-8 w-8 animate-spin text-amber-600 mb-3" />
-            <p className="font-black text-slate-900 text-sm">Loading SKU Pricing Matrix...</p>
-            <p className="text-xs text-slate-500 mt-1">Retrieving pricing configurations on demand</p>
+            <p className="font-black text-slate-900 text-sm">{pick("Loading SKU Pricing Matrix...", "Memuatkan Matriks Harga SKU...")}</p>
+            <p className="text-xs text-slate-500 mt-1">{pick("Retrieving pricing configurations on demand", "Mengambil konfigurasi harga atas permintaan")}</p>
           </div>
         ) : (
           <SkuPricingSection

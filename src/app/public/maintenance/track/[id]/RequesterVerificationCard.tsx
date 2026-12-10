@@ -4,6 +4,7 @@ import { useState } from "react"
 import { verifyMaintenanceWork } from "@/app/actions/maintenance-ticket"
 import { CheckCircle2, AlertCircle, Loader2, RotateCcw, ThumbsUp } from "lucide-react"
 import { SignaturePadClient } from "@/components/ui/SignaturePadClient"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function RequesterVerificationCard({
   ticketId,
@@ -12,6 +13,7 @@ export function RequesterVerificationCard({
   ticketId: string
   token: string
 }) {
+  const { pick } = useI18n()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showReworkInput, setShowReworkInput] = useState(false)
   const [reworkFeedback, setReworkFeedback] = useState("")
@@ -20,7 +22,7 @@ export function RequesterVerificationCard({
 
   const handleVerify = async (satisfied: boolean) => {
     if (!satisfied && !reworkFeedback.trim()) {
-      setStatusMsg({ type: "error", text: "Please provide a reason or describe what still needs fixing." })
+      setStatusMsg({ type: "error", text: pick("Please provide a reason or describe what still needs fixing.", "Sila berikan sebab atau terangkan apa yang masih perlu dibaiki.") })
       return
     }
 
@@ -34,14 +36,14 @@ export function RequesterVerificationCard({
       setStatusMsg({
         type: "success",
         text: satisfied
-          ? "Thank you! Work has been confirmed satisfactory and forwarded to PIC for costing."
-          : "Rework request submitted. The maintenance team has been notified to re-inspect.",
+          ? pick("Thank you! Work has been confirmed satisfactory and forwarded to PIC for costing.", "Terima kasih! Kerja telah disahkan memuaskan dan dimajukan kepada PIC untuk pengkosan.")
+          : pick("Rework request submitted. The maintenance team has been notified to re-inspect.", "Permintaan kerja semula dihantar. Pasukan penyelenggaraan telah dimaklumkan untuk memeriksa semula."),
       })
       setTimeout(() => {
         window.location.reload()
       }, 1500)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to record response." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to record response.", "Gagal merekodkan maklum balas.") })
     }
   }
 
@@ -52,9 +54,9 @@ export function RequesterVerificationCard({
           <CheckCircle2 className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-emerald-950">Action Required: Verify Completed Work</h3>
+          <h3 className="text-sm font-bold text-emerald-950">{pick("Action Required: Verify Completed Work", "Tindakan Diperlukan: Sahkan Kerja Selesai")}</h3>
           <p className="text-xs text-emerald-800 mt-0.5">
-            The technician has submitted repair photos and marked this task completed. Please inspect the machine and confirm satisfaction.
+            {pick("The technician has submitted repair photos and marked this task completed. Please inspect the machine and confirm satisfaction.", "Juruteknik telah memuat naik foto pembaikan dan menandakan tugasan ini selesai. Sila periksa mesin dan sahkan kepuasan anda.")}
           </p>
         </div>
       </div>
@@ -75,13 +77,13 @@ export function RequesterVerificationCard({
       {showReworkInput && (
         <div className="space-y-2">
           <label className="block text-xs font-bold text-slate-700">
-            Explain what needs rework / remaining symptoms:
+            {pick("Explain what needs rework / remaining symptoms:", "Terangkan apa yang perlu dibaiki semula / gejala yang masih ada:")}
           </label>
           <textarea
             rows={2}
             value={reworkFeedback}
             onChange={(e) => setReworkFeedback(e.target.value)}
-            placeholder="e.g. Pump is still vibrating at high speed, minor leak persists..."
+            placeholder={pick("e.g. Pump is still vibrating at high speed, minor leak persists...", "cth. Pam masih bergetar pada kelajuan tinggi, kebocoran kecil masih berlaku...")}
             className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
           />
         </div>
@@ -90,11 +92,11 @@ export function RequesterVerificationCard({
       {!showReworkInput && (
         <div className="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-1.5">
           <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-900">
-            Requester Signature / Pengesahan Pengadu (Optional)
+            {pick("Requester Signature (Optional)", "Tandatangan Pemohon / Pengesahan Pengadu (Pilihan)")}
           </label>
           <SignaturePadClient
             onSave={setSignature}
-            label="Requester Signature"
+            label={pick("Requester Signature", "Tandatangan Pemohon")}
             autoLoadSaved={true}
           />
         </div>
@@ -110,7 +112,7 @@ export function RequesterVerificationCard({
               className="w-full sm:flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ThumbsUp className="h-4 w-4" />}
-              <span>Confirm Work Satisfactory</span>
+              <span>{pick("Confirm Work Satisfactory", "Sahkan Kerja Memuaskan")}</span>
             </button>
             <button
               type="button"
@@ -119,7 +121,7 @@ export function RequesterVerificationCard({
               className="w-full sm:w-auto py-2.5 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
-              <span>Request Rework</span>
+              <span>{pick("Request Rework", "Minta Kerja Semula")}</span>
             </button>
           </>
         ) : (
@@ -131,7 +133,7 @@ export function RequesterVerificationCard({
               className="w-full sm:flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
-              <span>Submit Rework Request</span>
+              <span>{pick("Submit Rework Request", "Hantar Permintaan Kerja Semula")}</span>
             </button>
             <button
               type="button"
@@ -139,7 +141,7 @@ export function RequesterVerificationCard({
               onClick={() => setShowReworkInput(false)}
               className="w-full sm:w-auto py-2.5 px-3 text-slate-500 hover:text-slate-800 text-xs font-semibold"
             >
-              Cancel
+              {pick("Cancel", "Batal")}
             </button>
           </>
         )}

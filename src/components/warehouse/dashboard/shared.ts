@@ -3,10 +3,10 @@ import type { DailyFlow, DashboardBatch } from "@/lib/warehouse/dashboard-data"
 
 export type Period = "today" | "7d" | "month"
 
-export const PERIODS: { id: Period; label: string }[] = [
-  { id: "today", label: "Today" },
-  { id: "7d", label: "Last 7 Days" },
-  { id: "month", label: "This Month" },
+export const PERIODS: { id: Period; label: string; labelMs: string }[] = [
+  { id: "today", label: "Today", labelMs: "Hari Ini" },
+  { id: "7d", label: "Last 7 Days", labelMs: "7 Hari Lepas" },
+  { id: "month", label: "This Month", labelMs: "Bulan Ini" },
 ]
 
 export const PERIOD_SUFFIX: Record<Period, string> = {
@@ -15,11 +15,17 @@ export const PERIOD_SUFFIX: Record<Period, string> = {
   month: "this month",
 }
 
+export const PERIOD_SUFFIX_MS: Record<Period, string> = {
+  today: "hari ini",
+  "7d": "7 hari lepas",
+  month: "bulan ini",
+}
+
 // Ordinal single-hue ramp (validated light→dark): older stock reads darker.
 export const AGE_BUCKETS = [
-  { id: "fresh", label: "< 30 days", color: "#10b981", min: 0, max: 29 },
-  { id: "mid", label: "30–60 days", color: "#047857", min: 30, max: 60 },
-  { id: "old", label: "> 60 days", color: "#064e3b", min: 61, max: Infinity },
+  { id: "fresh", label: "< 30 days", labelMs: "< 30 hari", color: "#10b981", min: 0, max: 29 },
+  { id: "mid", label: "30–60 days", labelMs: "30–60 hari", color: "#047857", min: 30, max: 60 },
+  { id: "old", label: "> 60 days", labelMs: "> 60 hari", color: "#064e3b", min: 61, max: Infinity },
 ] as const
 
 export type AgeBucketId = (typeof AGE_BUCKETS)[number]["id"]

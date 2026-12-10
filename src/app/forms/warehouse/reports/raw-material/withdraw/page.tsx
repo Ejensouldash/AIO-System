@@ -7,11 +7,13 @@ import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { getWarehouseLiveStock } from "@/app/actions/rawMaterialWithdrawal"
 import { malaysiaToday, MAX_BACKDATE_DAYS, BACKDATE_MODULE } from "@/lib/warehouse/withdrawalService"
 import { WithdrawForm } from "./WithdrawForm"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function WithdrawPage() {
   const access = await getAccessInfo()
   if (!access) redirect("/login")
   if (!hasAnyModule(access, ["WAREHOUSE", "RAW_MATERIAL_WITHDRAWAL"])) redirect("/forms")
+  const { pick } = await getServerI18n()
 
   const stock = await getWarehouseLiveStock()
 
@@ -29,19 +31,21 @@ export default async function WithdrawPage() {
             href="/forms/warehouse/reports/raw-material"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-900"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Daily Raw Material
+            <ArrowLeft className="w-3.5 h-3.5" /> {pick("Back to Daily Raw Material", "Kembali ke Bahan Mentah Harian")}
           </Link>
-          <h2 className="text-xl font-black uppercase tracking-tight mt-2">Ambil Bahan dari Warehouse</h2>
+          <h2 className="text-xl font-black uppercase tracking-tight mt-2">{pick("Raw Material Withdrawal", "Pengeluaran Bahan Mentah dari Gudang")}</h2>
           <p className="text-sm text-gray-500 font-medium">
-            Rekod apa yang diambil dari rak. Untuk tujuan Production, ia terus masuk ke Transfer In
-            dalam Daily Production Report.
+            {pick(
+              "Record materials taken off the rack. For Production purpose, quantities transfer directly into Transfer In on the Daily Production Report.",
+              "Rekod bahan yang diambil dari rak. Untuk tujuan Pengeluaran, ia terus masuk ke Pindahan Masuk dalam Laporan Pengeluaran Harian."
+            )}
           </p>
         </div>
         <Link
           href="/forms/warehouse/reports/raw-material/withdraw/history"
           className="inline-flex items-center gap-2 px-4 py-2 border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white text-xs font-black uppercase tracking-wide rounded-lg transition-colors"
         >
-          <History className="w-4 h-4" /> Sejarah
+          <History className="w-4 h-4" /> {pick("History", "Sejarah")}
         </Link>
       </div>
 

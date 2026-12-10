@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { randomBytes } from "crypto"
 import { logUserAction } from "./audit"
+import { getServerI18n } from "@/lib/i18n/server"
 
 // Fetch daily reports that are approved and don't have a handover yet
 export async function getEligibleDailyReports() {
@@ -42,14 +43,15 @@ export async function getEligibleDailyReports() {
 }
 
 export async function createHandover(data: any) {
+  const { pick } = await getServerI18n()
   try {
     if (!data.items || !Array.isArray(data.items) || data.items.length === 0) {
-      return { success: false, error: "Handover mesti mempunyai sekurang-kurangnya 1 item pengeluaran." }
+      return { success: false, error: pick("Handover must have at least 1 production item.", "Serahan mesti mempunyai sekurang-kurangnya 1 item pengeluaran.") }
     }
 
     const totalNet = data.items.reduce((sum: number, item: any) => sum + (Number(item.netToWarehousePcs) || 0), 0)
     if (totalNet <= 0) {
-      return { success: false, error: "Jumlah bersih ke warehouse mesti melebihi 0." }
+      return { success: false, error: pick("Total net quantity to warehouse must be greater than 0.", "Jumlah bersih ke gudang mesti melebihi 0.") }
     }
 
     const handoverNumber = `HO-${new Date().getFullYear().toString().substring(2)}${(new Date().getMonth() + 1).toString().padStart(2, '0')}${randomBytes(2).toString('hex').toUpperCase()}`
@@ -133,12 +135,13 @@ export async function getHandover(id: string) {
 }
 
 export async function receiveHandover(id: string, signature: string, receiverId: string) {
+  const { pick } = await getServerI18n()
   try {
     const handover = await prisma.productionHandover.findUnique({
       where: { id },
       include: { items: true }
     })
-    if (!handover) throw new Error("Handover not found")
+    if (!handover) throw new Error(pick("Handover not found", "Serahan tidak ditemui"))
 
     // 1. Update Handover Status
     await prisma.productionHandover.update({

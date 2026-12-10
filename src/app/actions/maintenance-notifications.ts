@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { MaintenanceTicketType } from "@prisma/client"
 import { retryOutboxNotification } from "@/lib/maintenance-outbox"
+import { getServerI18n } from "@/lib/i18n/server"
 
 /**
  * Fetch all configured notification recipients without side-effect mutations.
@@ -54,12 +55,13 @@ export async function getActiveMaintenanceNotificationEmails(
  * Create a new notification recipient.
  */
 export async function createMaintenanceNotificationRecipient(formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   const name = (formData.get("name") as string)?.trim()
@@ -68,12 +70,12 @@ export async function createMaintenanceNotificationRecipient(formData: FormData)
   const isEnabled = formData.get("isEnabled") === "true" || formData.get("isEnabled") === "on"
 
   if (!name || !email) {
-    return { success: false, error: "Name and Email are required." }
+    return { success: false, error: pick("Name and Email are required.", "Nama dan E-mel diperlukan.") }
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(email)) {
-    return { success: false, error: "Invalid email format." }
+    return { success: false, error: pick("Invalid email format.", "Format e-mel tidak sah.") }
   }
 
   const ticketType = ticketTypeRaw && ticketTypeRaw !== "ALL"
@@ -94,7 +96,7 @@ export async function createMaintenanceNotificationRecipient(formData: FormData)
     return { success: true, recipient }
   } catch (err: any) {
     console.error("createMaintenanceNotificationRecipient error:", err)
-    return { success: false, error: err.message || "Failed to create recipient." }
+    return { success: false, error: err.message || pick("Failed to create recipient.", "Gagal mencipta penerima.") }
   }
 }
 
@@ -102,12 +104,13 @@ export async function createMaintenanceNotificationRecipient(formData: FormData)
  * Update an existing notification recipient.
  */
 export async function updateMaintenanceNotificationRecipient(id: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   const name = (formData.get("name") as string)?.trim()
@@ -116,12 +119,12 @@ export async function updateMaintenanceNotificationRecipient(id: string, formDat
   const isEnabled = formData.get("isEnabled") === "true" || formData.get("isEnabled") === "on"
 
   if (!name || !email) {
-    return { success: false, error: "Name and Email are required." }
+    return { success: false, error: pick("Name and Email are required.", "Nama dan E-mel diperlukan.") }
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(email)) {
-    return { success: false, error: "Invalid email format." }
+    return { success: false, error: pick("Invalid email format.", "Format e-mel tidak sah.") }
   }
 
   const ticketType = ticketTypeRaw && ticketTypeRaw !== "ALL"
@@ -143,7 +146,7 @@ export async function updateMaintenanceNotificationRecipient(id: string, formDat
     return { success: true, recipient }
   } catch (err: any) {
     console.error("updateMaintenanceNotificationRecipient error:", err)
-    return { success: false, error: err.message || "Failed to update recipient." }
+    return { success: false, error: err.message || pick("Failed to update recipient.", "Gagal mengemas kini penerima.") }
   }
 }
 
@@ -151,12 +154,13 @@ export async function updateMaintenanceNotificationRecipient(id: string, formDat
  * Toggle recipient active state.
  */
 export async function toggleMaintenanceNotificationRecipient(id: string, isEnabled: boolean) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   try {
@@ -169,7 +173,7 @@ export async function toggleMaintenanceNotificationRecipient(id: string, isEnabl
     return { success: true, recipient }
   } catch (err: any) {
     console.error("toggleMaintenanceNotificationRecipient error:", err)
-    return { success: false, error: err.message || "Failed to toggle status." }
+    return { success: false, error: err.message || pick("Failed to toggle status.", "Gagal menukar status.") }
   }
 }
 
@@ -177,12 +181,13 @@ export async function toggleMaintenanceNotificationRecipient(id: string, isEnabl
  * Delete a recipient.
  */
 export async function deleteMaintenanceNotificationRecipient(id: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   try {
@@ -194,7 +199,7 @@ export async function deleteMaintenanceNotificationRecipient(id: string) {
     return { success: true }
   } catch (err: any) {
     console.error("deleteMaintenanceNotificationRecipient error:", err)
-    return { success: false, error: err.message || "Failed to delete recipient." }
+    return { success: false, error: err.message || pick("Failed to delete recipient.", "Gagal memadam penerima.") }
   }
 }
 
@@ -280,12 +285,13 @@ export async function getMaintenanceOutboxItems(limit = 5) {
 }
 
 export async function retryMaintenanceOutboxEmailAction(outboxId: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   const res = await retryOutboxNotification(outboxId)

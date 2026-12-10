@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Clock3, XCircle, AlertTriangle, ShieldAlert, FileCheck2, Scale, Paperclip, ArrowRight } from "lucide-react"
 import type { CheckMode, AgingSummary } from "@/lib/sales-ordering/decision-engine"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Check = { code: string; label: string; severity: "PASS" | "REJECT" | "HOLD"; evidence: string; requiredAction: string }
 type Result = {
@@ -48,6 +49,7 @@ export function CreditCheckReview({
   financeEvidenceName?: string | null
 }) {
   const router = useRouter()
+  const { pick, tStatus } = useI18n()
   const [justification, setJustification] = useState(financeRemarks || "")
   const [evidenceUrl, setEvidenceUrl] = useState(financeEvidenceUrl || "")
   const [evidenceName, setEvidenceName] = useState(financeEvidenceName || "")
@@ -62,18 +64,33 @@ export function CreditCheckReview({
   const isHold = !isApproved && !isRejected
 
   const statusDisplay = isApproved
-    ? { icon: CheckCircle2, text: finalDecision === "PROCEED" ? "PROCEED (Manual Credit Release)" : "APPROVED (Auto Passed)", subtitle: isPoMode ? "PASSED - Account Overdue-Free & Ready for Sales Order" : "PASSED - Invoice Document Matches SOA Exactly", style: "border-emerald-300 bg-emerald-50 text-emerald-900" }
+    ? {
+        icon: CheckCircle2,
+        text: finalDecision === "PROCEED" ? pick("PROCEED (Manual Credit Release)", "TERUSKAN (Pelepasan Kredit Manual)") : pick("APPROVED (Auto Passed)", "DILULUSKAN (Lulus Automatik)"),
+        subtitle: isPoMode ? pick("PASSED - Account Overdue-Free & Ready for Sales Order", "LULUS - Akaun Bebas Tunggakan & Sedia untuk Pesanan Jualan (SO)") : pick("PASSED - Invoice Document Matches SOA Exactly", "LULUS - Dokumen Invois Sepadan Tepat dengan SOA"),
+        style: "border-emerald-300 bg-emerald-50 text-emerald-900",
+      }
     : isRejected
-      ? { icon: XCircle, text: "REJECTED (Blocked)", subtitle: isPoMode ? "REJECTED - Overdue Invoices / Credit Issues (Requires BD Follow-up)" : "REJECTED - Invoice Does Not Match SOA Ledger", style: "border-rose-300 bg-rose-50 text-rose-900" }
-      : { icon: Clock3, text: "ON_HOLD (Finance Review)", subtitle: "Awaiting Payment Verification & Finance Team Decision", style: "border-amber-300 bg-amber-50 text-amber-900" }
+      ? {
+          icon: XCircle,
+          text: pick("REJECTED (Blocked)", "DITOLAK (Disekat)"),
+          subtitle: isPoMode ? pick("REJECTED - Overdue Invoices / Credit Issues (Requires BD Follow-up)", "DITOLAK - Invois Tertunggak / Isu Kredit (Memerlukan Tindakan Susulan BD)") : pick("REJECTED - Invoice Does Not Match SOA Ledger", "DITOLAK - Invois Tidak Sepadan dengan Lejar SOA"),
+          style: "border-rose-300 bg-rose-50 text-rose-900",
+        }
+      : {
+          icon: Clock3,
+          text: pick("ON_HOLD (Finance Review)", "DITANGGUHKAN (Semakan Kewangan)"),
+          subtitle: pick("Awaiting Payment Verification & Finance Team Decision", "Menunggu Pengesahan Pembayaran & Keputusan Pasukan Kewangan"),
+          style: "border-amber-300 bg-amber-50 text-amber-900",
+        }
   
   const StatusIcon = statusDisplay.icon
   const checks = result.checks || []
-  const primaryReason = result.primaryReason || result.reasons?.[0] || "Evaluation completed."
+  const primaryReason = result.primaryReason || result.reasons?.[0] || pick("Evaluation completed.", "Penilaian selesai.")
 
   async function decide(decision: "PROCEED" | "REJECT" | "APPROVE_EXCEPTION") {
     if (!justification.trim()) {
-      setError("⚠️ Finance comments / justification are REQUIRED before saving decision.")
+      setError(pick("⚠️ Finance comments / justification are REQUIRED before saving decision.", "⚠️ Ulasan / justifikasi Kewangan DIPERLUKAN sebelum menyimpan keputusan."))
       return
     }
     setBusy(true)
@@ -91,10 +108,10 @@ export function CreditCheckReview({
         })
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || "Failed to save decision.")
+      if (!response.ok) throw new Error(data.error || pick("Failed to save decision.", "Gagal menyimpan keputusan."))
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to save decision.")
+      setError(cause instanceof Error ? cause.message : pick("Failed to save decision.", "Gagal menyimpan keputusan."))
     } finally {
       setBusy(false)
     }
@@ -116,10 +133,10 @@ export function CreditCheckReview({
         <div className="flex items-center gap-2">
           {isPoMode ? <FileCheck2 className="h-4 w-4 text-cyan-400" /> : <Scale className="h-4 w-4 text-purple-400" />}
           <span className="text-xs font-black uppercase tracking-widest text-slate-300">
-            Active Evaluation Mode: <span className={isPoMode ? "text-cyan-300" : "text-purple-300"}>{isPoMode ? "PO Credit Check (SOD & Finance Workflow)" : "Invoice vs SOA Reconciliation"}</span>
+            {pick("Active Evaluation Mode:", "Mod Penilaian Aktif:")} <span className={isPoMode ? "text-cyan-300" : "text-purple-300"}>{isPoMode ? pick("PO Credit Check (SOD & Finance Workflow)", "Semakan Kredit PO (Aliran Kerja SOD & Kewangan)") : pick("Invoice vs SOA Reconciliation", "Penyesuaian Invois vs SOA")}</span>
           </span>
         </div>
-        <span className="rounded-full bg-slate-800 px-3 py-1 text-[11px] font-black text-slate-300">Rule Engine {result.ruleVersion || "V3"}</span>
+        <span className="rounded-full bg-slate-800 px-3 py-1 text-[11px] font-black text-slate-300">{pick("Rule Engine", "Enjin Peraturan")} {result.ruleVersion || "V3"}</span>
       </div>
 
       {/* Primary Decision Banner */}
@@ -127,14 +144,14 @@ export function CreditCheckReview({
         <div className="flex items-start gap-4">
           <StatusIcon className="mt-1 h-9 w-9 shrink-0" />
           <div>
-            <p className="text-xs font-black tracking-[0.2em] opacity-80">FINANCIAL CONTROL STATUS / CREDIT DECISION</p>
+            <p className="text-xs font-black tracking-[0.2em] opacity-80">{pick("FINANCIAL CONTROL STATUS / CREDIT DECISION", "STATUS KAWALAN KEWANGAN / KEPUTUSAN KREDIT")}</p>
             <h3 className="mt-1 text-3xl font-black">{statusDisplay.text}</h3>
             <p className="mt-1 text-sm font-bold opacity-90">{statusDisplay.subtitle}</p>
-            <p className="mt-3 text-xs font-semibold opacity-80">PO/Invoice Reference: <span className="font-bold">{poNumber || "-"}</span> · Amount: <span className="font-bold">RM {poTotal.toFixed(2)}</span> · PO Date: <span className="font-bold">{poDate || "-"}</span></p>
+            <p className="mt-3 text-xs font-semibold opacity-80">{pick("PO/Invoice Reference:", "Rujukan PO/Invois:")} <span className="font-bold">{poNumber || "-"}</span> · {pick("Amount:", "Amaun:")} <span className="font-bold">RM {poTotal.toFixed(2)}</span> · {pick("PO Date:", "Tarikh PO:")} <span className="font-bold">{poDate || "-"}</span></p>
           </div>
         </div>
         <div className="mt-5 rounded-2xl bg-white/80 p-4 text-sm font-bold shadow-xs">
-          <p className="text-xs font-black uppercase text-slate-500">System Primary Reason / Justification:</p>
+          <p className="text-xs font-black uppercase text-slate-500">{pick("System Primary Reason / Justification:", "Sebab Utama / Justifikasi Sistem:")}</p>
           <p className="mt-1 text-slate-900">{primaryReason}</p>
         </div>
       </section>
@@ -143,19 +160,19 @@ export function CreditCheckReview({
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="font-black text-slate-950">Financial Control Checks (Decision Checks)</h3>
-            <p className="mt-1 text-sm text-slate-500">Verification results of 5 key credit risk and ledger control checks.</p>
+            <h3 className="font-black text-slate-950">{pick("Financial Control Checks (Decision Checks)", "Semakan Kawalan Kewangan (Semakan Keputusan)")}</h3>
+            <p className="mt-1 text-sm text-slate-500">{pick("Verification results of 5 key credit risk and ledger control checks.", "Keputusan pengesahan bagi 5 semakan utama risiko kredit dan kawalan lejar.")}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{checks.length} Checks</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{checks.length} {pick("Checks", "Semakan")}</span>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-950 text-white">
               <tr>
-                <th className="px-4 py-3">Check</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Evidence / Reference Data</th>
-                <th className="px-4 py-3">Required Action</th>
+                <th className="px-4 py-3">{pick("Check", "Semakan")}</th>
+                <th className="px-4 py-3">{pick("Status", "Status")}</th>
+                <th className="px-4 py-3">{pick("Evidence / Reference Data", "Bukti / Data Rujukan")}</th>
+                <th className="px-4 py-3">{pick("Required Action", "Tindakan Diperlukan")}</th>
               </tr>
             </thead>
             <tbody>
@@ -164,7 +181,7 @@ export function CreditCheckReview({
                   <td className="px-4 py-3 font-black text-slate-950">{check.label}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${check.severity === "PASS" ? "bg-emerald-100 text-emerald-800" : check.severity === "REJECT" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>
-                      {check.severity}
+                      {tStatus(check.severity)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-slate-700">{check.evidence}</td>
@@ -179,49 +196,49 @@ export function CreditCheckReview({
       {/* Aging Breakdown & Account Analysis */}
       <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
-          <h3 className="font-black text-slate-950">Debt Aging Analysis (Aging Analysis) as of SOA Statement Date</h3>
-          <p className="mt-1 text-sm text-slate-500">Breakdown of invoice status according to credit maturity terms (Credit Term 30 Days).</p>
+          <h3 className="font-black text-slate-950">{pick("Debt Aging Analysis (Aging Analysis) as of SOA Statement Date", "Analisis Penuaan Hutang setakat Tarikh Penyata SOA")}</h3>
+          <p className="mt-1 text-sm text-slate-500">{pick("Breakdown of invoice status according to credit maturity terms (Credit Term 30 Days).", "Pecahan status invois mengikut terma tempoh kredit (Terma Kredit 30 Hari).")}</p>
         </div>
 
         {/* Aging Metric Cards */}
         <div className="grid gap-3 p-5 sm:grid-cols-4">
           <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-            <p className="text-xs font-black text-slate-500">CURRENT (NOT DUE)</p>
+            <p className="text-xs font-black text-slate-500">{pick("CURRENT (NOT DUE)", "SEMASA (BELUM MATANG)")}</p>
             <p className="mt-1 text-lg font-black text-slate-900">
               {summary.current < 0 ? `-RM ${Math.abs(summary.current).toFixed(2)}` : `RM ${summary.current.toFixed(2)}`}
             </p>
             {summary.current < 0 && (
               <span className="mt-1 inline-block text-[11px] font-bold text-emerald-700">
-                (Overpayment / Advance)
+                {pick("(Overpayment / Advance)", "(Lebihan Bayaran / Pendahuluan)")}
               </span>
             )}
           </div>
           <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-4">
-            <p className="text-xs font-black text-amber-700">1 - 30 DAYS OVERDUE</p>
+            <p className="text-xs font-black text-amber-700">{pick("1 - 30 DAYS OVERDUE", "1 - 30 HARI TERTUNGGAK")}</p>
             <p className="mt-1 text-lg font-black text-amber-900">RM {summary.month1.toFixed(2)}</p>
           </div>
           <div className="rounded-2xl border border-orange-100 bg-orange-50/50 p-4">
-            <p className="text-xs font-black text-orange-700">31 - 60 DAYS OVERDUE</p>
+            <p className="text-xs font-black text-orange-700">{pick("31 - 60 DAYS OVERDUE", "31 - 60 HARI TERTUNGGAK")}</p>
             <p className="mt-1 text-lg font-black text-orange-900">RM {summary.month2.toFixed(2)}</p>
           </div>
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-            <p className="text-xs font-black text-rose-700">&gt; 60 DAYS OVERDUE</p>
+            <p className="text-xs font-black text-rose-700">&gt; {pick("60 DAYS OVERDUE", "60 HARI TERTUNGGAK")}</p>
             <p className="mt-1 text-lg font-black text-rose-900">RM {summary.month3Plus.toFixed(2)}</p>
           </div>
         </div>
 
         <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
           <div className="rounded-2xl bg-slate-900 p-4 text-white">
-            <p className="text-xs font-black text-slate-400">TOTAL OUTSTANDING</p>
+            <p className="text-xs font-black text-slate-400">{pick("TOTAL OUTSTANDING", "JUMLAH TERTUNGGAK KESELURUHAN")}</p>
             <p className="mt-1 text-2xl font-black text-white">RM {summary.totalOutstanding.toFixed(2)}</p>
             {summary.current < 0 && (
               <p className="mt-1 text-xs font-bold text-emerald-400">
-                Account in advance credit status (RM {Math.abs(summary.current).toFixed(2)})
+                {pick(`Account in advance credit status (RM ${Math.abs(summary.current).toFixed(2)})`, `Akaun dalam status kredit pendahuluan (RM ${Math.abs(summary.current).toFixed(2)})`)}
               </p>
             )}
           </div>
           <div className="rounded-2xl bg-rose-950 p-4 text-white">
-            <p className="text-xs font-black text-rose-300">TOTAL OVERDUE</p>
+            <p className="text-xs font-black text-rose-300">{pick("TOTAL OVERDUE", "JUMLAH LEWAT TEMPOH")}</p>
             <p className="mt-1 text-2xl font-black text-rose-200">RM {summary.totalOverdue.toFixed(2)}</p>
           </div>
         </div>
@@ -231,11 +248,11 @@ export function CreditCheckReview({
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-slate-900 text-white">
               <tr>
-                <th className="px-4 py-3">Invoice No.</th>
-                <th className="px-4 py-3">Invoice Date</th>
-                <th className="px-4 py-3">Amount (RM)</th>
-                <th className="px-4 py-3">Due Date</th>
-                <th className="px-4 py-3">Status on SOA</th>
+                <th className="px-4 py-3">{pick("Invoice No.", "No. Invois")}</th>
+                <th className="px-4 py-3">{pick("Invoice Date", "Tarikh Invois")}</th>
+                <th className="px-4 py-3">{pick("Amount (RM)", "Amaun (RM)")}</th>
+                <th className="px-4 py-3">{pick("Due Date", "Tarikh Matang")}</th>
+                <th className="px-4 py-3">{pick("Status on SOA", "Status dalam SOA")}</th>
               </tr>
             </thead>
             <tbody>
@@ -255,7 +272,15 @@ export function CreditCheckReview({
                             ? "bg-cyan-100 text-cyan-800"
                             : "bg-slate-100 text-slate-700"
                     }`}>
-                      {row.statusAtPoDate === "Selesai dibayar" ? "Paid in full" : row.statusAtPoDate === "Belum matang" ? "Current" : row.statusAtPoDate}
+                      {row.statusAtPoDate === "Selesai dibayar" || row.statusAtPoDate === "Paid in full"
+                        ? pick("Paid in full", "Selesai dibayar")
+                        : row.statusAtPoDate === "Belum matang" || row.statusAtPoDate === "Current"
+                          ? pick("Current", "Belum matang")
+                          : row.statusAtPoDate === "Overdue"
+                            ? pick("Overdue", "Tertunggak")
+                            : row.statusAtPoDate === "Strictly Overdue"
+                              ? pick("Strictly Overdue", "Tertunggak Kritikal")
+                              : row.statusAtPoDate}
                     </span>
                   </td>
                 </tr>
@@ -271,9 +296,9 @@ export function CreditCheckReview({
           <div className="flex items-center gap-3.5 text-emerald-950">
             <CheckCircle2 className="h-8 w-8 text-emerald-600 shrink-0" />
             <div>
-              <h3 className="text-lg font-black">Order Passed Credit Control (Ready for Sales Order)</h3>
+              <h3 className="text-lg font-black">{pick("Order Passed Credit Control (Ready for Sales Order)", "Pesanan Lulus Kawalan Kredit (Sedia untuk Pesanan Jualan)")}</h3>
               <p className="text-xs text-emerald-800 font-semibold mt-0.5">
-                All financial control criteria met and account is free of overdue debt. SOD may proceed with Sales Order generation.
+                {pick("All financial control criteria met and account is free of overdue debt. SOD may proceed with Sales Order generation.", "Semua kriteria kawalan kewangan dipenuhi dan akaun bebas daripada hutang tertunggak. SOD boleh meneruskan penjanaan Pesanan Jualan (SO).")}
               </p>
             </div>
           </div>
@@ -282,7 +307,7 @@ export function CreditCheckReview({
               href="/forms/sales-ordering"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-xs font-black text-white shadow-md hover:bg-emerald-700 transition"
             >
-              <CheckCircle2 className="h-4 w-4" /> Open Sales Ordering Form <ArrowRight className="h-4 w-4" />
+              <CheckCircle2 className="h-4 w-4" /> {pick("Open Sales Ordering Form", "Buka Borang Pesanan Jualan")} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </section>
@@ -295,31 +320,31 @@ export function CreditCheckReview({
             {isRejected ? <ShieldAlert className="h-6 w-6 text-rose-600" /> : <AlertTriangle className="h-6 w-6 text-amber-600" />}
             <div>
               <h3 className="text-lg font-black">
-                {isRejected ? "Financial Override / Exception Decision (Finance Review)" : "Finance Review & Credit Release Decision"}
+                {isRejected ? pick("Financial Override / Exception Decision (Finance Review)", "Keputusan Pengecualian / Pelepasan Kewangan (Semakan Kewangan)") : pick("Finance Review & Credit Release Decision", "Semakan Kewangan & Keputusan Pelepasan Kredit")}
               </h3>
               <p className="text-xs text-slate-700 font-semibold mt-0.5">
                 {isRejected
-                  ? "This order is blocked by the system. If the customer has settled payment or received special approval, Finance may release credit under exception."
-                  : "PO is placed under **ON_HOLD** status while Finance verifies the latest payment receipt or management approval."}
+                  ? pick("This order is blocked by the system. If the customer has settled payment or received special approval, Finance may release credit under exception.", "Pesanan ini disekat oleh sistem. Jika pelanggan telah menjelaskan bayaran atau mendapat kelulusan khas, Kewangan boleh melepaskan kredit secara pengecualian.")
+                  : pick("PO is placed under ON_HOLD status while Finance verifies the latest payment receipt or management approval.", "PO diletakkan di bawah status DITANGGUHKAN sementara Kewangan mengesahkan resit bayaran terkini atau kelulusan pengurusan.")}
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-black uppercase text-slate-900">
-              Finance Audit Comments / Justification <span className="text-rose-600">* (REQUIRED)</span>
+              {pick("Finance Audit Comments / Justification", "Ulasan Audit Kewangan / Justifikasi")} <span className="text-rose-600">{pick("* (REQUIRED)", "* (WAJIB)")}</span>
             </label>
             <textarea
               value={justification}
               onChange={e => { setJustification(e.target.value); setError(""); }}
               className="mt-2 min-h-24 w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-sm font-semibold shadow-xs focus:border-cyan-600 focus:outline-none"
-              placeholder="Example: Finance confirmed payment of RM 5,000 was received on 10/08/2026. Credit released for this PO..."
+              placeholder={pick("Example: Finance confirmed payment of RM 5,000 was received on 10/08/2026. Credit released for this PO...", "Contoh: Kewangan mengesahkan bayaran RM 5,000 telah diterima pada 10/08/2026. Kredit dilepaskan untuk PO ini...")}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-900">Payment Receipt / Evidence Link (URL Evidence)</label>
+              <label className="block text-xs font-bold text-slate-900">{pick("Payment Receipt / Evidence Link (URL Evidence)", "Pautan Resit Bayaran / Bukti (URL Bukti)")}</label>
               <input
                 type="text"
                 value={evidenceUrl}
@@ -329,7 +354,7 @@ export function CreditCheckReview({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-900">Evidence Document Name (Attachment Name)</label>
+              <label className="block text-xs font-bold text-slate-900">{pick("Evidence Document Name (Attachment Name)", "Nama Dokumen Bukti (Nama Lampiran)")}</label>
               <input
                 type="text"
                 value={evidenceName}
@@ -346,14 +371,14 @@ export function CreditCheckReview({
               onClick={() => decide("PROCEED")}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-black text-white shadow-md hover:bg-emerald-700 transition disabled:opacity-50"
             >
-              <CheckCircle2 className="h-4 w-4" /> PROCEED (Payment Verified & SOD Can Process)
+              <CheckCircle2 className="h-4 w-4" /> {pick("PROCEED (Payment Verified & SOD Can Process)", "TERUSKAN (Bayaran Disahkan & SOD Boleh Proses)")}
             </button>
             <button
               disabled={busy || !justification.trim()}
               onClick={() => decide("REJECT")}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 py-3 text-sm font-black text-white shadow-md hover:bg-rose-700 transition disabled:opacity-50"
             >
-              <XCircle className="h-4 w-4" /> REJECT (Reject & Send Notification to BD Follow-up)
+              <XCircle className="h-4 w-4" /> {pick("REJECT (Reject & Send Notification to BD Follow-up)", "TOLAK (Tolak & Hantar Notifikasi Tindakan Susulan BD)")}
             </button>
           </div>
 
@@ -364,13 +389,13 @@ export function CreditCheckReview({
       {/* Recorded Finance Decision Banner */}
       {finalDecision && (
         <section className={`rounded-2xl border p-5 shadow-xs ${finalDecision === "PROCEED" ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"}`}>
-          <h4 className="font-black text-sm uppercase tracking-wider">Official Finance Reviewer Decision: {finalDecision}</h4>
-          <p className="mt-2 text-xs font-semibold">Comments: {financeRemarks || justification || "-"}</p>
+          <h4 className="font-black text-sm uppercase tracking-wider">{pick("Official Finance Reviewer Decision:", "Keputusan Rasmi Penyemak Kewangan:")} {tStatus(finalDecision)}</h4>
+          <p className="mt-2 text-xs font-semibold">{pick("Comments:", "Ulasan:")} {financeRemarks || justification || "-"}</p>
           {financeEvidenceUrl && (
             <p className="mt-2 text-xs font-bold">
-              Evidence Document:{" "}
+              {pick("Evidence Document:", "Dokumen Bukti:")}{" "}
               <a href={financeEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-cyan-700 underline">
-                <Paperclip className="h-3.5 w-3.5" /> {financeEvidenceName || "View Payment Evidence"}
+                <Paperclip className="h-3.5 w-3.5" /> {financeEvidenceName || pick("View Payment Evidence", "Lihat Bukti Pembayaran")}
               </a>
             </p>
           )}

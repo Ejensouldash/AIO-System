@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import dynamic from "next/dynamic"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const DashboardCharts = dynamic(() =>
   import("./DashboardCharts").then(mod => mod.DashboardCharts)
@@ -25,6 +26,8 @@ export default async function AssetsDashboard() {
   const access = await getAccessInfo()
   if (!access) redirect("/login")
   if (!hasAnyModule(access, ["ASSETS"])) redirect("/dashboard")
+
+  const { pick, tStatus, formatDateTime } = await getServerI18n()
 
   // Calculate Total Maintenance Cost YTD
   const currentYear = new Date().getFullYear()
@@ -88,7 +91,7 @@ export default async function AssetsDashboard() {
   const chartData = deptValueGroups
     .filter(g => g._sum.price)
     .map(g => ({
-      name: (g.departmentId && deptNameById.get(g.departmentId)) || "Unassigned",
+      name: (g.departmentId && deptNameById.get(g.departmentId)) || pick("Unassigned", "Belum Ditetapkan"),
       value: g._sum.price || 0
     }))
     .sort((a, b) => b.value - a.value)
@@ -98,14 +101,20 @@ export default async function AssetsDashboard() {
     ...recentAssignments.map(a => ({
       id: `assign-${a.id}`,
       type: 'ASSIGNMENT',
-      title: `Asset Assigned: ${a.asset?.name || 'Unknown Asset'}`,
-      desc: `Assigned to ${a.user?.name || 'Unknown User'}`,
+      title: pick(
+        `Asset Assigned: ${a.asset?.name || 'Unknown Asset'}`,
+        `Aset Diserahkan: ${a.asset?.name || 'Aset Tidak Diketahui'}`
+      ),
+      desc: pick(
+        `Assigned to ${a.user?.name || 'Unknown User'}`,
+        `Diserahkan kepada ${a.user?.name || 'Pengguna Tidak Diketahui'}`
+      ),
       date: a.checkoutDate
     })),
     ...recentMaintenance.map(m => ({
       id: `maint-${m.id}`,
       type: 'MAINTENANCE',
-      title: `Maintenance: ${m.asset.name}`,
+      title: pick(`Maintenance: ${m.asset.name}`, `Penyelenggaraan: ${m.asset.name}`),
       desc: m.description,
       date: m.date
     }))
@@ -120,18 +129,22 @@ export default async function AssetsDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Enterprise Assets</h1>
-          <p className="text-slate-500 mt-1">Overview of company physical assets and infrastructure.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {pick("Enterprise Assets", "Aset Syarikat")}
+          </h1>
+          <p className="text-slate-500 mt-1">
+            {pick("Overview of company physical assets and infrastructure.", "Ringkasan aset fizikal dan infrastruktur syarikat.")}
+          </p>
         </div>
         <div className="flex gap-2">
           <Link href="/dashboard/assets/audit" className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm transition flex items-center shadow-sm border border-slate-200">
-            <QrCode className="w-4 h-4 mr-2 text-slate-500" /> Scan QR
+            <QrCode className="w-4 h-4 mr-2 text-slate-500" /> {pick("Scan QR", "Imbas QR")}
           </Link>
           <Link href="/dashboard/assets/qr" className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm transition flex items-center shadow-sm border border-slate-200">
-            <Printer className="w-4 h-4 mr-2 text-slate-500" /> Print QR
+            <Printer className="w-4 h-4 mr-2 text-slate-500" /> {pick("Print QR", "Cetak QR")}
           </Link>
           <Link href="/dashboard/assets/new" className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition flex items-center shadow-sm">
-            <Plus className="w-4 h-4 mr-2" /> Add Asset
+            <Plus className="w-4 h-4 mr-2" /> {pick("Add Asset", "Tambah Aset")}
           </Link>
         </div>
       </div>
@@ -141,7 +154,7 @@ export default async function AssetsDashboard() {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Assets</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pick("Total Assets", "Jumlah Aset")}</p>
               <h3 className="text-3xl font-black text-slate-800 mt-1">{totalAssets}</h3>
             </div>
             <div className="bg-blue-50/80 border border-blue-100 p-2.5 rounded-xl">
@@ -149,28 +162,32 @@ export default async function AssetsDashboard() {
             </div>
           </div>
           <div className="text-xs font-bold text-slate-500 mt-5 flex justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
-            <span className="text-teal-600 font-bold">{totalAssets - blankAssetsCount} Registered</span>
-            <span className="text-amber-600 font-bold">{blankAssetsCount} Blank QRs</span>
+            <span className="text-teal-600 font-bold">
+              {totalAssets - blankAssetsCount} {pick("Registered", "Didaftarkan")}
+            </span>
+            <span className="text-amber-600 font-bold">
+              {blankAssetsCount} {pick("Blank QRs", "QR Kosong")}
+            </span>
           </div>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">In Maintenance</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pick("In Maintenance", "Dalam Penyelenggaraan")}</p>
               <h3 className="text-3xl font-black text-slate-800 mt-1">{maintenanceAssets}</h3>
             </div>
             <div className="bg-orange-50/80 border border-orange-100 p-2.5 rounded-xl">
               <Wrench className="w-5 h-5 text-orange-600" />
             </div>
           </div>
-          <p className="text-sm font-medium text-slate-500 mt-4">Currently being serviced</p>
+          <p className="text-sm font-medium text-slate-500 mt-4">{pick("Currently being serviced", "Sedang diselenggara")}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Asset Value</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pick("Total Asset Value", "Jumlah Nilai Aset")}</p>
               <h3 className="text-2xl font-black text-slate-800 mt-1 truncate" title={formatCurrency(totalValue)}>
                 {formatCurrency(totalValue)}
               </h3>
@@ -179,13 +196,13 @@ export default async function AssetsDashboard() {
               <DollarSign className="w-5 h-5 text-emerald-600" />
             </div>
           </div>
-          <p className="text-sm font-medium text-slate-500 mt-4">Across all departments</p>
+          <p className="text-sm font-medium text-slate-500 mt-4">{pick("Across all departments", "Merentasi semua jabatan")}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Maintenance YTD</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pick("Maintenance YTD", "Penyelenggaraan YTD")}</p>
               <h3 className="text-2xl font-black text-red-600 mt-1 truncate" title={formatCurrency(totalMaintenanceCost)}>
                 {formatCurrency(totalMaintenanceCost)}
               </h3>
@@ -194,7 +211,7 @@ export default async function AssetsDashboard() {
               <AlertTriangle className="w-5 h-5 text-red-600" />
             </div>
           </div>
-          <p className="text-sm font-medium text-slate-500 mt-4">Repair costs this year</p>
+          <p className="text-sm font-medium text-slate-500 mt-4">{pick("Repair costs this year", "Kos pembaikan tahun ini")}</p>
         </div>
       </div>
 
@@ -204,7 +221,7 @@ export default async function AssetsDashboard() {
         <div className="lg:col-span-2 space-y-8">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[400px]">
             <div className="p-5 border-b border-slate-100 bg-slate-50/30">
-              <h3 className="font-bold text-slate-800">Asset Value by Department</h3>
+              <h3 className="font-bold text-slate-800">{pick("Asset Value by Department", "Nilai Aset mengikut Jabatan")}</h3>
             </div>
             <div className="flex-1 p-5 relative">
               <DashboardCharts data={chartData} />
@@ -213,32 +230,32 @@ export default async function AssetsDashboard() {
           
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
              <div className="p-5 border-b border-slate-100 bg-slate-50/30 flex justify-between items-center">
-              <h3 className="font-bold text-slate-800">Quick Actions</h3>
+              <h3 className="font-bold text-slate-800">{pick("Quick Actions", "Tindakan Pantas")}</h3>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-100">
                <Link href="/dashboard/assets/list" className="bg-white p-6 text-center hover:bg-indigo-50/50 transition group">
                   <div className="mx-auto w-12 h-12 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-sm">
                     <List className="w-5 h-5" />
                   </div>
-                  <div className="font-bold text-slate-800 text-sm">Master List</div>
+                  <div className="font-bold text-slate-800 text-sm">{pick("Master List", "Senarai Induk")}</div>
                </Link>
                <Link href="/dashboard/assets/new" className="bg-white p-6 text-center hover:bg-teal-50/50 transition group">
                   <div className="mx-auto w-12 h-12 bg-teal-50 border border-teal-100 text-teal-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-sm">
                     <Plus className="w-5 h-5" />
                   </div>
-                  <div className="font-bold text-slate-800 text-sm">Add Asset</div>
+                  <div className="font-bold text-slate-800 text-sm">{pick("Add Asset", "Tambah Aset")}</div>
                </Link>
                <Link href="/dashboard/assets/audit" className="bg-white p-6 text-center hover:bg-blue-50/50 transition group">
                   <div className="mx-auto w-12 h-12 bg-blue-50 border border-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-sm">
                     <QrCode className="w-5 h-5" />
                   </div>
-                  <div className="font-bold text-slate-800 text-sm">Audit & Scan</div>
+                  <div className="font-bold text-slate-800 text-sm">{pick("Audit & Scan", "Audit & Imbas")}</div>
                </Link>
                <Link href="/dashboard/assets/report" className="bg-white p-6 text-center hover:bg-orange-50/50 transition group">
                   <div className="mx-auto w-12 h-12 bg-orange-50 border border-orange-100 text-orange-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-sm">
                     <AlertTriangle className="w-5 h-5" />
                   </div>
-                  <div className="font-bold text-slate-800 text-sm">Reports</div>
+                  <div className="font-bold text-slate-800 text-sm">{pick("Reports", "Laporan")}</div>
                </Link>
             </div>
           </div>
@@ -251,22 +268,30 @@ export default async function AssetsDashboard() {
             <div className="p-4 border-b border-red-100 bg-red-50 flex items-center justify-between">
               <div className="flex items-center">
                 <AlertTriangle className="w-5 h-5 text-red-600 mr-2" />
-                <h3 className="font-bold text-red-900">Maintenance & Action Required</h3>
+                <h3 className="font-bold text-red-900">{pick("Maintenance & Action Required", "Penyelenggaraan & Tindakan Diperlukan")}</h3>
               </div>
             </div>
             <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
-              {alertAssets.length === 0 && <p className="p-5 text-sm font-medium text-slate-500 text-center">All assets operating normally.</p>}
+              {alertAssets.length === 0 && (
+                <p className="p-5 text-sm font-medium text-slate-500 text-center">
+                  {pick("All assets operating normally.", "Semua aset beroperasi seperti biasa.")}
+                </p>
+              )}
               {alertAssets.map(asset => (
                 <Link href={`/dashboard/assets/${asset.id}`} key={asset.id} className="p-4 hover:bg-slate-50 transition block group">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <p className="font-bold text-slate-800 text-sm group-hover:text-teal-600 transition-colors">{asset.name}</p>
-                      <p className="text-xs font-medium text-slate-400 mt-0.5">{asset.department?.name || 'Asset'}{asset.brand ? ` • ${asset.brand}` : ''}</p>
+                      <p className="text-xs font-medium text-slate-400 mt-0.5">{asset.department?.name || pick("Asset", "Aset")}{asset.brand ? ` • ${asset.brand}` : ''}</p>
                     </div>
                     {asset.status === "MAINTENANCE" ? (
-                      <span className="text-[10px] font-bold uppercase tracking-widest bg-orange-100 border border-orange-200 text-orange-700 px-2.5 py-1 rounded-md shadow-sm whitespace-nowrap">Maintenance</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest bg-orange-100 border border-orange-200 text-orange-700 px-2.5 py-1 rounded-md shadow-sm whitespace-nowrap">
+                        {tStatus("MAINTENANCE")}
+                      </span>
                     ) : (
-                      <span className="text-[10px] font-bold uppercase tracking-widest bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-1 rounded-md shadow-sm whitespace-nowrap">Check Due</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-1 rounded-md shadow-sm whitespace-nowrap">
+                        {pick("Check Due", "Perlu Semakan")}
+                      </span>
                     )}
                   </div>
                 </Link>
@@ -278,15 +303,19 @@ export default async function AssetsDashboard() {
             <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
               <div className="flex items-center">
                 <List className="w-5 h-5 text-slate-500 mr-2" />
-                <h3 className="font-bold text-slate-800">Recent Activity</h3>
+                <h3 className="font-bold text-slate-800">{pick("Recent Activity", "Aktiviti Terkini")}</h3>
               </div>
             </div>
             <div className="divide-y divide-slate-100">
-              {activities.length === 0 && <p className="p-5 text-sm font-medium text-slate-500 text-center">No recent activity logged.</p>}
+              {activities.length === 0 && (
+                <p className="p-5 text-sm font-medium text-slate-500 text-center">
+                  {pick("No recent activity logged.", "Tiada aktiviti terkini direkodkan.")}
+                </p>
+              )}
               {activities.map(act => (
                 <div key={act.id} className="p-4 hover:bg-slate-50 transition">
                   <p className="text-xs font-bold text-indigo-500 mb-1.5 uppercase tracking-wider">
-                    {act.date.toLocaleDateString('en-GB')} {act.date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit'})}
+                    {formatDateTime(act.date, false)}
                   </p>
                   <p className="font-bold text-slate-800 text-sm">{act.title}</p>
                   <p className="text-xs font-medium text-slate-500 mt-1 line-clamp-1">{act.desc}</p>

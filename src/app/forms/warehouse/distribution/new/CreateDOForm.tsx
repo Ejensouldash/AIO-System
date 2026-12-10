@@ -7,6 +7,7 @@ import { Loader2, Plus, Trash2, Save, FileText, Truck, QrCode, Calculator, Tag, 
 import { SearchableSelect } from "@/components/forms/SearchableSelect"
 import { GMPHeader } from "@/components/GMPHeader"
 import { QRScannerModal } from "@/components/forms/QRScannerModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const DISTRIBUTION_METHODS = [
   "Logistic",
@@ -66,6 +67,7 @@ export function CreateDOForm({
   products?: ProductOption[]
   initialSalesOrder?: InitialSalesOrderData
 }) {
+  const { pick } = useI18n()
   const [loading, setLoading] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [customerPrices, setCustomerPrices] = useState<Record<string, { price: number; isCustom: boolean }>>({})
@@ -270,7 +272,7 @@ export function CreateDOForm({
     }
 
     if (!scannedBatch) {
-      alert("Unable to read batch number from scanned QR code.")
+      alert(pick("Unable to read batch number from scanned QR code.", "Tidak dapat membaca nombor batch daripada kod QR yang diimbas."))
       setIsScannerOpen(false)
       return
     }
@@ -289,7 +291,7 @@ export function CreateDOForm({
     }
 
     if (matchingBatches.length === 0) {
-      alert(`Batch ${scannedBatch} not found in active inventory!`)
+      alert(pick(`Batch ${scannedBatch} not found in active inventory!`, `Batch ${scannedBatch} tidak ditemui dalam inventori aktif!`))
       setIsScannerOpen(false)
       return
     }
@@ -297,21 +299,21 @@ export function CreateDOForm({
     const batchData = matchingBatches[0]
     const skuIndex = activeProducts.findIndex(s => s.sku === batchData.sku)
     if (skuIndex === -1) {
-      alert(`SKU ${batchData.sku} is not configured in this form.`)
+      alert(pick(`SKU ${batchData.sku} is not configured in this form.`, `SKU ${batchData.sku} tidak dikonfigurasikan dalam borang ini.`))
       setIsScannerOpen(false)
       return
     }
 
     const currentBatches = getValues(`items.${skuIndex}.batches`) || []
     if (currentBatches.some((b: any) => b.batchNumber.toUpperCase() === batchData.batchNumber.toUpperCase())) {
-      alert(`Batch ${batchData.batchNumber} (${activeProducts[skuIndex].name}) is already added to the list!`)
+      alert(pick(`Batch ${batchData.batchNumber} (${activeProducts[skuIndex].name}) is already added to the list!`, `Batch ${batchData.batchNumber} (${activeProducts[skuIndex].name}) sudah ditambah ke dalam senarai!`))
       setIsScannerOpen(false)
       return
     }
 
     const currentList = getValues(`items.${skuIndex}.batches`) || []
     setValue(`items.${skuIndex}.batches`, [...currentList, { batchNumber: batchData.batchNumber, qtySent: "" }])
-    alert(`Batch ${batchData.batchNumber} added under ${activeProducts[skuIndex].name}! Please enter quantity.`)
+    alert(pick(`Batch ${batchData.batchNumber} added under ${activeProducts[skuIndex].name}! Please enter quantity.`, `Batch ${batchData.batchNumber} ditambah di bawah ${activeProducts[skuIndex].name}! Sila masukkan kuantiti.`))
     setIsScannerOpen(false)
   }
 
@@ -342,7 +344,7 @@ export function CreateDOForm({
     }
 
     if (formattedItems.length === 0) {
-      alert("Please add at least one batch with valid quantity to transfer.")
+      alert(pick("Please add at least one batch with valid quantity to transfer.", "Sila tambah sekurang-kurangnya satu batch dengan kuantiti sah untuk dipindahkan."))
       setLoading(false)
       return
     }
@@ -363,10 +365,10 @@ export function CreateDOForm({
 
     const result = await createDistributionOrder(payload as any)
     if (result.success) {
-      alert("Distribution Order created, pricing recorded, and stock deducted!")
+      alert(pick("Distribution Order created, pricing recorded, and stock deducted!", "Pesanan Penghantaran (DO) dicipta, harga direkodkan, dan stok ditolak!"))
       window.location.href = "/forms/warehouse/distribution"
     } else {
-      alert("Error: " + result.error)
+      alert(pick("Error: ", "Ralat: ") + result.error)
       setLoading(false)
     }
   }
@@ -381,27 +383,27 @@ export function CreateDOForm({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-amber-200 pb-3 mb-3">
             <div className="flex items-center gap-2">
               <span className="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-black text-white">
-                Fulfilling Sales Order
+                {pick("Fulfilling Sales Order", "Memenuhi Pesanan Jualan")}
               </span>
               <span className="font-mono text-sm font-black text-slate-900">
                 {initialSalesOrder.internalSoNo}
               </span>
             </div>
             <div className="text-xs font-bold text-amber-900">
-              Customer: <span className="text-slate-900 font-black">{initialSalesOrder.customerName}</span> {initialSalesOrder.poNumber && `· PO: ${initialSalesOrder.poNumber}`}
+              {pick("Customer:", "Pelanggan:")} <span className="text-slate-900 font-black">{initialSalesOrder.customerName}</span> {initialSalesOrder.poNumber && `· PO: ${initialSalesOrder.poNumber}`}
             </div>
           </div>
 
           <div>
             <p className="text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
-              Ordered Line Items to Dispatch:
+              {pick("Ordered Line Items to Dispatch:", "Item Baris Dipesan untuk Dihantar:")}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               {initialSalesOrder.items.map((it, idx) => (
                 <div key={idx} className="rounded-xl border border-amber-200 bg-white p-3 shadow-xs">
                   <p className="text-xs font-black text-slate-900 truncate">{it.description}</p>
                   <div className="mt-1 flex items-center justify-between text-xs">
-                    <span className="font-mono text-[11px] text-slate-500">{it.sku || "Custom SKU"}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{it.sku || pick("Custom SKU", "SKU Tersuai")}</span>
                     <span className="font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                       {it.qtyOrdered.toLocaleString()} {it.uom}
                     </span>
@@ -418,18 +420,18 @@ export function CreateDOForm({
         {/* SECTION A: DELIVERY INFO */}
         <div className="bg-white p-6 border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
           <h2 className="text-xl font-black uppercase tracking-tight mb-6 flex items-center border-b-2 border-black pb-3">
-            <Truck className="mr-3 w-6 h-6" /> 1. Delivery & Customer Information
+            <Truck className="mr-3 w-6 h-6" /> {pick("1. Delivery & Customer Information", "1. Maklumat Penghantaran & Pelanggan")}
           </h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Transfer Date</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Transfer Date", "Tarikh Pindahan")}</label>
               <input type="date" {...register("distributionDate", { required: true })} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-gray-50 rounded" />
             </div>
 
             <div>
               <label className="block text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-cyan-600" /> Customer Account (Nama Customer)
+                <Building2 className="w-3.5 h-3.5 text-cyan-600" /> {pick("Customer Account", "Akaun Pelanggan")}
               </label>
               <select
                 {...register("customerId")}
@@ -445,7 +447,7 @@ export function CreateDOForm({
                 }}
                 className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-cyan-50/50 rounded"
               >
-                <option value="">-- No Customer / Manual Pricing --</option>
+                <option value="">{pick("-- No Customer / Manual Pricing --", "-- Tiada Pelanggan / Harga Manual --")}</option>
                 {customers.map(c => (
                   <option key={c.id} value={c.id}>
                     {c.legalName} ({c.customerCode})
@@ -457,24 +459,24 @@ export function CreateDOForm({
             <div className="md:col-span-2">
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-xs font-black uppercase tracking-wider">
-                  Transfer To: Delivery Address (Alamat Penghantaran)
+                  {pick("Transfer To: Delivery Address", "Pindah Ke: Alamat Penghantaran")}
                 </label>
                 {watchCustomerId && (
                   <span className="text-[11px] font-black text-cyan-900 bg-cyan-100 border border-cyan-200 px-2 py-0.5 rounded">
-                    Customer: {customers.find(c => c.id === watchCustomerId)?.legalName}
+                    {pick("Customer:", "Pelanggan:")} {customers.find(c => c.id === watchCustomerId)?.legalName}
                   </span>
                 )}
               </div>
               <textarea
                 rows={2}
-                placeholder="e.g. Lot 12, Ground Floor, KL Sentral, 50470, Kuala Lumpur, MALAYSIA"
+                placeholder={pick("e.g. Lot 12, Ground Floor, KL Sentral, 50470, Kuala Lumpur, MALAYSIA", "cth. Lot 12, Tingkat Bawah, KL Sentral, 50470, Kuala Lumpur, MALAYSIA")}
                 {...register("destination", { required: true })}
                 className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black rounded resize-none"
               />
             </div>
             
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Distribution Method</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Distribution Method", "Kaedah Pengedaran")}</label>
               <select {...register("distributionMethod")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white rounded">
                 {DISTRIBUTION_METHODS.map(m => (
                   <option key={m} value={m}>{m}</option>
@@ -484,19 +486,19 @@ export function CreateDOForm({
 
             {watchMethod === "Sponsorship" && (
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-indigo-700">Sponsor To (Fill in the blank)</label>
-                <input type="text" placeholder="e.g. Majlis Sukan Negara" {...register("sponsorshipDetails", { required: true })} className="w-full border-2 border-indigo-400 bg-indigo-50 p-3 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded" />
+                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-indigo-700">{pick("Sponsor To (Fill in the blank)", "Tajaan Kepada (Sila isi)")}</label>
+                <input type="text" placeholder={pick("e.g. Majlis Sukan Negara", "cth. Majlis Sukan Negara")} {...register("sponsorshipDetails", { required: true })} className="w-full border-2 border-indigo-400 bg-indigo-50 p-3 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded" />
               </div>
             )}
 
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-gray-500">Lorry / Vehicle No (Optional)</label>
-                <input type="text" placeholder="Plate No" {...register("vehicleNo")} className="w-full border-2 border-gray-300 p-3 font-bold focus:outline-none focus:border-black rounded" />
+                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-gray-500">{pick("Lorry / Vehicle No (Optional)", "No. Lori / Kenderaan (Pilihan)")}</label>
+                <input type="text" placeholder={pick("Plate No", "No. Plat")} {...register("vehicleNo")} className="w-full border-2 border-gray-300 p-3 font-bold focus:outline-none focus:border-black rounded" />
               </div>
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-gray-500">Driver Name (Optional)</label>
-                <input type="text" placeholder="Name" {...register("driverName")} className="w-full border-2 border-gray-300 p-3 font-bold focus:outline-none focus:border-black rounded" />
+                <label className="block text-xs font-black uppercase tracking-wider mb-2 text-gray-500">{pick("Driver Name (Optional)", "Nama Pemandu (Pilihan)")}</label>
+                <input type="text" placeholder={pick("Name", "Nama")} {...register("driverName")} className="w-full border-2 border-gray-300 p-3 font-bold focus:outline-none focus:border-black rounded" />
               </div>
             </div>
           </div>
@@ -507,9 +509,9 @@ export function CreateDOForm({
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between border-b-2 border-black pb-3 mb-4 gap-3">
             <div>
               <h2 className="text-xl font-black uppercase tracking-tight flex items-center">
-                <FileText className="mr-3 w-6 h-6" /> 2. Items & Batch Selection
+                <FileText className="mr-3 w-6 h-6" /> {pick("2. Items & Batch Selection", "2. Pemilihan Item & Batch")}
               </h2>
-              <p className="text-xs text-gray-500 mt-1 font-semibold">Select physical batches and quantities to be dispatched.</p>
+              <p className="text-xs text-gray-500 mt-1 font-semibold">{pick("Select physical batches and quantities to be dispatched.", "Pilih batch fizikal dan kuantiti untuk dihantar.")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {initialSalesOrder && (
@@ -521,7 +523,7 @@ export function CreateDOForm({
                       showOnlyOrdered ? "bg-black text-white" : "text-slate-700 hover:text-black"
                     }`}
                   >
-                    Ordered SKU Only
+                    {pick("Ordered SKU Only", "SKU Dipesan Sahaja")}
                   </button>
                   <button
                     type="button"
@@ -530,7 +532,7 @@ export function CreateDOForm({
                       !showOnlyOrdered ? "bg-black text-white" : "text-slate-700 hover:text-black"
                     }`}
                   >
-                    All Products
+                    {pick("All Products", "Semua Produk")}
                   </button>
                 </div>
               )}
@@ -539,7 +541,7 @@ export function CreateDOForm({
                 onClick={() => setIsScannerOpen(true)}
                 className="flex items-center bg-indigo-600 text-white px-4 py-2 font-black uppercase text-sm rounded border-2 border-indigo-900 shadow-[2px_2px_0px_0px_rgba(30,27,75,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px] transition-all cursor-pointer"
               >
-                <QrCode className="w-5 h-5 mr-2" /> Scan QR
+                <QrCode className="w-5 h-5 mr-2" /> {pick("Scan QR", "Imbas QR")}
               </button>
             </div>
           </div>
@@ -549,7 +551,7 @@ export function CreateDOForm({
               <div className="flex items-center gap-2 font-medium">
                 <CheckCircle2 className="w-4 h-4 text-cyan-700 shrink-0" />
                 <span>
-                  Filtered to products in <strong>{initialSalesOrder.internalSoNo}</strong>. Only ordered SKU batch options are shown below.
+                  {pick("Filtered to products in", "Ditapis kepada produk dalam")} <strong>{initialSalesOrder.internalSoNo}</strong>. {pick("Only ordered SKU batch options are shown below.", "Hanya pilihan batch SKU yang dipesan dipaparkan di bawah.")}
                 </span>
               </div>
               <button
@@ -557,7 +559,7 @@ export function CreateDOForm({
                 onClick={() => setShowOnlyOrdered(false)}
                 className="text-xs font-bold text-cyan-800 underline hover:text-cyan-950 shrink-0 ml-2 cursor-pointer"
               >
-                Show All Products
+                {pick("Show All Products", "Papar Semua Produk")}
               </button>
             </div>
           )}
@@ -584,7 +586,7 @@ export function CreateDOForm({
                         <h3 className="font-black text-lg tracking-tight uppercase text-gray-900">{prod.name}</h3>
                         {requiredQty > 0 && (
                           <span className="rounded-full bg-cyan-100 px-2.5 py-0.5 text-xs font-black text-cyan-900 border border-cyan-300">
-                            SO Target: {requiredQty.toLocaleString()} {prod.uom || "CTN"}
+                            {pick("SO Target:", "Sasaran SO:")} {requiredQty.toLocaleString()} {prod.uom || "CTN"}
                           </span>
                         )}
                       </div>
@@ -592,15 +594,15 @@ export function CreateDOForm({
                         <div className="mt-1 text-xs">
                           {totalAllocated === requiredQty ? (
                             <span className="font-bold text-emerald-700 flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Fully Allocated ({totalAllocated}/{requiredQty} {prod.uom || "CTN"})
+                              <CheckCircle2 className="w-3.5 h-3.5" /> {pick("Fully Allocated", "Diperuntukkan Penuh")} ({totalAllocated}/{requiredQty} {prod.uom || "CTN"})
                             </span>
                           ) : totalAllocated < requiredQty ? (
                             <span className="font-bold text-amber-700">
-                              Allocated: {totalAllocated} / {requiredQty} {prod.uom || "CTN"} ({requiredQty - totalAllocated} remaining)
+                              {pick("Allocated:", "Diperuntukkan:")} {totalAllocated} / {requiredQty} {prod.uom || "CTN"} ({requiredQty - totalAllocated} {pick("remaining", "baki")})
                             </span>
                           ) : (
                             <span className="font-bold text-indigo-700">
-                              Allocated: {totalAllocated} / {requiredQty} {prod.uom || "CTN"} (+{totalAllocated - requiredQty} extra)
+                              {pick("Allocated:", "Diperuntukkan:")} {totalAllocated} / {requiredQty} {prod.uom || "CTN"} (+{totalAllocated - requiredQty} {pick("extra", "lebihan")})
                             </span>
                           )}
                         </div>
@@ -612,7 +614,7 @@ export function CreateDOForm({
                       }`}>
                         <Tag className="w-3 h-3" />
                         RM {priceMeta.price.toFixed(2)} / {prod.uom || "CTN"}
-                        {priceMeta.isCustom ? " (Contract Price)" : " (Base Price)"}
+                        {priceMeta.isCustom ? pick(" (Contract Price)", " (Harga Kontrak)") : pick(" (Base Price)", " (Harga Asas)")}
                       </span>
                     </div>
                   </div>
@@ -626,6 +628,7 @@ export function CreateDOForm({
                       availableInventory={availableInventory}
                       setValue={setValue}
                       skuLabel={prod.name}
+                      pick={pick}
                     />
                   </div>
                 </div>
@@ -638,11 +641,11 @@ export function CreateDOForm({
         <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-6 rounded-2xl shadow-xl border-2 border-slate-800">
           <div className="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
             <div className="flex items-center gap-2 font-black text-lg uppercase tracking-wider text-cyan-400">
-              <Calculator className="w-5 h-5" /> 3. Live Delivery Value Calculation (Auto-Calculated by SKU)
+              <Calculator className="w-5 h-5" /> {pick("3. Live Delivery Value Calculation (Auto-Calculated by SKU)", "3. Pengiraan Nilai Penghantaran Semasa (Automatik mengikut SKU)")}
             </div>
             {loadingPrices && (
               <span className="flex items-center gap-1.5 text-xs text-amber-300 font-bold">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Fetching customer rates...
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> {pick("Fetching customer rates...", "Memuatkan kadar pelanggan...")}
               </span>
             )}
           </div>
@@ -653,9 +656,9 @@ export function CreateDOForm({
                 <thead>
                   <tr className="border-b border-slate-800 text-xs font-black uppercase tracking-wider text-slate-400">
                     <th className="pb-2">SKU</th>
-                    <th className="pb-2 text-center">Dispatched Qty</th>
-                    <th className="pb-2 text-right">Unit Price (RM)</th>
-                    <th className="pb-2 text-right">Line Total (RM)</th>
+                    <th className="pb-2 text-center">{pick("Dispatched Qty", "Kuantiti Dihantar")}</th>
+                    <th className="pb-2 text-right">{pick("Unit Price (RM)", "Harga Seunit (RM)")}</th>
+                    <th className="pb-2 text-right">{pick("Line Total (RM)", "Jumlah Baris (RM)")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-semibold">
@@ -665,7 +668,7 @@ export function CreateDOForm({
                         <span className="font-bold">{line.label}</span>
                         {line.isCustom && line.boxes > 0 && (
                           <span className="ml-2 rounded bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 text-[10px] font-black">
-                            Customer Rate
+                            {pick("Customer Rate", "Kadar Pelanggan")}
                           </span>
                         )}
                       </td>
@@ -686,12 +689,12 @@ export function CreateDOForm({
 
             <div className="mt-4 pt-4 border-t border-slate-700/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Total Quantity</p>
-                <p className="text-2xl font-black text-white">{pricingSummary.totalBoxes.toLocaleString()} Boxes / Cartons</p>
+                <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{pick("Total Quantity", "Jumlah Kuantiti")}</p>
+                <p className="text-2xl font-black text-white">{pricingSummary.totalBoxes.toLocaleString()} {pick("Boxes / Cartons", "Kotak / Karton")}</p>
               </div>
 
               <div className="text-right">
-                <p className="text-xs text-cyan-400 font-black uppercase tracking-widest">Total Estimated Delivery Value</p>
+                <p className="text-xs text-cyan-400 font-black uppercase tracking-widest">{pick("Total Estimated Delivery Value", "Jumlah Anggaran Nilai Penghantaran")}</p>
                 <p className="text-3xl font-black text-emerald-400 font-mono">
                   RM {pricingSummary.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
@@ -706,7 +709,7 @@ export function CreateDOForm({
           className="w-full flex items-center justify-center bg-black hover:bg-gray-800 text-white font-black py-5 px-6 text-xl tracking-wide uppercase transition-all shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[6px] hover:translate-x-[6px] rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? <Loader2 className="w-6 h-6 mr-2 animate-spin" /> : <Save className="w-6 h-6 mr-2" />}
-          {loading ? "Processing..." : "Generate Distribution Order (DO)"}
+          {loading ? pick("Processing...", "Sedang memproses...") : pick("Generate Distribution Order (DO)", "Jana Pesanan Penghantaran (DO)")}
         </button>
       </form>
       
@@ -728,6 +731,7 @@ function BatchRows({
   availableInventory,
   setValue,
   skuLabel,
+  pick,
 }: any) {
   const { fields, remove, append } = useFieldArray({
     control,
@@ -749,8 +753,8 @@ function BatchRows({
   if (availableBatchesForSku.length === 0) {
     return (
       <div className="text-center py-4 px-2">
-        <p className="text-sm font-bold text-gray-400 uppercase">Out of Stock</p>
-        <p className="text-xs text-gray-400">No active balance available for this SKU in warehouse.</p>
+        <p className="text-sm font-bold text-gray-400 uppercase">{pick("Out of Stock", "Kehabisan Stok")}</p>
+        <p className="text-xs text-gray-400">{pick("No active balance available for this SKU in warehouse.", "Tiada baki aktif tersedia untuk SKU ini di gudang.")}</p>
       </div>
     )
   }
@@ -774,19 +778,19 @@ function BatchRows({
                 }}
                 options={availableBatchesForSku.map((inv: any) => ({
                   value: inv.batchNumber,
-                  label: `Batch: ${inv.batchNumber} (Available: ${inv.availableBalance} box)`
+                  label: pick(`Batch: ${inv.batchNumber} (Available: ${inv.availableBalance} box)`, `Batch: ${inv.batchNumber} (Tersedia: ${inv.availableBalance} kotak)`)
                 }))}
-                placeholder="-- Choose Batch --"
+                placeholder={pick("-- Choose Batch --", "-- Pilih Batch --")}
               />
             </div>
             
             <div className="w-full sm:w-32 flex-shrink-0">
-              <label className="block sm:hidden text-[10px] font-black uppercase text-gray-500 mb-1">Quantity</label>
+              <label className="block sm:hidden text-[10px] font-black uppercase text-gray-500 mb-1">{pick("Quantity", "Kuantiti")}</label>
               <input 
                 type="number" 
                 min="1"
                 max={maxAllowed > 0 ? maxAllowed : undefined}
-                placeholder="Qty"
+                placeholder={pick("Qty", "Ktt")}
                 {...register(`items.${skuIndex}.batches.${batchIndex}.qtySent`, { required: true, min: 1, max: maxAllowed > 0 ? maxAllowed : undefined })}
                 className={`w-full border-2 p-2 text-center text-sm font-black outline-none rounded ${
                   isError ? 'border-red-500 bg-red-50 text-red-700 focus:ring-red-500' : 'border-black bg-white text-black focus:ring-1 focus:ring-black'
@@ -796,7 +800,7 @@ function BatchRows({
 
             <div className="flex items-center justify-end sm:justify-start gap-3 w-full sm:w-auto">
               <span className={`text-[10px] font-bold w-16 text-center ${isError ? 'text-red-600' : 'text-gray-500'}`}>
-                Max: {selectedInventory ? maxAllowed : "--"}
+                {pick("Max:", "Maks:")} {selectedInventory ? maxAllowed : "--"}
               </span>
               <button 
                 type="button" 
@@ -816,7 +820,7 @@ function BatchRows({
           onClick={() => append({ batchNumber: "", qtySent: "" })} 
           className="flex items-center text-xs font-black uppercase tracking-wider bg-black text-white px-4 py-2 rounded hover:bg-gray-800 transition-colors"
         >
-          <Plus className="w-4 h-4 mr-1" /> Add Batch for {skuLabel}
+          <Plus className="w-4 h-4 mr-1" /> {pick(`Add Batch for ${skuLabel}`, `Tambah Batch untuk ${skuLabel}`)}
         </button>
       </div>
     </div>

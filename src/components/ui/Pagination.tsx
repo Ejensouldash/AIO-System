@@ -3,10 +3,12 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function Pagination({ totalPages }: { totalPages: number }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const { t, pick } = useI18n()
   const currentPage = Number(searchParams.get("page")) || 1
 
   const createPageURL = (pageNumber: number | string) => {
@@ -46,7 +48,7 @@ export function Pagination({ totalPages }: { totalPages: number }) {
             currentPage <= 1 ? "pointer-events-none opacity-40 text-gray-400" : ""
           }`}
         >
-          Previous
+          {t("common.previous")}
         </Link>
         <span className="text-xs text-gray-500 self-center">
           {currentPage} / {totalPages}
@@ -58,14 +60,14 @@ export function Pagination({ totalPages }: { totalPages: number }) {
             currentPage >= totalPages ? "pointer-events-none opacity-40 text-gray-400" : ""
           }`}
         >
-          Next
+          {t("common.next")}
         </Link>
       </div>
 
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
         <div>
           <p className="text-xs text-gray-500">
-            Page <span className="font-semibold text-gray-800">{currentPage}</span> of{" "}
+            {t("common.page")} <span className="font-semibold text-gray-800">{currentPage}</span> {t("common.of")}{" "}
             <span className="font-semibold text-gray-800">{totalPages}</span>
           </p>
         </div>
@@ -77,9 +79,9 @@ export function Pagination({ totalPages }: { totalPages: number }) {
               className={`relative inline-flex items-center px-2.5 py-1.5 text-gray-500 bg-white hover:bg-gray-50 transition-colors ${
                 currentPage <= 1 ? "pointer-events-none opacity-40 text-gray-300" : ""
               }`}
-              title="Previous Page"
+              title={pick("Previous Page", "Halaman Sebelumnya")}
             >
-              <span className="sr-only">Previous</span>
+              <span className="sr-only">{t("common.previous")}</span>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
 
@@ -117,9 +119,9 @@ export function Pagination({ totalPages }: { totalPages: number }) {
               className={`relative inline-flex items-center px-2.5 py-1.5 text-gray-500 bg-white hover:bg-gray-50 transition-colors ${
                 currentPage >= totalPages ? "pointer-events-none opacity-40 text-gray-300" : ""
               }`}
-              title="Next Page"
+              title={pick("Next Page", "Halaman Seterusnya")}
             >
-              <span className="sr-only">Next</span>
+              <span className="sr-only">{t("common.next")}</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </nav>

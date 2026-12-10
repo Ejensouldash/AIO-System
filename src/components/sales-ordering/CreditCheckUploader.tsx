@@ -4,17 +4,9 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, FileText, Loader2, RefreshCw, ShieldCheck, UploadCloud, FileCheck2, Scale } from "lucide-react"
 import type { CheckMode } from "@/lib/sales-ordering/decision-engine"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type ProgressStage = "IDLE" | "PREPARING" | "UPLOADING" | "READING_FILES" | "READING_PO" | "VERIFYING_PO" | "RETRYING_PO" | "READING_SOA" | "RETRYING_SOA" | "RECONCILING" | "COMPLETING"
-
-const stages = [
-  { key: "UPLOADING", label: "Uploading files to secure storage", progress: 28 },
-  { key: "READING_FILES", label: "Opening and verifying both PDFs", progress: 36 },
-  { key: "READING_PO", label: "AI reading PO / Invoice PDF", progress: 48 },
-  { key: "VERIFYING_PO", label: "AI verifying numbers, items, and totals", progress: 62 },
-  { key: "READING_SOA", label: "AI parsing invoice and payment SOA ledger", progress: 78 },
-  { key: "RECONCILING", label: "Calculating aging & financial control decisions", progress: 94 },
-] as const
 
 const stageAlias: Record<ProgressStage, string> = {
   IDLE: "",
@@ -30,17 +22,18 @@ const stageAlias: Record<ProgressStage, string> = {
   COMPLETING: "RECONCILING",
 }
 
-async function readJson(response: Response) {
+async function readJson(response: Response, fallbackMsg: string) {
   const text = await response.text()
   try {
     return JSON.parse(text) as Record<string, unknown>
   } catch {
-    throw new Error(`Server returned incomplete response (${response.status}). Please try again.`)
+    throw new Error(fallbackMsg)
   }
 }
 
 export function CreditCheckUploader({ existingCase }: { existingCase?: { id: string; poFileName: string } | null }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const poRef = useRef<HTMLInputElement>(null)
   const soaRef = useRef<HTMLInputElement>(null)
   const [checkMode, setCheckMode] = useState<CheckMode>("PO_CREDIT_CHECK")
@@ -50,6 +43,15 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
   const [progress, setProgress] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [error, setError] = useState("")
+
+  const stages = [
+    { key: "UPLOADING", label: pick("Uploading files to secure storage", "Memuat naik fail ke storan selamat"), progress: 28 },
+    { key: "READING_FILES", label: pick("Opening and verifying both PDFs", "Membuka dan mengesahkan kedua-dua PDF"), progress: 36 },
+    { key: "READING_PO", label: pick("AI reading PO / Invoice PDF", "AI membaca PDF PO / Invois"), progress: 48 },
+    { key: "VERIFYING_PO", label: pick("AI verifying numbers, items, and totals", "AI mengesahkan nombor, item dan jumlah"), progress: 62 },
+    { key: "READING_SOA", label: pick("AI parsing invoice and payment SOA ledger", "AI menghuraikan lejar invois dan bayaran SOA"), progress: 78 },
+    { key: "RECONCILING", label: pick("Calculating aging & financial control decisions", "Mengira penuaan hutang & keputusan kawalan kewangan"), progress: 94 },
+  ] as const
   const busy = stage !== "IDLE"
   const aliasedStage = stageAlias[stage]
   const activeIndex = stages.findIndex(item => item.key === aliasedStage)
@@ -72,7 +74,7 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
   const choose = (setter: (file: File | null) => void) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null
     if (file && (!file.name.toLowerCase().endsWith(".pdf") || file.size > 20 * 1024 * 1024)) {
-      setError("Each file must be a PDF, maximum 20 MB.")
+      setError(pick("Each file must be a PDF, maximum 20 MB.", "Setiap fail mestilah PDF, maksimum 20 MB."))
       return
     }
     setError("")
@@ -110,18 +112,18 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
             try {
               resolve(JSON.parse(xhr.responseText))
             } catch {
-              reject(new Error("Invalid response received from server."))
+              reject(new Error(pick("Invalid response received from server.", "Respons tidak sah diterima daripada pelayan.")))
             }
           } else {
             try {
               const err = JSON.parse(xhr.responseText)
-              reject(new Error(err.error || `Upload failed (${xhr.status}).`))
+              reject(new Error(err.error || pick(`Upload failed (${xhr.status}).`, `Muat naik gagal (${xhr.status}).`)))
             } catch {
-              reject(new Error(`Upload failed (${xhr.status}).`))
+              reject(new Error(pick(`Upload failed (${xhr.status}).`, `Muat naik gagal (${xhr.status}).`)))
             }
           }
         }
-        xhr.onerror = () => reject(new Error("Upload connection was interrupted. Please try again."))
+        xhr.onerror = () => reject(new Error(pick("Upload connection was interrupted. Please try again.", "Sambungan muat naik terganggu. Sila cuba lagi.")))
         xhr.send(formData)
       })
 
@@ -133,7 +135,7 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
         try {
           const statusResponse = await fetch(`/api/sales-ordering/credit-check/${caseId}/status`, { cache: "no-store" })
           if (!statusResponse.ok) return
-          const status = await readJson(statusResponse)
+          const status = await readJson(statusResponse, pick(`Server returned incomplete response (${statusResponse.status}). Please try again.`, `Pelayan mengembalikan respons tidak lengkap (${statusResponse.status}). Sila cuba lagi.`))
           applyServerStage(status.status)
         } catch {
           // Polling can safely retry
@@ -141,14 +143,14 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
       }, 1400)
 
       const processedResponse = await processingPromise
-      const processed = await readJson(processedResponse)
-      if (!processedResponse.ok) throw new Error(String(processed.error || "AI evaluation failed."))
+      const processed = await readJson(processedResponse, pick(`Server returned incomplete response (${processedResponse.status}). Please try again.`, `Pelayan mengembalikan respons tidak lengkap (${processedResponse.status}). Sila cuba lagi.`))
+      if (!processedResponse.ok) throw new Error(String(processed.error || pick("AI evaluation failed.", "Penilaian AI gagal.")))
       setStage("COMPLETING")
       setProgress(100)
       router.push(`/forms/sales-ordering/credit-check/${caseId}`)
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Evaluation failed.")
+      setError(cause instanceof Error ? cause.message : pick("Evaluation failed.", "Penilaian gagal."))
       setStage("IDLE")
       setProgress(0)
     } finally {
@@ -156,15 +158,15 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
     }
   }
 
-  const tile = (label: string, file: File | null, ref: React.RefObject<HTMLInputElement | null>, setter: (file: File | null) => void) => <button type="button" onClick={() => ref.current?.click()} disabled={busy} className="flex min-h-44 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-200 bg-cyan-50/50 p-5 text-center transition hover:border-cyan-500 disabled:cursor-not-allowed disabled:opacity-70"><input ref={ref} type="file" accept="application/pdf" className="hidden" onChange={choose(setter)} />{file ? <FileText className="mb-3 h-9 w-9 text-emerald-600" /> : <UploadCloud className="mb-3 h-9 w-9 text-cyan-700" />}<p className="font-black text-slate-950">{file?.name || label}</p><p className="mt-1 text-xs font-semibold text-slate-500">PDF only - maximum 20 MB</p></button>
+  const tile = (label: string, file: File | null, ref: React.RefObject<HTMLInputElement | null>, setter: (file: File | null) => void) => <button type="button" onClick={() => ref.current?.click()} disabled={busy} className="flex min-h-44 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-200 bg-cyan-50/50 p-5 text-center transition hover:border-cyan-500 disabled:cursor-not-allowed disabled:opacity-70"><input ref={ref} type="file" accept="application/pdf" className="hidden" onChange={choose(setter)} />{file ? <FileText className="mb-3 h-9 w-9 text-emerald-600" /> : <UploadCloud className="mb-3 h-9 w-9 text-cyan-700" />}<p className="font-black text-slate-950">{file?.name || label}</p><p className="mt-1 text-xs font-semibold text-slate-500">{pick("PDF only - maximum 20 MB", "PDF sahaja - maksimum 20 MB")}</p></button>
 
   return <section className="rounded-3xl border border-cyan-200 bg-white p-5 shadow-sm sm:p-7">
     <div className="mb-6">
       <div className="flex items-center gap-3">
         <span className="rounded-xl bg-cyan-50 p-2 text-cyan-700"><ShieldCheck className="h-5 w-5" /></span>
         <div>
-          <h2 className="font-black text-slate-950">Start PO-SOA Smart Checking</h2>
-          <p className="text-sm text-slate-500">Select financial control mode before processing PDF documents.</p>
+          <h2 className="font-black text-slate-950">{pick("Start PO-SOA Smart Checking", "Mulakan Semakan Pintar PO-SOA")}</h2>
+          <p className="text-sm text-slate-500">{pick("Select financial control mode before processing PDF documents.", "Pilih mod kawalan kewangan sebelum memproses dokumen PDF.")}</p>
         </div>
       </div>
 
@@ -180,8 +182,8 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
             <FileCheck2 className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-sm font-black text-slate-950">New PO Credit Check</p>
-            <p className="mt-1 text-xs font-semibold text-slate-500">Approval of new Sales Orders based on identity matching & overdue SOA debt.</p>
+            <p className="text-sm font-black text-slate-950">{pick("New PO Credit Check", "Semakan Kredit PO Baharu")}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-500">{pick("Approval of new Sales Orders based on identity matching & overdue SOA debt.", "Kelulusan Pesanan Jualan (SO) baharu berdasarkan padanan identiti & tunggakan hutang SOA.")}</p>
           </div>
         </button>
 
@@ -195,8 +197,8 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
             <Scale className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-sm font-black text-slate-950">Invoice vs SOA Matching</p>
-            <p className="mt-1 text-xs font-semibold text-slate-500">Reconciliation of specific invoice ledger against supplier Statement of Account (SOA).</p>
+            <p className="text-sm font-black text-slate-950">{pick("Invoice vs SOA Matching", "Padanan Invois vs SOA")}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-500">{pick("Reconciliation of specific invoice ledger against supplier Statement of Account (SOA).", "Penyesuaian lejar invois tertentu berbanding Penyata Akaun (SOA) pembekal.")}</p>
           </div>
         </button>
       </div>
@@ -207,23 +209,23 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
         <div className="flex min-h-44 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-5 text-center">
           <FileCheck2 className="mb-3 h-9 w-9 text-emerald-600" />
           <p className="font-black text-slate-950">{existingCase.poFileName}</p>
-          <p className="mt-1 text-xs font-semibold text-emerald-700">Attached from AI Intake</p>
+          <p className="mt-1 text-xs font-semibold text-emerald-700">{pick("Attached from AI Intake", "Dilampirkan daripada Kemasukan AI")}</p>
         </div>
       ) : (
-        tile(checkMode === "PO_CREDIT_CHECK" ? "Upload Purchase Order" : "Upload Supplier / Customer Invoice", po, poRef, setPo)
+        tile(checkMode === "PO_CREDIT_CHECK" ? pick("Upload Purchase Order", "Muat Naik Pesanan Belian (PO)") : pick("Upload Supplier / Customer Invoice", "Muat Naik Invois Pembekal / Pelanggan"), po, poRef, setPo)
       )}
-      {tile("Upload Statement of Account", soa, soaRef, setSoa)}
+      {tile(pick("Upload Statement of Account", "Muat Naik Penyata Akaun (SOA)"), soa, soaRef, setSoa)}
     </div>
 
     <button type="button" disabled={(!existingCase && !po) || !soa || busy} onClick={start} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-black text-white transition disabled:bg-slate-300">
-      {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Processing {progress}%</> : checkMode === "PO_CREDIT_CHECK" ? "Run PO-SOA Credit Check" : "Run Invoice-SOA Reconciliation"}
+      {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {pick(`Processing ${progress}%`, `Memproses ${progress}%`)}</> : checkMode === "PO_CREDIT_CHECK" ? pick("Run PO-SOA Credit Check", "Jalankan Semakan Kredit PO-SOA") : pick("Run Invoice-SOA Reconciliation", "Jalankan Penyesuaian Invois-SOA")}
     </button>
 
     {busy && <div className="mt-4 rounded-2xl border border-cyan-100 bg-slate-50 p-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-black text-slate-950">{retrying ? "Gemini busy - system is retrying automatically" : stages[Math.max(0, activeIndex)]?.label || "Preparing evaluation"}</p>
-          <p className="mt-1 text-xs font-semibold text-slate-500">Elapsed time: {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}{retrying ? " - documents do not need to be re-uploaded" : ""}</p>
+          <p className="text-sm font-black text-slate-950">{retrying ? pick("Gemini busy - system is retrying automatically", "Gemini sibuk - sistem mencuba semula secara automatik") : stages[Math.max(0, activeIndex)]?.label || pick("Preparing evaluation", "Menyediakan penilaian")}</p>
+          <p className="mt-1 text-xs font-semibold text-slate-500">{pick("Elapsed time:", "Masa berlalu:")} {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}{retrying ? pick(" - documents do not need to be re-uploaded", " - dokumen tidak perlu dimuat naik semula") : ""}</p>
         </div>
         {retrying ? <RefreshCw className="h-5 w-5 animate-spin text-amber-600" /> : <Loader2 className="h-5 w-5 animate-spin text-cyan-600" />}
       </div>
@@ -233,7 +235,7 @@ export function CreditCheckUploader({ existingCase }: { existingCase?: { id: str
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {stages.map((item, index) => <div key={item.key} className={`flex items-center gap-2 text-xs font-bold ${index < activeIndex ? "text-emerald-700" : index === activeIndex ? "text-cyan-800" : "text-slate-400"}`}>{index < activeIndex ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${index === activeIndex ? "animate-pulse bg-cyan-500" : "bg-slate-300"}`} />}{item.label}</div>)}
       </div>
-      <p className="mt-4 text-xs font-semibold text-slate-500">Gemini AI is reading and evaluating both PDFs. Please wait until completion.</p>
+      <p className="mt-4 text-xs font-semibold text-slate-500">{pick("Gemini AI is reading and evaluating both PDFs. Please wait until completion.", "Gemini AI sedang membaca dan menilai kedua-dua PDF. Sila tunggu sehingga selesai.")}</p>
     </div>}
 
     {error && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700">{error}</p>}

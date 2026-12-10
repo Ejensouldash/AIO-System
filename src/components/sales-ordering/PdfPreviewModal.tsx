@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { ExternalLink, Eye, Maximize2, Minimize2, RotateCw, X, ZoomIn, ZoomOut } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type PdfPreviewModalProps = {
   isOpen: boolean
@@ -11,6 +12,7 @@ type PdfPreviewModalProps = {
 }
 
 export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPreviewModalProps) {
+  const { pick } = useI18n()
   const [zoom, setZoom] = useState(100)
   const [rotation, setRotation] = useState(0)
 
@@ -34,7 +36,7 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
               <Eye className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-black text-lg text-white">{title || "PDF Document Preview"}</h3>
+              <h3 className="font-black text-lg text-white">{title || pick("PDF Document Preview", "Pratonton Dokumen PDF")}</h3>
               <p className="text-xs text-slate-400 font-mono truncate max-w-md">{r2ObjectKey.split("/").pop()}</p>
             </div>
           </div>
@@ -44,7 +46,7 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
             <div className="flex items-center gap-1 rounded-xl bg-slate-800/80 p-1 border border-slate-700">
               <button
                 onClick={handleZoomOut}
-                title="Zoom Out"
+                title={pick("Zoom Out", "Zum Keluar")}
                 className="rounded-lg p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
               >
                 <ZoomOut className="h-4 w-4" />
@@ -52,7 +54,7 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
               <span className="px-2 text-xs font-bold text-slate-300 w-12 text-center">{zoom}%</span>
               <button
                 onClick={handleZoomIn}
-                title="Zoom In"
+                title={pick("Zoom In", "Zum Masuk")}
                 className="rounded-lg p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
               >
                 <ZoomIn className="h-4 w-4" />
@@ -60,7 +62,7 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
               <div className="h-4 w-px bg-slate-700 mx-1" />
               <button
                 onClick={handleRotate}
-                title="Rotate Document"
+                title={pick("Rotate Document", "Putar Dokumen")}
                 className="rounded-lg p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
               >
                 <RotateCw className="h-4 w-4" />
@@ -73,7 +75,7 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-3.5 py-2.5 text-xs font-black text-cyan-400 hover:bg-slate-700 border border-slate-700 transition"
             >
-              <ExternalLink className="h-4 w-4" /> New Tab
+              <ExternalLink className="h-4 w-4" /> {pick("New Tab", "Tab Baharu")}
             </a>
 
             <button
@@ -96,15 +98,15 @@ export function PdfPreviewModal({ isOpen, onClose, r2ObjectKey, title }: PdfPrev
             <iframe
               src={`${pdfUrl}#toolbar=0`}
               className="h-full w-full rounded-2xl border border-slate-800 bg-white shadow-2xl"
-              title={title || "PDF Viewer"}
+              title={title || pick("PDF Viewer", "Pemapar PDF")}
             />
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-slate-800 bg-slate-950 px-6 py-2.5 text-xs text-slate-400">
-          <span>Streamed directly from Cloudflare R2</span>
-          <span>Press ESC or X button to close</span>
+          <span>{pick("Streamed directly from Cloudflare R2", "Distrim terus daripada Cloudflare R2")}</span>
+          <span>{pick("Press ESC or X button to close", "Tekan ESC atau butang X untuk tutup")}</span>
         </div>
       </div>
     </div>

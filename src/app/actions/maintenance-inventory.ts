@@ -6,6 +6,7 @@ import { auth } from "@/auth"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { logUserAction } from "./audit"
 import { uploadMaintenanceItemPhoto } from "@/lib/maintenance-r2"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function getMaintenanceItems() {
   try {
@@ -32,13 +33,20 @@ export async function addMaintenanceStock(data: {
   department?: string
   imageUrl?: string | null
 }) {
+  const { pick } = await getServerI18n()
   try {
     if (!data.quantity || data.quantity <= 0) {
-      return { success: false, error: "Quantity must be greater than zero." }
+      return { success: false, error: pick("Quantity must be greater than zero.", "Kuantiti mestilah lebih besar daripada sifar.") }
     }
 
     if (data.totalPrice === undefined || data.totalPrice === null || data.totalPrice <= 0) {
-      return { success: false, error: "Total price is mandatory and must be greater than RM 0.00." }
+      return {
+        success: false,
+        error: pick(
+          "Total price is mandatory and must be greater than RM 0.00.",
+          "Jumlah harga adalah wajib dan mestilah melebihi RM 0.00."
+        ),
+      }
     }
 
     const calculatedUnitPrice = Number((data.totalPrice / data.quantity).toFixed(4))
@@ -56,7 +64,7 @@ export async function addMaintenanceStock(data: {
         })
 
         if (!existingItem) {
-          throw new Error("Item not found.")
+          throw new Error(pick("Item not found.", "Item tidak ditemui."))
         }
 
         // Calculate Weighted Moving Average Unit Price:
@@ -105,7 +113,12 @@ export async function addMaintenanceStock(data: {
         })
 
         if (existing) {
-          throw new Error(`Item with name "${normalizedName}" already exists in location "${locationVal}". Please select it from the list instead.`)
+          throw new Error(
+            pick(
+              `Item with name "${normalizedName}" already exists in location "${locationVal}". Please select it from the list instead.`,
+              `Item bernama "${normalizedName}" sudah wujud di lokasi "${locationVal}". Sila pilih daripada senarai sedia ada.`
+            )
+          )
         }
 
         finalUnitPrice = calculatedUnitPrice
@@ -169,9 +182,10 @@ export async function withdrawMaintenanceStock(data: {
   handledBy: string
   remarks?: string
 }) {
+  const { pick } = await getServerI18n()
   try {
     if (data.quantity <= 0) {
-      return { success: false, error: "Quantity must be greater than zero." }
+      return { success: false, error: pick("Quantity must be greater than zero.", "Kuantiti mestilah lebih besar daripada sifar.") }
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -180,11 +194,16 @@ export async function withdrawMaintenanceStock(data: {
       })
 
       if (!item) {
-        throw new Error("Item not found.")
+        throw new Error(pick("Item not found.", "Item tidak ditemui."))
       }
 
       if (item.quantity < data.quantity) {
-        throw new Error(`Insufficient stock. Available: ${item.quantity} ${item.unit}, requested: ${data.quantity} ${item.unit}.`)
+        throw new Error(
+          pick(
+            `Insufficient stock. Available: ${item.quantity} ${item.unit}, requested: ${data.quantity} ${item.unit}.`,
+            `Stok tidak mencukupi. Tersedia: ${item.quantity} ${item.unit}, diminta: ${data.quantity} ${item.unit}.`
+          )
+        )
       }
 
       // Decrement existing item
@@ -274,13 +293,14 @@ export async function getMaintenanceStockReport(filters: {
 }
 
 export async function deleteMaintenanceItem(itemId: string) {
+  const { pick } = await getServerI18n()
   try {
     const item = await prisma.maintenanceItem.findUnique({
       where: { id: itemId }
     })
 
     if (!item) {
-      return { success: false, error: "Item not found." }
+      return { success: false, error: pick("Item not found.", "Item tidak ditemui.") }
     }
 
     await prisma.maintenanceItem.delete({
@@ -303,6 +323,7 @@ export async function deleteMaintenanceItem(itemId: string) {
 }
 
 export async function getMaintenanceItemHistory(itemId: string) {
+  const { pick } = await getServerI18n()
   try {
     const item = await prisma.maintenanceItem.findUnique({
       where: { id: itemId },
@@ -314,7 +335,7 @@ export async function getMaintenanceItemHistory(itemId: string) {
     })
 
     if (!item) {
-      return { success: false, error: "Item not found." }
+      return { success: false, error: pick("Item not found.", "Item tidak ditemui.") }
     }
 
     return { success: true, data: item }
@@ -325,14 +346,15 @@ export async function getMaintenanceItemHistory(itemId: string) {
 }
 
 export async function updateMaintenanceItemImage(itemId: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   try {
     const file = formData.get("photo") as File | null
     if (!file || file.size === 0) {
-      return { success: false, error: "Please select an image file." }
+      return { success: false, error: pick("Please select an image file.", "Sila pilih fail imej.") }
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      return { success: false, error: "Image size must be less than 10MB." }
+      return { success: false, error: pick("Image size must be less than 10MB.", "Saiz imej mestilah kurang daripada 10MB.") }
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -358,14 +380,15 @@ export async function updateMaintenanceItemImage(itemId: string, formData: FormD
 }
 
 export async function uploadMaintenanceItemPhotoAction(formData: FormData) {
+  const { pick } = await getServerI18n()
   try {
     const file = formData.get("photo") as File | null
     if (!file || file.size === 0) {
-      return { success: false, error: "Please select an image file." }
+      return { success: false, error: pick("Please select an image file.", "Sila pilih fail imej.") }
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      return { success: false, error: "Image size must be less than 10MB." }
+      return { success: false, error: pick("Image size must be less than 10MB.", "Saiz imej mestilah kurang daripada 10MB.") }
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -393,16 +416,23 @@ export async function editMaintenanceItemMaster(
     department?: string
   }
 ) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_INVENTORY_EDIT"]))) {
-    return { success: false, error: "Unauthorized. Permission MAINTENANCE_INVENTORY_EDIT required to rename or edit master items." }
+    return {
+      success: false,
+      error: pick(
+        "Unauthorized. Permission MAINTENANCE_INVENTORY_EDIT required to rename or edit master items.",
+        "Tidak dibenarkan. Kebenaran MAINTENANCE_INVENTORY_EDIT diperlukan untuk menamakan semula atau mengedit item induk."
+      ),
+    }
   }
 
   const nameUpper = data.name.trim().toUpperCase()
-  if (!nameUpper) return { success: false, error: "Item name cannot be empty." }
+  if (!nameUpper) return { success: false, error: pick("Item name cannot be empty.", "Nama item tidak boleh kosong.") }
 
   const locationVal = (data.location || "Pedas").trim()
   const brandUpper = data.brand?.trim().toUpperCase() || null
@@ -414,7 +444,7 @@ export async function editMaintenanceItemMaster(
       where: { id: itemId }
     })
 
-    if (!existing) return { success: false, error: "Item not found." }
+    if (!existing) return { success: false, error: pick("Item not found.", "Item tidak ditemui.") }
 
     // Check unique constraint if name or location is changing
     if (existing.name !== nameUpper || existing.location !== locationVal) {
@@ -427,7 +457,13 @@ export async function editMaintenanceItemMaster(
         }
       })
       if (duplicate && duplicate.id !== itemId) {
-        return { success: false, error: `An item named "${nameUpper}" already exists in location "${locationVal}".` }
+        return {
+          success: false,
+          error: pick(
+            `An item named "${nameUpper}" already exists in location "${locationVal}".`,
+            `Item bernama "${nameUpper}" sudah wujud di lokasi "${locationVal}".`
+          ),
+        }
       }
     }
 
@@ -452,7 +488,7 @@ export async function editMaintenanceItemMaster(
     return { success: true, data: updated }
   } catch (error: any) {
     console.error("editMaintenanceItemMaster error:", error)
-    return { success: false, error: error.message || "Failed to update item master details." }
+    return { success: false, error: error.message || pick("Failed to update item master details.", "Gagal mengemas kini butiran induk item.") }
   }
 }
 

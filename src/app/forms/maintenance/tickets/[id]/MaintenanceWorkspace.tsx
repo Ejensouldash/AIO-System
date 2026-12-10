@@ -42,7 +42,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { SignaturePadClient } from "@/components/ui/SignaturePadClient"
-import { formatMalaysiaDateTime, formatMalaysiaDate } from "@/lib/dateTime"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const CATEGORY_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
   MECHANICAL: { label: "Mechanical", icon: Cog, color: "text-blue-700 bg-blue-50 border-blue-200" },
@@ -90,7 +90,77 @@ export function MaintenanceWorkspace({
   catalogItems?: any[]
 }) {
   const router = useRouter()
+  const { pick, tStatus, formatDate, formatDateTime } = useI18n()
   const formattedLog = `FMS-MT-${ticket.ticketNumber.toString().padStart(4, "0")}`
+
+  const getCategoryLabel = (key: string) => {
+    switch (key) {
+      case "MECHANICAL":
+        return pick("Mechanical", "Mekanikal")
+      case "CIVIL":
+        return pick("Civil & Facility", "Sivil & Fasiliti")
+      case "ELECTRICAL":
+        return pick("Electrical", "Elektrikal")
+      case "OTHERS":
+        return pick("Others", "Lain-lain")
+      default:
+        return CATEGORY_CONFIG[key]?.label || key
+    }
+  }
+
+  const getPriorityLabel = (id: string) => {
+    switch (id) {
+      case "LOW":
+        return pick("Low", "Rendah")
+      case "MEDIUM":
+        return pick("Medium", "Sederhana")
+      case "HIGH":
+        return pick("High", "Tinggi")
+      case "URGENT":
+        return pick("Urgent", "Segera")
+      default:
+        return tStatus(id)
+    }
+  }
+
+  const getPriorityTarget = (id: string) => {
+    switch (id) {
+      case "URGENT":
+        return pick("1 Day", "1 Hari")
+      case "HIGH":
+        return pick("3 Days", "3 Hari")
+      case "MEDIUM":
+        return pick("5 Days", "5 Hari")
+      default:
+        return pick("7 Days", "7 Hari")
+    }
+  }
+
+  const getTicketStatusLabel = (status: string) => {
+    switch (status) {
+      case "AWAITING_VERIFICATION":
+        return pick("AWAITING VERIFICATION", "MENUNGGU PENGESAHAN")
+      case "AWAITING_COSTING":
+        return pick("AWAITING COSTING", "MENUNGGU PENETAPAN KOS")
+      default:
+        return tStatus(status)
+    }
+  }
+
+  const getCostCategoryLabel = (cat: string) => {
+    switch (cat) {
+      case "SPARE_PART":
+        return pick("Spare Part", "Alat Ganti")
+      case "LABOUR":
+        return pick("Labour", "Tenaga Kerja")
+      case "CONTRACTOR":
+        return pick("Contractor", "Kontraktor")
+      case "OTHER":
+        return pick("Other", "Lain-lain")
+      default:
+        return cat
+    }
+  }
 
   const [isProcessing, setIsProcessing] = useState(false)
   const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
@@ -126,11 +196,11 @@ export function MaintenanceWorkspace({
     const res = await updateMaintenanceTicketClassification(ticket.id, formData)
     setIsSavingClassification(false)
     if (res.success) {
-      setStatusMsg({ type: "success", text: "Category and Priority updated successfully!" })
+      setStatusMsg({ type: "success", text: pick("Category and Priority updated successfully!", "Kategori dan Keutamaan berjaya dikemas kini!") })
       setIsEditingClassification(false)
       setTimeout(() => router.refresh(), 1000)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to update category and priority." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to update category and priority.", "Gagal mengemas kini kategori dan keutamaan.") })
     }
   }
 
@@ -152,9 +222,9 @@ export function MaintenanceWorkspace({
     const res = await resendTechnicianNotification(ticket.id)
     setIsSendingTechEmail(false)
     if (res.success) {
-      setStatusMsg({ type: "success", text: "Notification email dispatched to assigned technician/contractor!" })
+      setStatusMsg({ type: "success", text: pick("Notification email dispatched to assigned technician/contractor!", "E-mel notifikasi telah dihantar kepada juruteknik/kontraktor yang ditugaskan!") })
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to dispatch email." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to dispatch email.", "Gagal menghantar e-mel.") })
     }
   }
 
@@ -172,7 +242,13 @@ export function MaintenanceWorkspace({
         remarks: `Received via PR (${prItem.projectMachine || 'PR Part'})`,
       }
     ])
-    setStatusMsg({ type: "success", text: `Added "${prItem.itemRequested}" to maintenance costing table.` })
+    setStatusMsg({
+      type: "success",
+      text: pick(
+        `Added "${prItem.itemRequested}" to maintenance costing table.`,
+        `"${prItem.itemRequested}" telah ditambah ke jadual kos penyelenggaraan.`
+      ),
+    })
   }
 
   // Costs State
@@ -268,10 +344,10 @@ export function MaintenanceWorkspace({
     setIsProcessing(false)
 
     if (res.success) {
-      setStatusMsg({ type: "success", text: "Ticket acknowledged successfully! SLA timer started." })
+      setStatusMsg({ type: "success", text: pick("Ticket acknowledged successfully! SLA timer started.", "Tiket berjaya diakui! Pemasa SLA telah dimulakan.") })
       setTimeout(() => router.refresh(), 1000)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to acknowledge ticket." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to acknowledge ticket.", "Gagal mengakui tiket.") })
     }
   }
 
@@ -296,11 +372,11 @@ export function MaintenanceWorkspace({
     setIsProcessing(false)
 
     if (res.success) {
-      setStatusMsg({ type: "success", text: "Technician/Contractor assigned successfully!" })
+      setStatusMsg({ type: "success", text: pick("Technician/Contractor assigned successfully!", "Juruteknik/Kontraktor berjaya ditugaskan!") })
       setShowAssignPanel(false)
       setTimeout(() => router.refresh(), 1000)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to assign." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to assign.", "Gagal menugaskan.") })
     }
   }
 
@@ -313,10 +389,10 @@ export function MaintenanceWorkspace({
     setIsProcessing(false)
 
     if (res.success) {
-      setStatusMsg({ type: "success", text: "Costs saved atomically in database!" })
+      setStatusMsg({ type: "success", text: pick("Costs saved atomically in database!", "Kos berjaya disimpan secara atomik dalam pangkalan data!") })
       setTimeout(() => router.refresh(), 1000)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to save costs." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to save costs.", "Gagal menyimpan kos.") })
     }
   }
 
@@ -336,11 +412,14 @@ export function MaintenanceWorkspace({
     if (res.success) {
       setStatusMsg({
         type: "success",
-        text: `Ticket closed successfully! Job sheet ${res.jobSheetNumber} generated.`,
+        text: pick(
+          `Ticket closed successfully! Job sheet ${res.jobSheetNumber} generated.`,
+          `Tiket berjaya ditutup! Helaian kerja ${res.jobSheetNumber} telah dijana.`
+        ),
       })
       setTimeout(() => router.refresh(), 1200)
     } else {
-      setStatusMsg({ type: "error", text: res.error || "Failed to close ticket." })
+      setStatusMsg({ type: "error", text: res.error || pick("Failed to close ticket.", "Gagal menutup tiket.") })
     }
   }
 
@@ -368,7 +447,7 @@ export function MaintenanceWorkspace({
           href="/forms/maintenance/tickets"
           className="inline-flex items-center text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Maintenance Ledger
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> {pick("Back to Maintenance Ledger", "Kembali ke Lejar Penyelenggaraan")}
         </Link>
 
         {/* Quick Links Toolbar */}
@@ -381,7 +460,7 @@ export function MaintenanceWorkspace({
               className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Job Sheet ({ticket.jobSheetNumber})</span>
+              <span>{pick("Job Sheet", "Helaian Kerja")} ({ticket.jobSheetNumber})</span>
             </a>
           )}
 
@@ -391,7 +470,7 @@ export function MaintenanceWorkspace({
             className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
           >
             {copiedLink === "requester" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedLink === "requester" ? "Copied Track Link!" : "Copy Requester Link"}</span>
+            <span>{copiedLink === "requester" ? pick("Copied Track Link!", "Pautan Jejak Disalin!") : pick("Copy Requester Link", "Salin Pautan Pemohon")}</span>
           </button>
 
           {ticket.contractorToken && (
@@ -401,7 +480,7 @@ export function MaintenanceWorkspace({
               className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
             >
               {copiedLink === "contractor" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-orange-600" />}
-              <span>{copiedLink === "contractor" ? "Copied Magic Link!" : "Copy Contractor Magic Link"}</span>
+              <span>{copiedLink === "contractor" ? pick("Copied Magic Link!", "Pautan Akses Disalin!") : pick("Copy Contractor Magic Link", "Salin Pautan Akses Kontraktor")}</span>
             </button>
           )}
 
@@ -411,7 +490,7 @@ export function MaintenanceWorkspace({
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
           >
             <Wrench className="h-3.5 w-3.5" />
-            <span>Open Technician View</span>
+            <span>{pick("Open Technician View", "Buka Paparan Juruteknik")}</span>
             <ExternalLink className="h-3 w-3 text-slate-400" />
           </Link>
         </div>
@@ -449,27 +528,27 @@ export function MaintenanceWorkspace({
                   ? 'bg-amber-100 text-amber-800 border border-amber-200'
                   : 'bg-slate-100 text-slate-700'
               }`}>
-                {ticket.status.replace("_", " ")}
+                {getTicketStatusLabel(ticket.status)}
               </span>
               <span className={`text-xs font-bold px-2.5 py-0.5 rounded border ${
                 CATEGORY_CONFIG[selectedTicketType]?.color || 'bg-blue-50 text-blue-800 border-blue-200'
               }`}>
-                {CATEGORY_CONFIG[selectedTicketType]?.label || selectedTicketType}
+                {getCategoryLabel(selectedTicketType)}
               </span>
               <span className={`text-xs font-bold px-2.5 py-0.5 rounded border ${
                 PRIORITY_OPTIONS.find(p => p.id === selectedPriority)?.badgeClass || 'bg-slate-100 text-slate-700 border-slate-200'
               }`}>
-                Priority: {selectedPriority}
+                {pick("Priority:", "Keutamaan:")} {getPriorityLabel(selectedPriority)}
               </span>
               {!isClosed && (
                 <button
                   type="button"
                   onClick={() => setIsEditingClassification(!isEditingClassification)}
                   className="text-[11px] font-bold text-blue-600 hover:text-blue-800 px-2.5 py-0.5 rounded-lg hover:bg-blue-50 border border-blue-200 transition-colors inline-flex items-center gap-1 shadow-sm"
-                  title="Edit Category or Priority"
+                  title={pick("Edit Category or Priority", "Edit Kategori atau Keutamaan")}
                 >
                   <Edit3 className="w-3 h-3" />
-                  <span>{isEditingClassification ? "Close Edit" : "Edit Category & Priority"}</span>
+                  <span>{isEditingClassification ? pick("Close Edit", "Tutup Suntingan") : pick("Edit Category & Priority", "Edit Kategori & Keutamaan")}</span>
                 </button>
               )}
             </div>
@@ -481,7 +560,7 @@ export function MaintenanceWorkspace({
                   <div className="flex items-center gap-2">
                     <Edit3 className="h-4 w-4 text-blue-600" />
                     <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                      Edit Ticket Classification
+                      {pick("Edit Ticket Classification", "Edit Klasifikasi Tiket")}
                     </h4>
                   </div>
                   <button
@@ -495,7 +574,7 @@ export function MaintenanceWorkspace({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">
-                    Category of Issue
+                    {pick("Category of Issue", "Kategori Isu")}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {Object.entries(CATEGORY_CONFIG).map(([key, config]) => {
@@ -513,7 +592,7 @@ export function MaintenanceWorkspace({
                           }`}
                         >
                           <Icon className={`h-4 w-4 ${isSelected ? "text-blue-600" : "text-slate-400"}`} />
-                          <span className="text-xs">{config.label}</span>
+                          <span className="text-xs">{getCategoryLabel(key)}</span>
                         </button>
                       )
                     })}
@@ -522,7 +601,7 @@ export function MaintenanceWorkspace({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">
-                    Urgency / Priority
+                    {pick("Urgency / Priority", "Kesegeraan / Keutamaan")}
                   </label>
                   <div className="grid grid-cols-4 gap-2">
                     {PRIORITY_OPTIONS.map((p) => {
@@ -544,8 +623,8 @@ export function MaintenanceWorkspace({
                               : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
                           }`}
                         >
-                          <p className="text-xs">{p.label}</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">{p.target}</p>
+                          <p className="text-xs">{getPriorityLabel(p.id)}</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">{getPriorityTarget(p.id)}</p>
                         </button>
                       )
                     })}
@@ -558,7 +637,7 @@ export function MaintenanceWorkspace({
                     onClick={() => setIsEditingClassification(false)}
                     className="px-3 py-1.5 text-xs text-slate-600 font-bold hover:bg-slate-200 rounded-xl transition-colors"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="button"
@@ -567,7 +646,7 @@ export function MaintenanceWorkspace({
                     className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {isSavingClassification ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                    <span>Save Changes</span>
+                    <span>{pick("Save Changes", "Simpan Perubahan")}</span>
                   </button>
                 </div>
               </div>
@@ -581,21 +660,21 @@ export function MaintenanceWorkspace({
 
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 min-w-[240px] space-y-1.5 text-xs">
             <div className="flex justify-between text-slate-500">
-              <span>Requester:</span>
+              <span>{pick("Requester:", "Pemohon:")}</span>
               <span className="font-bold text-slate-800">{ticket.requesterName}</span>
             </div>
             <div className="flex justify-between text-slate-500">
-              <span>Contact:</span>
+              <span>{pick("Contact:", "Hubungan:")}</span>
               <span className="text-slate-700">{ticket.requesterPhone}</span>
             </div>
             <div className="flex justify-between text-slate-500">
-              <span>Logged:</span>
-              <span className="text-slate-700">{formatMalaysiaDate(ticket.createdAt)}</span>
+              <span>{pick("Logged:", "Direkodkan:")}</span>
+              <span className="text-slate-700">{formatDate(ticket.createdAt)}</span>
             </div>
             {ticket.targetDateline && (
               <div className="flex justify-between text-blue-700 font-semibold pt-1 border-t border-slate-200">
-                <span>Target:</span>
-                <span>{formatMalaysiaDate(ticket.targetDateline)}</span>
+                <span>{pick("Target:", "Sasaran:")}</span>
+                <span>{formatDate(ticket.targetDateline)}</span>
               </div>
             )}
           </div>
@@ -603,7 +682,7 @@ export function MaintenanceWorkspace({
 
         {ticket.reasonOfWork && (
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700">
-            <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px] mb-0.5">Reported Symptoms</span>
+            <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px] mb-0.5">{pick("Reported Symptoms", "Simptom Dilaporkan")}</span>
             {ticket.reasonOfWork}
           </div>
         )}
@@ -616,7 +695,7 @@ export function MaintenanceWorkspace({
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
-                  Attached Intake Document / Memo (PDF)
+                  {pick("Attached Intake Document / Memo (PDF)", "Dokumen / Memo Permohonan Dilampirkan (PDF)")}
                 </span>
                 <p className="text-xs font-bold text-slate-900 truncate">
                   {ticket.requestPdfName || "Intake Work Request Memo.pdf"}
@@ -631,7 +710,7 @@ export function MaintenanceWorkspace({
                 className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span>View Original PDF</span>
+                <span>{pick("View Original PDF", "Lihat PDF Asal")}</span>
               </a>
               <a
                 href={ticket.requestPdfUrl}
@@ -639,7 +718,7 @@ export function MaintenanceWorkspace({
                 className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Download</span>
+                <span>{pick("Download", "Muat Turun")}</span>
               </a>
             </div>
           </div>
@@ -654,9 +733,17 @@ export function MaintenanceWorkspace({
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="text-base font-black text-amber-950">Action Required: Acknowledge Ticket &amp; Set SLA Target</h3>
+              <h3 className="text-base font-black text-amber-950">{pick("Action Required: Acknowledge Ticket & Set SLA Target", "Tindakan Diperlukan: Akui Tiket & Tetapkan Sasaran SLA")}</h3>
               <p className="text-xs text-amber-900 mt-0.5">
-                As the designated PIC for <strong className="underline">{CATEGORY_CONFIG[selectedTicketType]?.label || selectedTicketType}</strong>, please review this request, adjust category or priority if needed, accept supervisory accountability, and confirm the repair deadline.
+                {pick(
+                  "As the designated PIC for ",
+                  "Sebagai PIC yang ditetapkan bagi "
+                )}
+                <strong className="underline">{getCategoryLabel(selectedTicketType)}</strong>
+                {pick(
+                  ", please review this request, adjust category or priority if needed, accept supervisory accountability, and confirm the repair deadline.",
+                  ", sila semak permintaan ini, laraskan kategori atau keutamaan jika perlu, terima tanggungjawab penyeliaan, dan sahkan tarikh akhir pembaikan."
+                )}
               </p>
             </div>
           </div>
@@ -665,7 +752,7 @@ export function MaintenanceWorkspace({
           <div className="p-4 bg-white/90 rounded-2xl border border-amber-200 space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Category of Issue (Verify / Reclassify)
+                {pick("Category of Issue (Verify / Reclassify)", "Kategori Isu (Sahkan / Klasifikasi Semula)")}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {Object.entries(CATEGORY_CONFIG).map(([key, config]) => {
@@ -683,7 +770,7 @@ export function MaintenanceWorkspace({
                       }`}
                     >
                       <Icon className={`h-4 w-4 ${isSelected ? "text-amber-700" : "text-slate-400"}`} />
-                      <span className="text-xs">{config.label}</span>
+                      <span className="text-xs">{getCategoryLabel(key)}</span>
                     </button>
                   )
                 })}
@@ -692,7 +779,7 @@ export function MaintenanceWorkspace({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Urgency / Priority (Review &amp; Set SLA)
+                {pick("Urgency / Priority (Review & Set SLA)", "Kesegeraan / Keutamaan (Semak & Tetapkan SLA)")}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {PRIORITY_OPTIONS.map((p) => {
@@ -714,8 +801,8 @@ export function MaintenanceWorkspace({
                           : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
-                      <p className="text-xs">{p.label}</p>
-                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">{p.target}</p>
+                      <p className="text-xs">{getPriorityLabel(p.id)}</p>
+                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">{getPriorityTarget(p.id)}</p>
                     </button>
                   )
                 })}
@@ -726,7 +813,7 @@ export function MaintenanceWorkspace({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Target Completion Deadline <span className="text-red-500">*</span>
+                {pick("Target Completion Deadline", "Tarikh Akhir Sasaran Siap")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -736,11 +823,11 @@ export function MaintenanceWorkspace({
                 className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium text-slate-800"
               />
               <p className="text-[10px] text-slate-600 mt-1 font-medium">
-                Default for {selectedPriority}: {
-                  selectedPriority === 'URGENT' ? '1 Day (24 Hours)' :
-                  selectedPriority === 'HIGH' ? '3 Days' :
-                  selectedPriority === 'MEDIUM' ? '5 Days' : '7 Days'
-                } from acknowledgment.
+                {pick("Default for", "Lalai untuk")} {getPriorityLabel(selectedPriority)}: {
+                  selectedPriority === 'URGENT' ? pick('1 Day (24 Hours)', '1 Hari (24 Jam)') :
+                  selectedPriority === 'HIGH' ? pick('3 Days', '3 Hari') :
+                  selectedPriority === 'MEDIUM' ? pick('5 Days', '5 Hari') : pick('7 Days', '7 Hari')
+                } {pick("from acknowledgment.", "dari pengakuan.")}
               </p>
             </div>
 
@@ -754,7 +841,10 @@ export function MaintenanceWorkspace({
                   className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 h-4 w-4 mt-0.5"
                 />
                 <span className="text-xs text-slate-800 leading-snug font-medium">
-                  I formally acknowledge receipt of this work request and assume supervisory responsibility for the repair execution.
+                  {pick(
+                    "I formally acknowledge receipt of this work request and assume supervisory responsibility for the repair execution.",
+                    "Saya secara rasmi mengakui penerimaan permintaan kerja ini dan menerima tanggungjawab penyeliaan bagi pelaksanaan pembaikan."
+                  )}
                 </span>
               </label>
             </div>
@@ -766,7 +856,7 @@ export function MaintenanceWorkspace({
             className="w-full sm:w-auto px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            <span>Formally Acknowledge Ticket</span>
+            <span>{pick("Formally Acknowledge Ticket", "Akui Tiket Secara Rasmi")}</span>
           </button>
         </form>
       )}
@@ -777,7 +867,7 @@ export function MaintenanceWorkspace({
           <div className="flex items-center gap-2">
             <UserCheck className="h-5 w-5 text-blue-600" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-              Technician / Contractor Assignment
+              {pick("Technician / Contractor Assignment", "Penugasan Juruteknik / Kontraktor")}
             </h3>
           </div>
           {!isClosed && (
@@ -787,7 +877,7 @@ export function MaintenanceWorkspace({
               className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>{ticket.assigneeId || ticket.assigneeName ? "Reassign" : "Assign Technician"}</span>
+              <span>{ticket.assigneeId || ticket.assigneeName ? pick("Reassign", "Tugaskan Semula") : pick("Assign Technician", "Tugaskan Juruteknik")}</span>
             </button>
           )}
         </div>
@@ -795,15 +885,15 @@ export function MaintenanceWorkspace({
         {/* Current Assignee Display */}
         <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div>
-            <span className="text-slate-400 uppercase text-[10px] font-bold block">Assigned Worker</span>
+            <span className="text-slate-400 uppercase text-[10px] font-bold block">{pick("Assigned Worker", "Petugas Ditugaskan")}</span>
             <span className="font-bold text-slate-900 text-sm">
-              {ticket.assignee?.name || ticket.assigneeName || "Unassigned"}
+              {ticket.assignee?.name || ticket.assigneeName || pick("Unassigned", "Belum Ditugaskan")}
             </span>
             {ticket.contractorPhone && (
-              <span className="text-slate-500 block text-[11px]">Phone: {ticket.contractorPhone}</span>
+              <span className="text-slate-500 block text-[11px]">{pick("Phone:", "Telefon:")} {ticket.contractorPhone}</span>
             )}
             {(ticket.contractorEmail || ticket.assignee?.email) && (
-              <span className="text-slate-500 block text-[11px]">Email: {ticket.contractorEmail || ticket.assignee?.email}</span>
+              <span className="text-slate-500 block text-[11px]">{pick("Email:", "E-mel:")} {ticket.contractorEmail || ticket.assignee?.email}</span>
             )}
             {(ticket.contractorEmail || ticket.assignee?.email) && !isClosed && (
               <button
@@ -813,13 +903,13 @@ export function MaintenanceWorkspace({
                 className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors disabled:opacity-50"
               >
                 {isSendingTechEmail ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                <span>Resend Notification Email</span>
+                <span>{pick("Resend Notification Email", "Hantar Semula E-mel Notifikasi")}</span>
               </button>
             )}
           </div>
           {ticket.acknowledgedBy && (
             <div className="text-left sm:text-right">
-              <span className="text-slate-400 uppercase text-[10px] font-bold block">Supervising PIC</span>
+              <span className="text-slate-400 uppercase text-[10px] font-bold block">{pick("Supervising PIC", "PIC Penyelia")}</span>
               <span className="font-semibold text-slate-800">{ticket.acknowledgedBy.name}</span>
             </div>
           )}
@@ -837,7 +927,7 @@ export function MaintenanceWorkspace({
                   onChange={() => setAssigneeType("INTERNAL")}
                   className="text-blue-600"
                 />
-                <span>Internal Staff Technician</span>
+                <span>{pick("Internal Staff Technician", "Juruteknik Kakitangan Dalaman")}</span>
               </label>
               <label className="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
                 <input
@@ -847,22 +937,22 @@ export function MaintenanceWorkspace({
                   onChange={() => setAssigneeType("CONTRACTOR")}
                   className="text-blue-600"
                 />
-                <span>External Contractor / Vendor</span>
+                <span>{pick("External Contractor / Vendor", "Kontraktor Luaran / Vendor")}</span>
               </label>
             </div>
 
             {assigneeType === "INTERNAL" ? (
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Select Staff Member</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Select Staff Member", "Pilih Kakitangan")}</label>
                 <select
                   value={selectedStaffId}
                   onChange={(e) => setSelectedStaffId(e.target.value)}
                   className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
                 >
-                  <option value="">-- Choose technician --</option>
+                  <option value="">{pick("-- Choose technician --", "-- Pilih juruteknik --")}</option>
                   {staffList.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.unit?.name || 'Staff'})
+                      {s.name} ({s.unit?.name || pick('Staff', 'Kakitangan')})
                     </option>
                   ))}
                 </select>
@@ -870,33 +960,33 @@ export function MaintenanceWorkspace({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Contractor / Firm Name *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Contractor / Firm Name *", "Nama Kontraktor / Syarikat *")}</label>
                   <input
                     type="text"
                     required
                     value={contractorName}
                     onChange={(e) => setContractorName(e.target.value)}
-                    placeholder="e.g. Pro-Chill Engineering / Vendor"
+                    placeholder={pick("e.g. Pro-Chill Engineering / Vendor", "cth. Pro-Chill Engineering / Vendor")}
                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Contractor Phone</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Contractor Phone", "Telefon Kontraktor")}</label>
                   <input
                     type="tel"
                     value={contractorPhone}
                     onChange={(e) => setContractorPhone(e.target.value)}
-                    placeholder="e.g. 019-8765432"
+                    placeholder={pick("e.g. 019-8765432", "cth. 019-8765432")}
                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Contractor Email (For Alerts)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Contractor Email (For Alerts)", "E-mel Kontraktor (Untuk Notifikasi)")}</label>
                   <input
                     type="email"
                     value={contractorEmail}
                     onChange={(e) => setContractorEmail(e.target.value)}
-                    placeholder="e.g. vendor@contractor.com"
+                    placeholder={pick("e.g. vendor@contractor.com", "cth. vendor@contractor.com")}
                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
                   />
                 </div>
@@ -904,12 +994,12 @@ export function MaintenanceWorkspace({
             )}
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Assignment / Handover Note (Optional)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Assignment / Handover Note (Optional)", "Nota Penugasan / Serah Tugas (Pilihan)")}</label>
               <input
                 type="text"
                 value={reassignmentReason}
                 onChange={(e) => setReassignmentReason(e.target.value)}
-                placeholder="Specific instructions or tool requirements..."
+                placeholder={pick("Specific instructions or tool requirements...", "Arahan khusus atau keperluan peralatan...")}
                 className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 bg-white"
               />
             </div>
@@ -921,14 +1011,14 @@ export function MaintenanceWorkspace({
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5"
               >
                 {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                <span>Confirm Assignment</span>
+                <span>{pick("Confirm Assignment", "Sahkan Penugasan")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowAssignPanel(false)}
                 className="px-3 py-2 text-slate-500 hover:text-slate-700 text-xs font-semibold"
               >
-                Cancel
+                {pick("Cancel", "Batal")}
               </button>
             </div>
           </form>
@@ -939,61 +1029,61 @@ export function MaintenanceWorkspace({
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-            Photographic Evidence &amp; Resolution
+            {pick("Photographic Evidence & Resolution", "Bukti Bergambar & Penyelesaian")}
           </h3>
           <span className="text-xs text-slate-500">
-            Total Photos: {ticket.photos?.length || 0}
+            {pick("Total Photos:", "Jumlah Foto:")} {ticket.photos?.length || 0}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50 space-y-2">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">1. Complaint Photo</span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">{pick("1. Complaint Photo", "1. Foto Aduan")}</span>
             {complaintPhoto ? (
-              <img src={complaintPhoto.fileUrl} alt="Complaint" className="w-full h-36 object-cover rounded-xl border border-slate-200" />
+              <img src={complaintPhoto.fileUrl} alt={pick("Complaint", "Aduan")} className="w-full h-36 object-cover rounded-xl border border-slate-200" />
             ) : (
               <div className="h-36 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
-                No complaint photo
+                {pick("No complaint photo", "Tiada foto aduan")}
               </div>
             )}
           </div>
 
           <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50 space-y-2">
-            <span className="text-[10px] font-bold uppercase text-amber-700 block">2. Before Repair</span>
+            <span className="text-[10px] font-bold uppercase text-amber-700 block">{pick("2. Before Repair", "2. Sebelum Pembaikan")}</span>
             {beforePhoto ? (
-              <img src={beforePhoto.fileUrl} alt="Before" className="w-full h-36 object-cover rounded-xl border border-slate-200" />
+              <img src={beforePhoto.fileUrl} alt={pick("Before", "Sebelum")} className="w-full h-36 object-cover rounded-xl border border-slate-200" />
             ) : (
               <div className="h-36 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
-                Pending technician before photo
+                {pick("Pending technician before photo", "Menunggu foto sebelum oleh juruteknik")}
               </div>
             )}
           </div>
 
           <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase text-blue-700 block">3. In-Progress Repair</span>
+              <span className="text-[10px] font-bold uppercase text-blue-700 block">{pick("3. In-Progress Repair", "3. Dalam Pembaikan")}</span>
               {progressPhotos.length > 0 && (
                 <span className="text-[9px] font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">
-                  {progressPhotos.length} {progressPhotos.length === 1 ? "photo" : "photos"}
+                  {progressPhotos.length} {progressPhotos.length === 1 ? pick("photo", "foto") : pick("photos", "foto")}
                 </span>
               )}
             </div>
             {progressPhotos.length > 0 ? (
-              <img src={progressPhotos[0].fileUrl} alt="In-Progress" className="w-full h-36 object-cover rounded-xl border border-slate-200" />
+              <img src={progressPhotos[0].fileUrl} alt={pick("In-Progress", "Dalam Proses")} className="w-full h-36 object-cover rounded-xl border border-slate-200" />
             ) : (
               <div className="h-36 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
-                No progress photo
+                {pick("No progress photo", "Tiada foto kemajuan")}
               </div>
             )}
           </div>
 
           <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50 space-y-2">
-            <span className="text-[10px] font-bold uppercase text-emerald-700 block">4. After Repair / Restored</span>
+            <span className="text-[10px] font-bold uppercase text-emerald-700 block">{pick("4. After Repair / Restored", "4. Selepas Pembaikan / Dipulihkan")}</span>
             {afterPhoto ? (
-              <img src={afterPhoto.fileUrl} alt="After" className="w-full h-36 object-cover rounded-xl border border-slate-200" />
+              <img src={afterPhoto.fileUrl} alt={pick("After", "Selepas")} className="w-full h-36 object-cover rounded-xl border border-slate-200" />
             ) : (
               <div className="h-36 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
-                Pending technician after photo
+                {pick("Pending technician after photo", "Menunggu foto selepas oleh juruteknik")}
               </div>
             )}
           </div>
@@ -1003,7 +1093,10 @@ export function MaintenanceWorkspace({
         {progressPhotos.length > 1 && (
           <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-              Additional In-Progress Snapshots ({progressPhotos.length} total):
+              {pick(
+                `Additional In-Progress Snapshots (${progressPhotos.length} total):`,
+                `Gambar Kemajuan Tambahan (${progressPhotos.length} keseluruhan):`
+              )}
             </span>
             <div className="flex flex-wrap gap-2.5">
               {progressPhotos.slice(1).map((p: any, idx: number) => (
@@ -1022,13 +1115,13 @@ export function MaintenanceWorkspace({
 
         {ticket.noPhotoReason && (
           <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
-            <strong>Photo Exemption:</strong> {ticket.noPhotoReason}
+            <strong>{pick("Photo Exemption:", "Pengecualian Foto:")}</strong> {ticket.noPhotoReason}
           </div>
         )}
 
         {ticket.resolution && (
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Technical Resolution</span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">{pick("Technical Resolution", "Penyelesaian Teknikal")}</span>
             <p className="text-xs text-slate-900 whitespace-pre-wrap">{ticket.resolution}</p>
           </div>
         )}
@@ -1039,10 +1132,13 @@ export function MaintenanceWorkspace({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-              Spare Parts &amp; Maintenance Costing
+              {pick("Spare Parts & Maintenance Costing", "Alat Ganti & Kos Penyelenggaraan")}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Record inventory spare parts used, labor hours, and contractor billing.
+              {pick(
+                "Record inventory spare parts used, labor hours, and contractor billing.",
+                "Rekod alat ganti inventori yang digunakan, jam kerja, dan pengebilan kontraktor."
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -1053,7 +1149,7 @@ export function MaintenanceWorkspace({
                 className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Cost Item</span>
+                <span>{pick("Add Cost Item", "Tambah Item Kos")}</span>
               </button>
             )}
           </div>
@@ -1064,7 +1160,7 @@ export function MaintenanceWorkspace({
           <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2 text-xs">
             <span className="font-bold text-emerald-900 flex items-center gap-1.5">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Goods Received via PR — Ready to Add to Costing:
+              {pick("Goods Received via PR — Ready to Add to Costing:", "Barangan Diterima melalui PR — Sedia Ditambah ke Kos:")}
             </span>
             <div className="flex flex-wrap gap-2">
               {ticket.purchaseRequests
@@ -1078,7 +1174,7 @@ export function MaintenanceWorkspace({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 rounded-xl border border-emerald-300 font-semibold shadow-xs transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>+ Add {prItem.itemRequested} ({prItem.quantityRequest} pcs)</span>
+                    <span>+ {pick("Add", "Tambah")} {prItem.itemRequested} ({prItem.quantityRequest} {pick("pcs", "unit")})</span>
                   </button>
                 ))}
             </div>
@@ -1090,12 +1186,12 @@ export function MaintenanceWorkspace({
           <table className="w-full text-left text-xs divide-y divide-slate-200">
             <thead className="bg-slate-50 font-bold text-slate-600">
               <tr>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Catalog Item / Description</th>
-                <th className="py-2.5 px-3 w-20">Qty</th>
-                <th className="py-2.5 px-3 w-20">Unit</th>
-                <th className="py-2.5 px-3 w-28 text-right">Price (RM)</th>
-                <th className="py-2.5 px-3 w-28 text-right">Total (RM)</th>
+                <th className="py-2.5 px-3">{pick("Category", "Kategori")}</th>
+                <th className="py-2.5 px-3">{pick("Catalog Item / Description", "Item Katalog / Keterangan")}</th>
+                <th className="py-2.5 px-3 w-20">{pick("Qty", "Kuantiti")}</th>
+                <th className="py-2.5 px-3 w-20">{pick("Unit", "Unit")}</th>
+                <th className="py-2.5 px-3 w-28 text-right">{pick("Price (RM)", "Harga (RM)")}</th>
+                <th className="py-2.5 px-3 w-28 text-right">{pick("Total (RM)", "Jumlah (RM)")}</th>
                 {!isClosed && <th className="py-2.5 px-2 w-10 text-center"></th>}
               </tr>
             </thead>
@@ -1103,7 +1199,10 @@ export function MaintenanceWorkspace({
               {costs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No chargeable items recorded. Click "Add Cost Item" to add parts or contractor charges.
+                    {pick(
+                      'No chargeable items recorded. Click "Add Cost Item" to add parts or contractor charges.',
+                      'Tiada item bercaj direkodkan. Klik "Tambah Item Kos" untuk menambah alat ganti atau caj kontraktor.'
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -1111,17 +1210,17 @@ export function MaintenanceWorkspace({
                   <tr key={i} className="hover:bg-slate-50/50">
                     <td className="py-2 px-3">
                       {isClosed ? (
-                        <span>{c.category}</span>
+                        <span>{getCostCategoryLabel(c.category)}</span>
                       ) : (
                         <select
                           value={c.category}
                           onChange={(e) => handleCostFieldChange(i, "category", e.target.value)}
                           className="w-full p-1.5 rounded-lg border border-slate-200 text-xs bg-white"
                         >
-                          <option value="SPARE_PART">Spare Part</option>
-                          <option value="LABOUR">Labour</option>
-                          <option value="CONTRACTOR">Contractor</option>
-                          <option value="OTHER">Other</option>
+                          <option value="SPARE_PART">{pick("Spare Part", "Alat Ganti")}</option>
+                          <option value="LABOUR">{pick("Labour", "Tenaga Kerja")}</option>
+                          <option value="CONTRACTOR">{pick("Contractor", "Kontraktor")}</option>
+                          <option value="OTHER">{pick("Other", "Lain-lain")}</option>
                         </select>
                       )}
                     </td>
@@ -1136,10 +1235,10 @@ export function MaintenanceWorkspace({
                               onChange={(e) => handlePickCatalogItem(i, e.target.value)}
                               className="w-full p-1 rounded border border-slate-200 text-[11px] text-slate-600 bg-slate-50 mb-1"
                             >
-                              <option value="">-- Pick from Spare Parts Catalog --</option>
+                              <option value="">{pick("-- Pick from Spare Parts Catalog --", "-- Pilih daripada Katalog Alat Ganti --")}</option>
                               {catalogItems.map((item) => (
                                 <option key={item.id} value={item.id}>
-                                  {item.name} ({item.location || 'Pedas'}) — Stock: {item.quantity} {item.unit} @ RM {Number(item.pricePerUnit || 0).toFixed(2)}
+                                  {item.name} ({item.location || 'Pedas'}) — {pick("Stock:", "Stok:")} {item.quantity} {item.unit} @ RM {Number(item.pricePerUnit || 0).toFixed(2)}
                                 </option>
                               ))}
                             </select>
@@ -1148,7 +1247,7 @@ export function MaintenanceWorkspace({
                             type="text"
                             value={c.itemName}
                             onChange={(e) => handleCostFieldChange(i, "itemName", e.target.value)}
-                            placeholder="Item name / repair charge"
+                            placeholder={pick("Item name / repair charge", "Nama item / caj pembaikan")}
                             className="w-full p-1.5 rounded-lg border border-slate-200 text-xs"
                           />
                         </>
@@ -1213,7 +1312,7 @@ export function MaintenanceWorkspace({
             <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
               <tr>
                 <td colSpan={5} className="py-3 px-3 text-right text-slate-700">
-                  TOTAL MAINTENANCE COST:
+                  {pick("TOTAL MAINTENANCE COST:", "JUMLAH KOS PENYELENGGARAAN:")}
                 </td>
                 <td className="py-3 px-3 text-right text-blue-700 text-sm">
                   RM {totalCost.toFixed(2)}
@@ -1233,7 +1332,7 @@ export function MaintenanceWorkspace({
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5 disabled:opacity-50"
             >
               {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              <span>Save Costs Atomically</span>
+              <span>{pick("Save Costs Atomically", "Simpan Kos Secara Atomik")}</span>
             </button>
           </div>
         )}
@@ -1247,33 +1346,36 @@ export function MaintenanceWorkspace({
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-black">HOD / Lead Final Approval &amp; Job Sheet Generation</h3>
+              <h3 className="text-base font-black">{pick("HOD / Lead Final Approval & Job Sheet Generation", "Kelulusan Akhir HOD / Ketua & Penjanaan Helaian Kerja")}</h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                Approving closure will lock the ticket, generate the official Job Sheet &amp; Billing Memo PDF, and store it in Cloudflare R2.
+                {pick(
+                  "Approving closure will lock the ticket, generate the official Job Sheet & Billing Memo PDF, and store it in Cloudflare R2.",
+                  "Meluluskan penutupan akan mengunci tiket, menjana PDF rasmi Helaian Kerja & Memo Pengebilan, dan menyimpannya dalam Cloudflare R2."
+                )}
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
-              Closure Remarks / Supervisor Sign-off Notes
+              {pick("Closure Remarks / Supervisor Sign-off Notes", "Catatan Penutupan / Nota Pengesahan Penyelia")}
             </label>
             <input
               type="text"
               value={closingRemarks}
               onChange={(e) => setClosingRemarks(e.target.value)}
-              placeholder="e.g. Work inspected, machine running satisfactorily in production, approved."
+              placeholder={pick("e.g. Work inspected, machine running satisfactorily in production, approved.", "cth. Kerja diperiksa, mesin beroperasi dengan memuaskan dalam pengeluaran, diluluskan.")}
               className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-white/20 bg-white/10 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
           <div className="bg-white rounded-2xl p-4 text-slate-900 shadow-inner space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              HOD / PIC Digital Signature
+              {pick("HOD / PIC Digital Signature", "Tandatangan Digital HOD / PIC")}
             </label>
             <SignaturePadClient
               onSave={setPicSignature}
-              label="HOD / PIC Signature"
+              label={pick("HOD / PIC Signature", "Tandatangan HOD / PIC")}
               savedSignatureUrl={ticket.picSignature}
               autoLoadSaved={true}
             />
@@ -1285,7 +1387,7 @@ export function MaintenanceWorkspace({
             className="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            <span>Approve, Close Ticket &amp; Issue Job Sheet PDF</span>
+            <span>{pick("Approve, Close Ticket & Issue Job Sheet PDF", "Luluskan, Tutup Tiket & Keluarkan PDF Helaian Kerja")}</span>
           </button>
         </form>
       )}
@@ -1293,7 +1395,7 @@ export function MaintenanceWorkspace({
       {/* Activity Log Audit Timeline */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-4">
         <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-          Immutable Audit Log Timeline
+          {pick("Immutable Audit Log Timeline", "Garis Masa Log Audit Kekal")}
         </h3>
         <div className="relative pl-6 space-y-4 border-l-2 border-slate-200 text-xs">
           {ticket.activityLogs?.map((log: any) => (
@@ -1303,11 +1405,11 @@ export function MaintenanceWorkspace({
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900">{log.action.replace("_", " ")}</span>
                   <span className="text-[10px] text-slate-400 font-mono">
-                    {formatMalaysiaDateTime(log.createdAt)}
+                    {formatDateTime(log.createdAt)}
                   </span>
                 </div>
                 <p className="text-slate-600 mt-0.5">{log.details}</p>
-                <span className="text-[10px] text-slate-400">By: {log.actorName} ({log.actorRole})</span>
+                <span className="text-[10px] text-slate-400">{pick("By:", "Oleh:")} {log.actorName} ({log.actorRole})</span>
               </div>
             </div>
           ))}

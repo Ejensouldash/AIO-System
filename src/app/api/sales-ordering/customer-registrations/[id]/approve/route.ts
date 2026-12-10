@@ -3,12 +3,14 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { canManageSalesOrderingCustomers, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { pick } = await getServerI18n()
     const access = await getSalesOrderingAccess()
     if (!access || !canManageSalesOrderingCustomers(access)) {
-      return NextResponse.json({ error: "Unauthorized. Customer management permission required." }, { status: 403 })
+      return NextResponse.json({ error: pick("Unauthorized. Customer management permission required.", "Tidak dibenarkan. Kebenaran pengurusan pelanggan diperlukan.") }, { status: 403 })
     }
 
     const { id } = await params
@@ -17,15 +19,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
 
     if (!registration) {
-      return NextResponse.json({ error: "Registration application not found." }, { status: 404 })
+      return NextResponse.json({ error: pick("Registration application not found.", "Permohonan pendaftaran tidak ditemui.") }, { status: 404 })
     }
 
     if (registration.status === "APPROVED" || registration.createdCustomerId) {
-      return NextResponse.json({ error: "This application has already been approved. Customer Master record already exists." }, { status: 400 })
+      return NextResponse.json({ error: pick("This application has already been approved. Customer Master record already exists.", "Permohonan ini telah diluluskan. Rekod Induk Pelanggan sudah wujud.") }, { status: 400 })
     }
 
     if (registration.status === "REJECTED") {
-      return NextResponse.json({ error: "This application has been rejected and cannot be re-approved." }, { status: 400 })
+      return NextResponse.json({ error: pick("This application has been rejected and cannot be re-approved.", "Permohonan ini telah ditolak dan tidak boleh diluluskan semula.") }, { status: 400 })
     }
 
     // Generate Customer Code: CUST-YYYY-XXX
@@ -88,14 +90,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return NextResponse.json({
       success: true,
-      message: `Application approved. New customer ${customer.customerCode} (${customer.legalName}) created in Customer Master.`,
+      message: pick(
+        `Application approved. New customer ${customer.customerCode} (${customer.legalName}) created in Customer Master.`,
+        `Permohonan diluluskan. Pelanggan baharu ${customer.customerCode} (${customer.legalName}) dicipta dalam Induk Pelanggan.`
+      ),
       customer,
       registration: updated,
     })
   } catch (error) {
     console.error("Approve Customer Registration Error:", error)
+    const { pick } = await getServerI18n()
     return NextResponse.json(
-      { error: "Failed to approve application: " + (error instanceof Error ? error.message : String(error)) },
+      { error: pick("Failed to approve application: ", "Gagal meluluskan permohonan: ") + (error instanceof Error ? error.message : String(error)) },
       { status: 500 }
     )
   }

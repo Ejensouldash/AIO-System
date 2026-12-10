@@ -29,6 +29,7 @@ import {
   Trash2
 } from "lucide-react"
 import Link from "next/link"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const LOCATIONS = [
   "Kilang Air Rantau (KAR)",
@@ -109,6 +110,7 @@ async function compressImageFile(file: File, maxDimension = 1600, quality = 0.82
 }
 
 export function PublicWorkRequestForm() {
+  const { pick } = useI18n()
   const searchParams = useSearchParams()
   const prefilledLocation = searchParams?.get("location") || ""
 
@@ -180,7 +182,7 @@ export function PublicWorkRequestForm() {
     setIsCompressingImage(false)
 
     if (hasExceededSize) {
-      setError("Some photos exceed the 10MB limit and were skipped.")
+      setError(pick("Some photos exceed the 10MB limit and were skipped.", "Sesetengah foto melebihi had 10MB dan telah dilangkau."))
     } else {
       setError("")
     }
@@ -203,7 +205,7 @@ export function PublicWorkRequestForm() {
     if (!file) return
 
     if (file.type !== "application/pdf") {
-      setError("Please select a valid PDF document.")
+      setError(pick("Please select a valid PDF document.", "Sila pilih dokumen PDF yang sah."))
       return
     }
 
@@ -246,7 +248,7 @@ export function PublicWorkRequestForm() {
       setPdfExtractionWarnings(d.warnings || [])
       setActiveTab("MANUAL") // Switch back to manual form to review extracted fields
     } else {
-      setError(res.error || "Failed to extract data from PDF. You can still fill the form manually.")
+      setError(res.error || pick("Failed to extract data from PDF. You can still fill the form manually.", "Gagal mengekstrak data daripada PDF. Anda masih boleh mengisi borang secara manual."))
     }
   }
 
@@ -255,12 +257,12 @@ export function PublicWorkRequestForm() {
     if (!file) return
 
     if (file.type !== "application/pdf") {
-      setError("Please select a valid PDF document.")
+      setError(pick("Please select a valid PDF document.", "Sila pilih dokumen PDF yang sah."))
       return
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      setError("PDF document exceeds 15MB limit.")
+      setError(pick("PDF document exceeds 15MB limit.", "Dokumen PDF melebihi had 15MB."))
       return
     }
 
@@ -278,19 +280,19 @@ export function PublicWorkRequestForm() {
     setError("")
 
     if (!location) {
-      setError("Please choose a plant location.")
+      setError(pick("Please choose a plant location.", "Sila pilih lokasi kilang."))
       setIsSubmitting(false)
       return
     }
 
     if (!title.trim()) {
-      setError("Please enter a work description.")
+      setError(pick("Please enter a work description.", "Sila masukkan keterangan kerja."))
       setIsSubmitting(false)
       return
     }
 
     if (!requesterName.trim() || !requesterPhone.trim()) {
-      setError("Please provide your name and phone number so the engineering team can reach you.")
+      setError(pick("Please provide your name and phone number so the engineering team can reach you.", "Sila berikan nama dan nombor telefon anda supaya pasukan kejuruteraan dapat menghubungi anda."))
       setIsSubmitting(false)
       return
     }
@@ -339,7 +341,7 @@ export function PublicWorkRequestForm() {
         token: res.requesterToken || "",
       })
     } else {
-      setError(res.error || "Failed to submit work request.")
+      setError(res.error || pick("Failed to submit work request.", "Gagal menghantar permintaan kerja."))
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" })
       }
@@ -363,19 +365,22 @@ export function PublicWorkRequestForm() {
           <div className="h-16 w-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
             <CheckCircle2 className="h-10 w-10 text-white" />
           </div>
-          <h1 className="text-2xl font-black">Request Submitted!</h1>
+          <h1 className="text-2xl font-black">{pick("Request Submitted!", "Permintaan Dihantar!")}</h1>
           <p className="text-emerald-100 text-xs mt-1">
-            LWI BLUE Engineering &amp; Maintenance Team has received your request.
+            {pick("LWI BLUE Engineering & Maintenance Team has received your request.", "Pasukan Kejuruteraan & Penyelenggaraan LWI BLUE telah menerima permintaan anda.")}
           </p>
           <div className="mt-4 inline-block bg-white/10 border border-white/20 px-4 py-1.5 rounded-full text-sm font-mono font-bold">
-            Ref: {ticketResult.logNumber}
+            {pick("Ref:", "Ruj:")} {ticketResult.logNumber}
           </div>
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-3">
             <p className="text-xs text-slate-600 font-medium leading-relaxed">
-              Your request has been logged under AIO-FMS-001 (QR01). Use this private tracking link to check live technician assignment, progress updates, and verify completion:
+              {pick(
+                "Your request has been logged under AIO-FMS-001 (QR01). Use this private tracking link to check live technician assignment, progress updates, and verify completion:",
+                "Permintaan anda telah direkodkan di bawah AIO-FMS-001 (QR01). Gunakan pautan penjejakan peribadi ini untuk menyemak tugasan juruteknik secara langsung, kemas kini kemajuan, dan mengesahkan kerja selesai:"
+              )}
             </p>
 
             <div className="flex items-center gap-2">
@@ -391,7 +396,7 @@ export function PublicWorkRequestForm() {
                 className="px-3.5 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition-colors flex items-center gap-1 shrink-0"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Copied" : "Copy"}
+                {copied ? pick("Copied", "Disalin") : pick("Copy", "Salin")}
               </button>
             </div>
           </div>
@@ -401,7 +406,7 @@ export function PublicWorkRequestForm() {
               href={trackUrl}
               className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs text-center shadow-md transition-all flex items-center justify-center gap-2"
             >
-              <span>Track Ticket Status Now</span>
+              <span>{pick("Track Ticket Status Now", "Jejak Status Tiket Sekarang")}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
 
@@ -416,7 +421,7 @@ export function PublicWorkRequestForm() {
               }}
               className="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition-colors"
             >
-              Submit Another Request
+              {pick("Submit Another Request", "Hantar Permintaan Lain")}
             </button>
           </div>
         </div>
@@ -435,7 +440,7 @@ export function PublicWorkRequestForm() {
             </div>
             <div>
               <h2 className="text-base font-black tracking-tight text-white uppercase">LWI BLUE</h2>
-              <p className="text-[10px] text-blue-300 font-bold tracking-widest uppercase">Plant Maintenance</p>
+              <p className="text-[10px] text-blue-300 font-bold tracking-widest uppercase">{pick("Plant Maintenance", "Penyelenggaraan Kilang")}</p>
             </div>
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-300 border border-white/10">
@@ -444,9 +449,9 @@ export function PublicWorkRequestForm() {
         </div>
 
         <div className="mt-6">
-          <h1 className="text-xl sm:text-2xl font-black">Maintenance Work Request</h1>
+          <h1 className="text-xl sm:text-2xl font-black">{pick("Maintenance Work Request", "Permintaan Kerja Penyelenggaraan")}</h1>
           <p className="text-xs text-slate-400 mt-1">
-            Submit machine breakdowns, repairs, or facility requests directly to engineering.
+            {pick("Submit machine breakdowns, repairs, or facility requests directly to engineering.", "Hantar laporan kerosakan mesin, pembaikan, atau permintaan fasiliti terus kepada bahagian kejuruteraan.")}
           </p>
         </div>
 
@@ -462,7 +467,7 @@ export function PublicWorkRequestForm() {
             }`}
           >
             <Wrench className="h-3.5 w-3.5" />
-            <span>Quick Form</span>
+            <span>{pick("Quick Form", "Borang Pantas")}</span>
           </button>
           <button
             type="button"
@@ -474,7 +479,7 @@ export function PublicWorkRequestForm() {
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-            <span>Scan PDF / Memo (AI)</span>
+            <span>{pick("Scan PDF / Memo (AI)", "Imbas PDF / Memo (AI)")}</span>
           </button>
         </div>
       </div>
@@ -487,15 +492,15 @@ export function PublicWorkRequestForm() {
               {isExtractingPdf ? <Loader2 className="h-6 w-6 animate-spin" /> : <FileText className="h-6 w-6" />}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Upload Work Order or Breakdown Memo</h3>
+              <h3 className="text-sm font-bold text-slate-900">{pick("Upload Work Order or Breakdown Memo", "Muat Naik Arahan Kerja atau Memo Kerosakan")}</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Our Gemini AI engine will analyze your PDF document, pre-fill all maintenance fields automatically, and attach the PDF to this request.
+                {pick("Our Gemini AI engine will analyze your PDF document, pre-fill all maintenance fields automatically, and attach the PDF to this request.", "Enjin Gemini AI kami akan menganalisis dokumen PDF anda, pra-mengisi semua medan penyelenggaraan secara automatik, dan melampirkan PDF tersebut pada permintaan ini.")}
               </p>
             </div>
 
             <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-sm transition-all">
               <Upload className="h-4 w-4" />
-              <span>{isExtractingPdf ? "Analyzing Document & Attaching PDF..." : "Choose PDF Document"}</span>
+              <span>{isExtractingPdf ? pick("Analyzing Document & Attaching PDF...", "Menganalisis Dokumen & Melampirkan PDF...") : pick("Choose PDF Document", "Pilih Dokumen PDF")}</span>
               <input
                 type="file"
                 accept="application/pdf"
@@ -521,7 +526,7 @@ export function PublicWorkRequestForm() {
           <div className="p-4 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
               <Info className="h-4 w-4 text-amber-600 shrink-0" />
-              <span>AI Extraction Notes (Please review):</span>
+              <span>{pick("AI Extraction Notes (Please review):", "Nota Pengekstrakan AI (Sila semak):")}</span>
             </div>
             <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-700">
               {pdfExtractionWarnings.map((w, i) => (
@@ -534,14 +539,14 @@ export function PublicWorkRequestForm() {
         {/* Category of Issue */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-            Category of Issue <span className="text-red-500">*</span>
+            {pick("Category of Issue", "Kategori Masalah")} <span className="text-red-500">*</span>
           </label>
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              { id: "MECHANICAL", label: "Mechanical", icon: Cog, desc: "Machine, motor, pump, conveyor" },
-              { id: "CIVIL", label: "Civil & Facility", icon: Building, desc: "Roof, floor, wall, toilet, piping" },
-              { id: "ELECTRICAL", label: "Electrical", icon: Zap, desc: "Power, wiring, plug, light, trip" },
-              { id: "OTHERS", label: "Others", icon: HelpCircle, desc: "General safety & facility" },
+              { id: "MECHANICAL", label: pick("Mechanical", "Mekanikal"), icon: Cog, desc: pick("Machine, motor, pump, conveyor", "Mesin, motor, pam, konveyor") },
+              { id: "CIVIL", label: pick("Civil & Facility", "Sivil & Fasiliti"), icon: Building, desc: pick("Roof, floor, wall, toilet, piping", "Bumbung, lantai, dinding, tandas, paip") },
+              { id: "ELECTRICAL", label: pick("Electrical", "Elektrikal"), icon: Zap, desc: pick("Power, wiring, plug, light, trip", "Kuasa, pendawaian, plag, lampu, trip") },
+              { id: "OTHERS", label: pick("Others", "Lain-lain"), icon: HelpCircle, desc: pick("General safety & facility", "Keselamatan am & fasiliti") },
             ].map((cat) => {
               const Icon = cat.icon
               const isSelected = ticketType === cat.id
@@ -570,14 +575,14 @@ export function PublicWorkRequestForm() {
         {/* Work Description */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Work Description / Machine Issue <span className="text-red-500">*</span>
+            {pick("Work Description / Machine Issue", "Keterangan Kerja / Masalah Mesin")} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Chiller pump 2 leaking, conveyor belt misaligned"
+            placeholder={pick("e.g. Chiller pump 2 leaking, conveyor belt misaligned", "cth. Pam chiller 2 bocor, tali sawat konveyor tidak sejajar")}
             className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all font-medium text-slate-800"
           />
         </div>
@@ -585,13 +590,13 @@ export function PublicWorkRequestForm() {
         {/* Reason / Breakdown Symptoms */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Symptoms &amp; Observations <span className="text-slate-400 text-[10px] font-normal">(Optional)</span>
+            {pick("Symptoms & Observations", "Gejala & Pemerhatian")} <span className="text-slate-400 text-[10px] font-normal">({pick("Optional", "Pilihan")})</span>
           </label>
           <textarea
             rows={2}
             value={reasonOfWork}
             onChange={(e) => setReasonOfWork(e.target.value)}
-            placeholder="Describe abnormal sounds, water leakage, error codes, or safety risks..."
+            placeholder={pick("Describe abnormal sounds, water leakage, error codes, or safety risks...", "Terangkan bunyi luar biasa, kebocoran air, kod ralat, atau risiko keselamatan...")}
             className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
           />
         </div>
@@ -600,7 +605,7 @@ export function PublicWorkRequestForm() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Plant Location <span className="text-red-500">*</span>
+              {pick("Plant Location", "Lokasi Kilang")} <span className="text-red-500">*</span>
             </label>
             <select
               value={location}
@@ -618,7 +623,7 @@ export function PublicWorkRequestForm() {
                 type="text"
                 value={customLocation}
                 onChange={(e) => setCustomLocation(e.target.value)}
-                placeholder="Specify exact location"
+                placeholder={pick("Specify exact location", "Nyatakan lokasi tepat")}
                 className="mt-2 w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             )}
@@ -626,13 +631,13 @@ export function PublicWorkRequestForm() {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Specific Area / Line / Asset
+              {pick("Specific Area / Line / Asset", "Kawasan Khusus / Barisan / Aset")}
             </label>
             <input
               type="text"
               value={specificArea}
               onChange={(e) => setSpecificArea(e.target.value)}
-              placeholder="e.g. Rotary BM3, Line 1, Compressor Room"
+              placeholder={pick("e.g. Rotary BM3, Line 1, Compressor Room", "cth. Rotary BM3, Barisan 1, Bilik Pemampat")}
               className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
             />
           </div>
@@ -641,14 +646,14 @@ export function PublicWorkRequestForm() {
         {/* Priority Selection */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-            Urgency / Priority
+            {pick("Urgency / Priority", "Tahap Kesegeraan / Keutamaan")}
           </label>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { id: "LOW", label: "Low", target: "7 Days" },
-              { id: "MEDIUM", label: "Medium", target: "5 Days" },
-              { id: "HIGH", label: "High", target: "3 Days" },
-              { id: "URGENT", label: "Urgent", target: "1 Day" },
+              { id: "LOW", label: pick("Low", "Rendah"), target: pick("7 Days", "7 Hari") },
+              { id: "MEDIUM", label: pick("Medium", "Sederhana"), target: pick("5 Days", "5 Hari") },
+              { id: "HIGH", label: pick("High", "Tinggi"), target: pick("3 Days", "3 Hari") },
+              { id: "URGENT", label: pick("Urgent", "Segera"), target: pick("1 Day", "1 Hari") },
             ].map((p) => {
               const isSelected = priority === p.id
               return (
@@ -678,11 +683,11 @@ export function PublicWorkRequestForm() {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Attached Document / Work Order Memo <span className="text-slate-400 text-[10px] font-normal">(PDF, Max 15MB)</span>
+              {pick("Attached Document / Work Order Memo", "Dokumen Dilampirkan / Memo Arahan Kerja")} <span className="text-slate-400 text-[10px] font-normal">({pick("PDF, Max 15MB", "PDF, Maks 15MB")})</span>
             </label>
             {attachedPdf && (
               <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" /> PDF Attached
+                <CheckCircle2 className="h-3.5 w-3.5" /> {pick("PDF Attached", "PDF Dilampirkan")}
               </span>
             )}
           </div>
@@ -708,7 +713,7 @@ export function PublicWorkRequestForm() {
                   <p className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
                     {attachedPdf.size > 0 && <span>{formatFileSize(attachedPdf.size)}</span>}
                     {attachedPdf.size > 0 && <span>•</span>}
-                    <span className="text-blue-700 font-semibold">Saved as work request attachment</span>
+                    <span className="text-blue-700 font-semibold">{pick("Saved as work request attachment", "Disimpan sebagai lampiran permintaan kerja")}</span>
                   </p>
                 </div>
               </div>
@@ -728,7 +733,7 @@ export function PublicWorkRequestForm() {
                     className="px-3 py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5 shadow-xs"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-                    <span>Preview</span>
+                    <span>{pick("Preview", "Pratonton")}</span>
                   </button>
                 )}
                 <button
@@ -737,13 +742,13 @@ export function PublicWorkRequestForm() {
                   className="px-3 py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5 shadow-xs"
                 >
                   <Upload className="h-3.5 w-3.5 text-slate-500" />
-                  <span>Replace</span>
+                  <span>{pick("Replace", "Ganti")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAttachedPdf(null)}
                   className="p-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 text-slate-500 transition-colors shadow-xs"
-                  title="Remove PDF attachment"
+                  title={pick("Remove PDF attachment", "Buang lampiran PDF")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -760,15 +765,15 @@ export function PublicWorkRequestForm() {
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-700 group-hover:text-blue-800 transition-colors">
-                    Upload PDF memo or work order
+                    {pick("Upload PDF memo or work order", "Muat naik memo PDF atau arahan kerja")}
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    PDF will be saved as an official attachment with this work request
+                    {pick("PDF will be saved as an official attachment with this work request", "PDF akan disimpan sebagai lampiran rasmi bersama permintaan kerja ini")}
                   </p>
                 </div>
               </div>
               <span className="text-xs font-bold text-blue-600 group-hover:underline px-2">
-                + Choose PDF
+                {pick("+ Choose PDF", "+ Pilih PDF")}
               </span>
             </div>
           )}
@@ -778,11 +783,11 @@ export function PublicWorkRequestForm() {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Site/Item Photos <span className="text-slate-400 text-[10px] font-normal">(Optional, Max 10MB each)</span>
+              {pick("Site/Item Photos", "Foto Tapak/Item")} <span className="text-slate-400 text-[10px] font-normal">({pick("Optional, Max 10MB each", "Pilihan, Maks 10MB setiap satu")})</span>
             </label>
             {photoItems.length > 0 && (
               <span className="text-xs font-bold text-blue-600">
-                {photoItems.length} {photoItems.length === 1 ? "photo" : "photos"} selected
+                {photoItems.length} {pick(photoItems.length === 1 ? "photo selected" : "photos selected", "foto dipilih")}
               </span>
             )}
           </div>
@@ -810,7 +815,7 @@ export function PublicWorkRequestForm() {
           {isCompressingImage && (
             <div className="p-3 mb-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-              <span>Memproses & memampatkan imej kamera...</span>
+              <span>{pick("Processing & compressing camera image...", "Memproses & memampatkan imej kamera...")}</span>
             </div>
           )}
 
@@ -827,10 +832,10 @@ export function PublicWorkRequestForm() {
                   <Camera className="h-6 w-6" />
                 </div>
                 <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
-                  Buka Kamera (Snap Foto)
+                  {pick("Open Camera (Snap Photo)", "Buka Kamera (Snap Foto)")}
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 max-w-[200px]">
-                  Terus buka kamera telefon untuk tangkap foto kerosakan di tapak
+                  {pick("Open phone camera directly to snap breakdown photo on site", "Terus buka kamera telefon untuk tangkap foto kerosakan di tapak")}
                 </span>
               </button>
 
@@ -845,10 +850,10 @@ export function PublicWorkRequestForm() {
                   <ImageIcon className="h-6 w-6" />
                 </div>
                 <span className="text-xs font-bold text-slate-900 group-hover:text-slate-800 transition-colors">
-                  Pilih Dari Galeri
+                  {pick("Choose from Gallery", "Pilih Dari Galeri")}
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 max-w-[200px]">
-                  Pilih berbilang gambar (multiple photos) dari album / storan peranti
+                  {pick("Select multiple photos from device album / storage", "Pilih berbilang gambar dari album / storan peranti")}
                 </span>
               </button>
             </div>
@@ -866,7 +871,7 @@ export function PublicWorkRequestForm() {
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}
                       className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/75 hover:bg-red-600 text-white transition-colors shadow-md"
-                      title="Remove photo"
+                      title={pick("Remove photo", "Buang foto")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -885,7 +890,7 @@ export function PublicWorkRequestForm() {
                       className="aspect-square border-2 border-dashed border-blue-300 hover:border-blue-500 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-colors bg-blue-50/40 hover:bg-blue-100/50 text-center p-2 group"
                     >
                       <Camera className="h-5 w-5 text-blue-600 mb-0.5" />
-                      <span className="text-[10px] font-bold text-blue-700">Snap Kamera</span>
+                      <span className="text-[10px] font-bold text-blue-700">{pick("Camera", "Snap Kamera")}</span>
                     </button>
                     <button
                       type="button"
@@ -894,7 +899,7 @@ export function PublicWorkRequestForm() {
                       className="aspect-square border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-colors bg-slate-50/70 hover:bg-slate-100 text-center p-2 group"
                     >
                       <Plus className="h-5 w-5 text-slate-500 mb-0.5" />
-                      <span className="text-[10px] font-bold text-slate-700">+ Galeri</span>
+                      <span className="text-[10px] font-bold text-slate-700">{pick("+ Gallery", "+ Galeri")}</span>
                     </button>
                   </>
                 )}
@@ -905,44 +910,44 @@ export function PublicWorkRequestForm() {
 
         {/* Requester Contact Info */}
         <div className="pt-2 border-t border-slate-100 space-y-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">Requester Contact</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">{pick("Requester Contact", "Maklumat Pemohon")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Your Name <span className="text-red-500">*</span>
+                {pick("Your Name", "Nama Anda")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={requesterName}
                 onChange={(e) => setRequesterName(e.target.value)}
-                placeholder="e.g. Azlan / Operator Line 2"
+                placeholder={pick("e.g. Azlan / Operator Line 2", "cth. Azlan / Operator Barisan 2")}
                 className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
               />
             </div>
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Phone Number <span className="text-red-500">*</span>
+                {pick("Phone Number", "Nombor Telefon")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="tel"
                 required
                 value={requesterPhone}
                 onChange={(e) => setRequesterPhone(e.target.value)}
-                placeholder="e.g. 012-3456789"
+                placeholder={pick("e.g. 012-3456789", "cth. 012-3456789")}
                 className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
               />
             </div>
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">
-              Email Address <span className="text-slate-400 text-[10px] font-normal">(Optional, for status updates)</span>
+              {pick("Email Address", "Alamat E-mel")} <span className="text-slate-400 text-[10px] font-normal">({pick("Optional, for status updates", "Pilihan, untuk kemas kini status")})</span>
             </label>
             <input
               type="email"
               value={requesterEmail}
               onChange={(e) => setRequesterEmail(e.target.value)}
-              placeholder="e.g. yourname@lwiwater.com"
+              placeholder={pick("e.g. yourname@lwiwater.com", "cth. namaanda@lwiwater.com")}
               className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
             />
           </div>
@@ -957,12 +962,12 @@ export function PublicWorkRequestForm() {
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Logging Work Request...</span>
+              <span>{pick("Logging Work Request...", "Merekod Permintaan Kerja...")}</span>
             </>
           ) : (
             <>
               <Send className="h-4 w-4" />
-              <span>Submit Work Request</span>
+              <span>{pick("Submit Work Request", "Hantar Permintaan Kerja")}</span>
             </>
           )}
         </button>

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Search, ArrowUpDown, Download, PackageOpen, CheckSquare, Square, Pencil, Trash2, Loader2 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { deleteTransferInItem, bulkDeleteTransferInItems } from "@/app/actions/transferIn"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type StockItem = {
   batchNo: string
@@ -17,6 +18,7 @@ type StockItem = {
 }
 
 export function ProductionStockClient({ initialData, hasAdminAccess }: { initialData: StockItem[], hasAdminAccess?: boolean }) {
+  const { pick } = useI18n()
   const [search, setSearch] = useState("")
   const [sortField, setSortField] = useState<keyof StockItem>("category")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
@@ -83,15 +85,15 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
 
   const handleDelete = async (batchNo: string, doNumber: string) => {
     if (!doNumber) {
-      alert("Cannot delete carry forward stock directly.")
+      alert(pick("Cannot delete carry forward stock directly.", "Tidak boleh memadam stok bawa hadapan secara terus."))
       return
     }
-    if (!confirm(`Are you sure you want to delete Batch ${batchNo}? This may cause negative stock balances if already used.`)) {
+    if (!confirm(pick(`Are you sure you want to delete Batch ${batchNo}? This may cause negative stock balances if already used.`, `Adakah anda pasti mahu memadam Kelompok ${batchNo}? Ini mungkin menyebabkan baki stok negatif jika sudah digunakan.`))) {
       return
     }
     setIsDeletingId(batchNo)
     const res = await deleteTransferInItem(batchNo, doNumber)
-    if (!res.success) alert("Failed to delete: " + res.error)
+    if (!res.success) alert(pick("Failed to delete: ", "Gagal memadam: ") + res.error)
     else setSelectedItems(prev => prev.filter(i => !(i.batchNo === batchNo && i.doNumber === doNumber)))
     setIsDeletingId(null)
   }
@@ -100,15 +102,15 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
     if (selectedItems.length === 0) return
     const invalid = selectedItems.find(i => !i.doNumber)
     if (invalid) {
-      alert("Cannot bulk delete carry forward stock.")
+      alert(pick("Cannot bulk delete carry forward stock.", "Tidak boleh memadam stok bawa hadapan secara pukal."))
       return
     }
-    if (!confirm(`Are you sure you want to delete ${selectedItems.length} items?`)) {
+    if (!confirm(pick(`Are you sure you want to delete ${selectedItems.length} items?`, `Adakah anda pasti mahu memadam ${selectedItems.length} item?`))) {
       return
     }
     setIsBulkDeleting(true)
     const res = await bulkDeleteTransferInItems(selectedItems)
-    if (!res.success) alert("Failed to bulk delete: " + res.error)
+    if (!res.success) alert(pick("Failed to bulk delete: ", "Gagal memadam secara pukal: ") + res.error)
     else setSelectedItems([])
     setIsBulkDeleting(false)
   }
@@ -149,7 +151,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
           <input
             type="text"
             className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-amber-500 focus:border-amber-500 font-medium"
-            placeholder="Search SKU or Batch..."
+            placeholder={pick("Search SKU or Batch...", "Cari SKU atau Kelompok...")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -163,7 +165,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
           className="flex items-center justify-center px-4 py-2 border border-transparent text-sm font-black uppercase tracking-wider rounded-lg shadow-sm text-white bg-emerald-600 hover:bg-emerald-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
         >
           <Download className="w-4 h-4 mr-2" />
-          Export to Excel
+          {pick("Export to Excel", "Eksport ke Excel")}
         </button>
       </div>
 
@@ -188,7 +190,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                 onClick={() => handleSort("category")}
               >
                 <div className="flex items-center">
-                  SKU / Category
+                  {pick("SKU / Category", "SKU / Kategori")}
                   <ArrowUpDown className="ml-1 w-3 h-3" />
                 </div>
               </th>
@@ -198,12 +200,12 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                 onClick={() => handleSort("batchNo")}
               >
                 <div className="flex items-center">
-                  Batch Number
+                  {pick("Batch Number", "Nombor Kelompok")}
                   <ArrowUpDown className="ml-1 w-3 h-3" />
                 </div>
               </th>
               <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">
-                DO Number
+                {pick("DO Number", "Nombor DO")}
               </th>
               <th 
                 scope="col" 
@@ -211,13 +213,13 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                 onClick={() => handleSort("bags")}
               >
                 <div className="flex items-center justify-end">
-                  Total PCS (Balance)
+                  {pick("Total PCS (Balance)", "Jumlah Unit (Baki)")}
                   <ArrowUpDown className="ml-1 w-3 h-3" />
                 </div>
               </th>
               {hasAdminAccess && (
                 <th scope="col" className="px-6 py-4 text-right text-xs font-black text-gray-500 uppercase tracking-wider">
-                  Actions
+                  {pick("Actions", "Tindakan")}
                 </th>
               )}
             </tr>
@@ -227,8 +229,8 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
               <tr>
                 <td colSpan={hasAdminAccess ? 6 : 4} className="px-6 py-12 text-center text-gray-500">
                   <PackageOpen className="mx-auto h-12 w-12 text-gray-300 mb-3" />
-                  <p className="text-base font-medium">No active stock found</p>
-                  <p className="text-sm mt-1">All batches are fully used or nothing matches your search.</p>
+                  <p className="text-base font-medium">{pick("No active stock found", "Tiada stok aktif ditemui")}</p>
+                  <p className="text-sm mt-1">{pick("All batches are fully used or nothing matches your search.", "Semua kelompok telah habis digunakan atau tiada yang sepadan dengan carian anda.")}</p>
                 </td>
               </tr>
             ) : (
@@ -263,7 +265,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                       {item.doNumber ? (
                         <span className="text-indigo-600">{item.doNumber}</span>
                       ) : (
-                        <span className="text-gray-400">Carry Forward</span>
+                        <span className="text-gray-400">{pick("Carry Forward", "Bawa Hadapan")}</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
@@ -271,7 +273,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                         {Math.round(item.bags * item.mult).toLocaleString()}
                       </div>
                       <div className="text-xs font-medium text-gray-500">
-                        {Number(item.bags.toFixed(3))} {item.mult > 1000 ? "bags" : "box"} × {item.mult}
+                        {Number(item.bags.toFixed(3))} {item.mult > 1000 ? pick("bags", "beg") : pick("box", "kotak")} × {item.mult}
                       </div>
                     </td>
                     {hasAdminAccess && (
@@ -279,14 +281,14 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                         {item.doNumber && item.transferInId ? (
                           <div className="flex justify-end space-x-2">
                             <Link href={`/forms/production/transfer-in/${item.transferInId}/edit`} className="text-amber-600 hover:text-amber-900 font-black flex items-center bg-amber-50 px-2 py-1.5 rounded hover:bg-amber-100 transition-colors">
-                              <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
+                              <Pencil className="w-3.5 h-3.5 mr-1" /> {pick("Edit", "Sunting")}
                             </Link>
                             <button 
                               onClick={() => handleDelete(item.batchNo, item.doNumber!)}
                               disabled={isDeleting || isBulkDeleting}
                               className="text-red-600 hover:text-red-900 font-black flex items-center bg-red-50 px-2 py-1.5 rounded hover:bg-red-100 transition-colors disabled:opacity-50"
                             >
-                              {isDeleting ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 mr-1" />} Delete
+                              {isDeleting ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 mr-1" />} {pick("Delete", "Padam")}
                             </button>
                           </div>
                         ) : null}
@@ -303,7 +305,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                 <td colSpan={6} className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-red-800">
-                      {selectedItems.length} item(s) selected
+                      {selectedItems.length} {pick("item(s) selected", "item dipilih")}
                     </span>
                     <button
                       onClick={handleBulkDelete}
@@ -311,7 +313,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                       className="bg-red-600 text-white px-4 py-2 rounded-lg font-black uppercase tracking-wider text-sm hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50 flex items-center"
                     >
                       {isBulkDeleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-                      Delete Selected
+                      {pick("Delete Selected", "Padam Dipilih")}
                     </button>
                   </div>
                 </td>
@@ -327,7 +329,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
           <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
             <div>
               <p className="text-sm text-gray-700 font-medium">
-                Showing <span className="font-bold">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-bold">{Math.min(currentPage * itemsPerPage, sortedData.length)}</span> of <span className="font-bold">{sortedData.length}</span> results
+                {pick("Showing", "Memaparkan")} <span className="font-bold">{(currentPage - 1) * itemsPerPage + 1}</span> {pick("to", "hingga")} <span className="font-bold">{Math.min(currentPage * itemsPerPage, sortedData.length)}</span> {pick("of", "daripada")} <span className="font-bold">{sortedData.length}</span> {pick("results", "keputusan")}
               </p>
             </div>
             <div>
@@ -337,7 +339,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                   disabled={currentPage === 1}
                   className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Previous
+                  {pick("Previous", "Sebelumnya")}
                 </button>
                 <div className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-black text-gray-700">
                   {currentPage} / {totalPages}
@@ -347,7 +349,7 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
                   disabled={currentPage === totalPages}
                   className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Next
+                  {pick("Next", "Seterusnya")}
                 </button>
               </nav>
             </div>
@@ -358,15 +360,15 @@ export function ProductionStockClient({ initialData, hasAdminAccess }: { initial
               disabled={currentPage === 1}
               className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
-              Previous
+              {pick("Previous", "Sebelumnya")}
             </button>
-            <span className="text-sm font-medium text-gray-700">Page {currentPage} of {totalPages}</span>
+            <span className="text-sm font-medium text-gray-700">{pick("Page", "Halaman")} {currentPage} {pick("of", "daripada")} {totalPages}</span>
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
               className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
-              Next
+              {pick("Next", "Seterusnya")}
             </button>
           </div>
         </div>

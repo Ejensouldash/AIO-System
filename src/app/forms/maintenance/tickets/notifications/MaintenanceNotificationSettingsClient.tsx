@@ -32,6 +32,7 @@ import {
   retryMaintenanceOutboxEmailAction,
   getMaintenanceOutboxPaginated
 } from "@/app/actions/maintenance-notifications"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Recipient = {
   id: string
@@ -66,7 +67,17 @@ export function MaintenanceNotificationSettingsClient({
   initialTotalCount?: number
   initialTotalPages?: number
 }) {
+  const { pick, tStatus, formatDateTime } = useI18n()
   const [activeTab, setActiveTab] = useState<"RECIPIENTS" | "OUTBOX">("RECIPIENTS")
+
+  const formatCategory = (cat: string | null) => {
+    if (!cat) return pick("ALL CATEGORIES", "SEMUA KATEGORI")
+    if (cat === "MECHANICAL") return pick("MECHANICAL", "MEKANIKAL")
+    if (cat === "CIVIL") return pick("CIVIL", "SIVIL")
+    if (cat === "ELECTRICAL") return pick("ELECTRICAL", "ELEKTRIKAL")
+    if (cat === "OTHERS") return pick("OTHERS", "LAIN-LAIN")
+    return cat
+  }
   const [recipients, setRecipients] = useState<Recipient[]>(initialRecipients)
   const [outbox, setOutbox] = useState<OutboxItem[]>(initialOutbox)
   const [outboxPage, setOutboxPage] = useState<number>(1)
@@ -124,23 +135,23 @@ export function MaintenanceNotificationSettingsClient({
       setRecipients((prev) =>
         prev.map((r) => (r.id === id ? { ...r, isEnabled: currentStatus } : r))
       )
-      setError(res.error || "Failed to toggle status.")
+      setError(res.error || pick("Failed to toggle status.", "Gagal menukar status."))
     } else {
-      setSuccess("Status updated successfully.")
+      setSuccess(pick("Status updated successfully.", "Status berjaya dikemas kini."))
       setTimeout(() => setSuccess(""), 2000)
     }
   }
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to remove ${name} from notifications?`)) return
+    if (!confirm(pick(`Are you sure you want to remove ${name} from notifications?`, `Adakah anda pasti mahu membuang ${name} daripada notifikasi?`))) return
 
     const res = await deleteMaintenanceNotificationRecipient(id)
     if (res.success) {
       setRecipients((prev) => prev.filter((r) => r.id !== id))
-      setSuccess("Recipient removed.")
+      setSuccess(pick("Recipient removed.", "Penerima dibuang."))
       setTimeout(() => setSuccess(""), 2000)
     } else {
-      setError(res.error || "Failed to delete recipient.")
+      setError(res.error || pick("Failed to delete recipient.", "Gagal memadam penerima."))
     }
   }
 
@@ -163,10 +174,10 @@ export function MaintenanceNotificationSettingsClient({
           prev.map((r) => (r.id === editingRecipient.id ? (res.recipient as any) : r))
         )
         setIsModalOpen(false)
-        setSuccess("Recipient updated successfully.")
+        setSuccess(pick("Recipient updated successfully.", "Penerima berjaya dikemas kini."))
         setTimeout(() => setSuccess(""), 2000)
       } else {
-        setError(res.error || "Failed to update recipient.")
+        setError(res.error || pick("Failed to update recipient.", "Gagal mengemas kini penerima."))
       }
     } else {
       const res = await createMaintenanceNotificationRecipient(fData)
@@ -174,10 +185,10 @@ export function MaintenanceNotificationSettingsClient({
       if (res.success && res.recipient) {
         setRecipients((prev) => [...prev, res.recipient as any])
         setIsModalOpen(false)
-        setSuccess("New recipient added.")
+        setSuccess(pick("New recipient added.", "Penerima baru ditambah."))
         setTimeout(() => setSuccess(""), 2000)
       } else {
-        setError(res.error || "Failed to add recipient.")
+        setError(res.error || pick("Failed to add recipient.", "Gagal menambah penerima."))
       }
     }
   }
@@ -193,7 +204,7 @@ export function MaintenanceNotificationSettingsClient({
       setTotalPages(res.totalPages)
       setOutboxPage(res.currentPage)
     } catch (err: any) {
-      setError(err?.message || "Failed to load outbox page.")
+      setError(err?.message || pick("Failed to load outbox page.", "Gagal memuatkan halaman outbox."))
     } finally {
       setIsOutboxLoading(false)
     }
@@ -206,12 +217,12 @@ export function MaintenanceNotificationSettingsClient({
     setRetryingId(null)
 
     if (res.success) {
-      setSuccess("Email sent successfully!")
+      setSuccess(pick("Email sent successfully!", "E-mel berjaya dihantar!"))
       setTimeout(() => setSuccess(""), 2000)
       // Refresh current page
       await handlePageChange(outboxPage)
     } else {
-      setError(res.error || "Retry failed. Provider rejected delivery.")
+      setError(res.error || pick("Retry failed. Provider rejected delivery.", "Cubaan semula gagal. Pembekal menolak penghantaran."))
     }
   }
 
@@ -223,7 +234,7 @@ export function MaintenanceNotificationSettingsClient({
           href="/forms/maintenance/tickets"
           className="inline-flex items-center text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Maintenance Ledger
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> {pick("Back to Maintenance Ledger", "Kembali ke Lejar Penyelenggaraan")}
         </Link>
 
         {/* Tab switch */}
@@ -238,7 +249,7 @@ export function MaintenanceNotificationSettingsClient({
             }`}
           >
             <Bell className="h-3.5 w-3.5" />
-            <span>Category Routing</span>
+            <span>{pick("Category Routing", "Penghalaan Kategori")}</span>
           </button>
           <button
             type="button"
@@ -250,7 +261,7 @@ export function MaintenanceNotificationSettingsClient({
             }`}
           >
             <Mail className="h-3.5 w-3.5" />
-            <span>Email Outbox &amp; Delivery</span>
+            <span>{pick("Email Outbox & Delivery", "Outbox E-mel & Penghantaran")}</span>
           </button>
         </div>
       </div>
@@ -259,12 +270,12 @@ export function MaintenanceNotificationSettingsClient({
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            {activeTab === "RECIPIENTS" ? "Maintenance Email Alert Routing" : "Notification Delivery Outbox"}
+            {activeTab === "RECIPIENTS" ? pick("Maintenance Email Alert Routing", "Penghalaan Notifikasi E-mel Penyelenggaraan") : pick("Notification Delivery Outbox", "Outbox Penghantaran Notifikasi")}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {activeTab === "RECIPIENTS"
-              ? "Route new work orders to responsible engineering PICs based on issue category."
-              : "Audit delivery status of all automated emails with instant retry capabilities."}
+              ? pick("Route new work orders to responsible engineering PICs based on issue category.", "Halakan arahan kerja baru kepada PIC kejuruteraan yang bertanggungjawab berdasarkan kategori masalah.")
+              : pick("Audit delivery status of all automated emails with instant retry capabilities.", "Audit status penghantaran semua e-mel automatik dengan keupayaan cubaan semula segera.")}
           </p>
         </div>
 
@@ -274,7 +285,7 @@ export function MaintenanceNotificationSettingsClient({
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Recipient</span>
+            <span>{pick("Add Recipient", "Tambah Penerima")}</span>
           </button>
         )}
       </div>
@@ -299,18 +310,18 @@ export function MaintenanceNotificationSettingsClient({
           <table className="w-full text-left text-xs divide-y divide-slate-200">
             <thead className="bg-slate-50 font-bold text-slate-600 uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-4">Name</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Routed Category</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{pick("Name", "Nama")}</th>
+                <th className="py-3 px-4">{pick("Email", "E-mel")}</th>
+                <th className="py-3 px-4">{pick("Routed Category", "Kategori Dihalakan")}</th>
+                <th className="py-3 px-4 text-center">{pick("Status", "Status")}</th>
+                <th className="py-3 px-4 text-right">{pick("Actions", "Tindakan")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {recipients.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-slate-400">
-                    No recipients configured. Click "Add Recipient" to set up notification routing.
+                    {pick('No recipients configured. Click "Add Recipient" to set up notification routing.', 'Tiada penerima dikonfigurasi. Klik "Tambah Penerima" untuk menetapkan penghalaan notifikasi.')}
                   </td>
                 </tr>
               ) : (
@@ -328,7 +339,7 @@ export function MaintenanceNotificationSettingsClient({
                           ? 'bg-blue-100 text-blue-800'
                           : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {rec.ticketType || "ALL CATEGORIES"}
+                        {formatCategory(rec.ticketType)}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
@@ -341,7 +352,7 @@ export function MaintenanceNotificationSettingsClient({
                             : "bg-slate-100 text-slate-500 border border-slate-200"
                         }`}
                       >
-                        {rec.isEnabled ? "ACTIVE" : "DISABLED"}
+                        {rec.isEnabled ? pick("ACTIVE", "AKTIF") : pick("DISABLED", "DINYAHAKTIFKAN")}
                       </button>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -378,33 +389,33 @@ export function MaintenanceNotificationSettingsClient({
               <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] z-10 flex items-center justify-center">
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/90 text-white text-xs font-bold rounded-lg shadow">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Loading outbox...</span>
+                  <span>{pick("Loading outbox...", "Memuatkan outbox...")}</span>
                 </div>
               </div>
             )}
             <table className="w-full text-left text-xs divide-y divide-slate-200">
               <thead className="bg-slate-50 font-bold text-slate-600 uppercase tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Date / Time</th>
-                  <th className="py-3 px-4">Recipient</th>
-                  <th className="py-3 px-4">Subject</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Attempts</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{pick("Date / Time", "Tarikh / Masa")}</th>
+                  <th className="py-3 px-4">{pick("Recipient", "Penerima")}</th>
+                  <th className="py-3 px-4">{pick("Subject", "Subjek")}</th>
+                  <th className="py-3 px-4 text-center">{pick("Status", "Status")}</th>
+                  <th className="py-3 px-4 text-center">{pick("Attempts", "Cubaan")}</th>
+                  <th className="py-3 px-4 text-right">{pick("Actions", "Tindakan")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {outbox.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400">
-                      No emails recorded in the outbox yet.
+                      {pick("No emails recorded in the outbox yet.", "Belum ada e-mel direkodkan dalam outbox.")}
                     </td>
                   </tr>
                 ) : (
                   outbox.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/50">
                       <td className="py-3 px-4 whitespace-nowrap text-slate-500 font-mono text-[11px]">
-                        {new Date(item.createdAt).toLocaleString("en-GB")}
+                        {formatDateTime(item.createdAt)}
                       </td>
                       <td className="py-3 px-4 font-mono font-medium text-slate-800">{item.to}</td>
                       <td className="py-3 px-4 text-slate-700 max-w-xs truncate">{item.subject}</td>
@@ -416,7 +427,7 @@ export function MaintenanceNotificationSettingsClient({
                             ? 'bg-red-100 text-red-800 border border-red-200'
                             : 'bg-amber-100 text-amber-800 border border-amber-200'
                         }`}>
-                          {item.status}
+                          {tStatus(item.status)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center text-slate-500 font-mono">
@@ -435,7 +446,7 @@ export function MaintenanceNotificationSettingsClient({
                             ) : (
                               <RotateCw className="h-3 w-3" />
                             )}
-                            <span>Retry</span>
+                            <span>{pick("Retry", "Cuba Semula")}</span>
                           </button>
                         )}
                       </td>
@@ -450,9 +461,9 @@ export function MaintenanceNotificationSettingsClient({
           {totalCount > 0 && (
             <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <div className="text-slate-500 text-[11px]">
-                Showing <span className="font-bold text-slate-800">{Math.min((outboxPage - 1) * 5 + 1, totalCount)}</span> to{" "}
-                <span className="font-bold text-slate-800">{Math.min(outboxPage * 5, totalCount)}</span> of{" "}
-                <span className="font-bold text-slate-800">{totalCount}</span> delivery logs (5 per page)
+                {pick("Showing", "Memaparkan")} <span className="font-bold text-slate-800">{Math.min((outboxPage - 1) * 5 + 1, totalCount)}</span> {pick("to", "hingga")}{" "}
+                <span className="font-bold text-slate-800">{Math.min(outboxPage * 5, totalCount)}</span> {pick("of", "daripada")}{" "}
+                <span className="font-bold text-slate-800">{totalCount}</span> {pick("delivery logs (5 per page)", "log penghantaran (5 setiap halaman)")}
               </div>
 
               <div className="flex items-center gap-1">
@@ -463,7 +474,7 @@ export function MaintenanceNotificationSettingsClient({
                   className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium inline-flex items-center gap-1 text-[11px] transition-colors"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Previous</span>
+                  <span>{pick("Previous", "Sebelumnya")}</span>
                 </button>
 
                 <div className="flex items-center gap-1 px-1">
@@ -503,7 +514,7 @@ export function MaintenanceNotificationSettingsClient({
                   onClick={() => handlePageChange(outboxPage + 1)}
                   className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium inline-flex items-center gap-1 text-[11px] transition-colors"
                 >
-                  <span>Next</span>
+                  <span>{pick("Next", "Seterusnya")}</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -518,7 +529,7 @@ export function MaintenanceNotificationSettingsClient({
           <div className="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-100 animate-in zoom-in-95">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">
-                {editingRecipient ? "Edit Notification Recipient" : "Add Notification Recipient"}
+                {editingRecipient ? pick("Edit Notification Recipient", "Edit Penerima Notifikasi") : pick("Add Notification Recipient", "Tambah Penerima Notifikasi")}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-5 w-5" />
@@ -527,41 +538,41 @@ export function MaintenanceNotificationSettingsClient({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Full Name", "Nama Penuh")}</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Akmal (Mechanical Lead)"
+                  placeholder={pick("e.g. Akmal (Mechanical Lead)", "cth. Akmal (Ketua Mekanikal)")}
                   className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Email Address", "Alamat E-mel")}</label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="e.g. akmal@lwiwater.com"
+                  placeholder={pick("e.g. akmal@lwiwater.com", "cth. akmal@lwiwater.com")}
                   className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Issue Category Filter</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Issue Category Filter", "Penapis Kategori Masalah")}</label>
                 <select
                   value={formData.ticketType}
                   onChange={(e) => setFormData({ ...formData, ticketType: e.target.value })}
                   className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
                 >
-                  <option value="ALL">All Categories</option>
-                  <option value="MECHANICAL">Mechanical</option>
-                  <option value="CIVIL">Civil &amp; Facility</option>
-                  <option value="ELECTRICAL">Electrical</option>
-                  <option value="OTHERS">Others</option>
+                  <option value="ALL">{pick("All Categories", "Semua Kategori")}</option>
+                  <option value="MECHANICAL">{pick("Mechanical", "Mekanikal")}</option>
+                  <option value="CIVIL">{pick("Civil & Facility", "Sivil & Fasiliti")}</option>
+                  <option value="ELECTRICAL">{pick("Electrical", "Elektrikal")}</option>
+                  <option value="OTHERS">{pick("Others", "Lain-lain")}</option>
                 </select>
               </div>
 
@@ -574,7 +585,7 @@ export function MaintenanceNotificationSettingsClient({
                   className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
                 />
                 <label htmlFor="isEnabled" className="text-xs font-semibold text-slate-700 cursor-pointer">
-                  Active (Receive email notifications)
+                  {pick("Active (Receive email notifications)", "Aktif (Terima notifikasi e-mel)")}
                 </label>
               </div>
 
@@ -584,7 +595,7 @@ export function MaintenanceNotificationSettingsClient({
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
                 >
-                  Cancel
+                  {pick("Cancel", "Batal")}
                 </button>
                 <button
                   type="submit"
@@ -592,7 +603,7 @@ export function MaintenanceNotificationSettingsClient({
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5"
                 >
                   {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  <span>Save Recipient</span>
+                  <span>{pick("Save Recipient", "Simpan Penerima")}</span>
                 </button>
               </div>
             </form>

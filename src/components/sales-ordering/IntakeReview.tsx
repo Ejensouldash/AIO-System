@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { AlertTriangle, CheckCircle2, ExternalLink, FileText, Loader2, Plus, RefreshCw, Save, Search, Sparkles, Trash2 } from "lucide-react"
 import type { ExtractedSalesDocument, ExtractedSalesLine, SalesValidationIssue } from "@/lib/sales-ordering/types"
 import { normalizeExtractedDocument } from "@/lib/sales-ordering/types"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function getDriveEmbedUrl(url: string): string {
   if (!url) return ""
@@ -42,6 +43,7 @@ export function IntakeReview({
   canCreateSalesOrder: boolean
 }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const [document, setDocument] = useState(initialDocument)
   const [customer, setCustomer] = useState<CustomerOption | null>(initialCustomer)
   const [query, setQuery] = useState(initialCustomer ? `${initialCustomer.customerCode} - ${initialCustomer.legalName}` : "")
@@ -74,7 +76,7 @@ export function IntakeReview({
     try {
       const response = await fetch(`/api/sales-ordering/intake/${intakeId}/process`, { method: "POST" })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "AI reprocessing failed.")
+      if (!response.ok) throw new Error(result.error || pick("AI reprocessing failed.", "Pemprosesan semula AI gagal."))
       if (result.intake?.extractedData) {
         const normalized = normalizeExtractedDocument(result.intake.extractedData)
         setDocument(normalized)
@@ -85,7 +87,7 @@ export function IntakeReview({
       }
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "AI reprocessing failed.")
+      setError(cause instanceof Error ? cause.message : pick("AI reprocessing failed.", "Pemprosesan semula AI gagal."))
     } finally {
       setBusy(false)
     }
@@ -166,7 +168,7 @@ export function IntakeReview({
   }
 
   async function createSalesOrder() {
-    if (!customer) { setError("Select a customer from Customer Master first."); return }
+    if (!customer) { setError(pick("Select a customer from Customer Master first.", "Pilih pelanggan daripada Induk Pelanggan terlebih dahulu.")); return }
     setBusy(true)
     setError("")
     try {
@@ -176,11 +178,11 @@ export function IntakeReview({
         body: JSON.stringify({ customerId: customer.id, document }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Create SO failed.")
+      if (!response.ok) throw new Error(result.error || pick("Create SO failed.", "Gagal mencipta SO."))
       router.push(`/forms/sales-ordering/orders/${result.salesOrder.id}`)
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Create SO failed.")
+      setError(cause instanceof Error ? cause.message : pick("Create SO failed.", "Gagal mencipta SO."))
     } finally { setBusy(false) }
   }
 
@@ -190,25 +192,28 @@ export function IntakeReview({
     try {
       const response = await fetch(`/api/sales-ordering/intake/${intakeId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customer?.id, document }) })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Failed to save review.")
+      if (!response.ok) throw new Error(result.error || pick("Failed to save review.", "Gagal menyimpan semakan."))
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to save review.")
+      setError(cause instanceof Error ? cause.message : pick("Failed to save review.", "Gagal menyimpan semakan."))
     } finally { setBusy(false) }
   }
 
   async function deleteDocument() {
-    if (!window.confirm("Delete this document? The R2 PDF and intake record will be deleted. Documents that already have a Sales Order cannot be deleted.")) return
+    if (!window.confirm(pick(
+      "Delete this document? The R2 PDF and intake record will be deleted. Documents that already have a Sales Order cannot be deleted.",
+      "Padam dokumen ini? PDF R2 dan rekod kemasukan akan dipadam. Dokumen yang sudah mempunyai Pesanan Jualan (SO) tidak boleh dipadam."
+    ))) return
     setBusy(true)
     setError("")
     try {
       const response = await fetch(`/api/sales-ordering/intake/${intakeId}`, { method: "DELETE" })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Failed to delete document.")
+      if (!response.ok) throw new Error(result.error || pick("Failed to delete document.", "Gagal memadam dokumen."))
       router.push("/forms/sales-ordering/intake")
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to delete document.")
+      setError(cause instanceof Error ? cause.message : pick("Failed to delete document.", "Gagal memadam dokumen."))
     } finally { setBusy(false) }
   }
 
@@ -219,15 +224,15 @@ export function IntakeReview({
       const saveRes = await fetch(`/api/sales-ordering/intake/${intakeId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customer?.id, document }) })
       if (!saveRes.ok) {
         const saveErr = await saveRes.json()
-        throw new Error(saveErr.error || "Failed to save review before forwarding.")
+        throw new Error(saveErr.error || pick("Failed to save review before forwarding.", "Gagal menyimpan semakan sebelum dimajukan."))
       }
       const response = await fetch(`/api/sales-ordering/intake/${intakeId}/forward-credit-check`, { method: "POST" })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Failed to send to PO-SOA Check.")
+      if (!response.ok) throw new Error(result.error || pick("Failed to send to PO-SOA Check.", "Gagal dihantar ke Semakan PO-SOA."))
       router.push(`/forms/sales-ordering/credit-check?highlight=${result.creditCheckId}`)
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to send to PO-SOA Check.")
+      setError(cause instanceof Error ? cause.message : pick("Failed to send to PO-SOA Check.", "Gagal dihantar ke Semakan PO-SOA."))
     } finally { setBusy(false) }
   }
 
@@ -248,20 +253,28 @@ export function IntakeReview({
         body: JSON.stringify({ customerId: customer?.id, document }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Failed to approve E-Invoice.")
+      if (!response.ok) throw new Error(result.error || pick("Failed to approve E-Invoice.", "Gagal meluluskan E-Invoice."))
       router.push("/forms/sales-ordering/documents")
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to approve E-Invoice.")
+      setError(cause instanceof Error ? cause.message : pick("Failed to approve E-Invoice.", "Gagal meluluskan E-Invoice."))
     } finally {
       setBusy(false)
     }
   }
 
+  const totalLabels: Record<keyof ExtractedSalesDocument["totals"], string> = {
+    subtotal: pick("subtotal", "subjumlah"),
+    discount: pick("discount", "diskaun"),
+    freight: pick("freight", "pengangkutan"),
+    tax: pick("tax", "cukai"),
+    grandTotal: pick("grandTotal", "jumlah besar"),
+  }
+
   const inputClass = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
 
   return <div className="space-y-6">
-    {issues.length > 0 && <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><div className="flex items-center gap-2 font-black text-amber-900"><AlertTriangle className="h-5 w-5" /> Items requiring review (Required to complete/correct)</div><ul className="mt-3 space-y-1 text-sm font-semibold text-amber-800">{issues.map((issue, index) => <li key={`${issue.code}-${index}`}>• {issue.message}</li>)}</ul></section>}
+    {issues.length > 0 && <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><div className="flex items-center gap-2 font-black text-amber-900"><AlertTriangle className="h-5 w-5" /> {pick("Items requiring review (Required to complete/correct)", "Perkara memerlukan semakan (Wajib dilengkapkan/dibetulkan)")}</div><ul className="mt-3 space-y-1 text-sm font-semibold text-amber-800">{issues.map((issue, index) => <li key={`${issue.code}-${index}`}>• {issue.message}</li>)}</ul></section>}
 
     {/* Empty State / Old Version Re-run Banner */}
     {document.documentType !== "E_INVOICE_CORPORATE" && document.lines.length === 0 && document.totals.grandTotal === 0 && (
@@ -269,9 +282,9 @@ export function IntakeReview({
         <div className="flex items-center gap-3.5 text-amber-950">
           <Sparkles className="h-8 w-8 text-amber-600 shrink-0" />
           <div>
-            <h4 className="text-sm font-black text-amber-950">Document Not Fully Extracted / Using Older Version</h4>
+            <h4 className="text-sm font-black text-amber-950">{pick("Document Not Fully Extracted / Using Older Version", "Dokumen Tidak Diekstrak Sepenuhnya / Menggunakan Versi Lama")}</h4>
             <p className="text-xs text-amber-800 font-semibold mt-0.5">
-              This document contains a Multi-PO file. Click the button to reprocess the PDF file with the Multi-PO AI Engine.
+              {pick("This document contains a Multi-PO file. Click the button to reprocess the PDF file with the Multi-PO AI Engine.", "Dokumen ini mengandungi fail Pelbagai PO. Klik butang untuk memproses semula fail PDF dengan Enjin AI Pelbagai PO.")}
             </p>
           </div>
         </div>
@@ -283,13 +296,13 @@ export function IntakeReview({
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-black text-white hover:bg-amber-700 transition shadow-md disabled:opacity-50 shrink-0"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            ⚡ Reprocess with AI
+            ⚡ {pick("Reprocess with AI", "Proses Semula dengan AI")}
           </button>
         )}
       </section>
     )}
 
-    {!canManageDocuments && <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">Read-only review. Request admin for <span className="font-black">Edit / Delete Documents</span> permission to correct or approve document data.</section>}
+    {!canManageDocuments && <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-600">{pick("Read-only review. Request admin for", "Semakan baca sahaja. Minta pentadbir untuk kebenaran")} <span className="font-black">{pick("Edit / Delete Documents", "Sunting / Padam Dokumen")}</span> {pick("permission to correct or approve document data.", "untuk membetulkan atau meluluskan data dokumen.")}</section>}
     <fieldset disabled={!canManageDocuments} className="contents disabled:opacity-70">
 
     {/* E-Invoice Corporate / Direct Delivery Banner */}
@@ -298,9 +311,9 @@ export function IntakeReview({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-200/80 pb-3">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-purple-600 px-3 py-1 text-xs font-black text-white">
-              E-Invoice Corporate / Direct Delivery
+              {pick("E-Invoice Corporate / Direct Delivery", "E-Invoice Korporat / Penghantaran Terus")}
             </span>
-            <h3 className="font-black text-slate-950 text-base">E-Invoice Customer Identification</h3>
+            <h3 className="font-black text-slate-950 text-base">{pick("E-Invoice Customer Identification", "Pengenalan Pelanggan E-Invoice")}</h3>
           </div>
           <div className="flex items-center gap-2">
             <a
@@ -310,17 +323,17 @@ export function IntakeReview({
               className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-3.5 py-1.5 text-xs font-black text-white hover:bg-purple-700 transition shadow-sm"
             >
               <FileText className="h-4 w-4" />
-              <span>View E-Invoice PDF</span>
+              <span>{pick("View E-Invoice PDF", "Lihat PDF E-Invoice")}</span>
             </a>
             <span className="rounded-full bg-blue-100 text-blue-800 border border-blue-200 px-3 py-1 text-xs font-black">
-              {(document as any).deliveryMode || "Direct Delivery"}
+              {(document as any).deliveryMode || pick("Direct Delivery", "Penghantaran Terus")}
             </span>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div className="rounded-xl bg-white p-3 border border-purple-100">
             <p className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">
-              {document.companyName ? "Company & Customer Name" : "Full Name (as per IC)"}
+              {document.companyName ? pick("Company & Customer Name", "Nama Syarikat & Pelanggan") : pick("Full Name (as per IC)", "Nama Penuh (seperti MyKad)")}
             </p>
             {document.companyName && (
               <p className="font-black text-purple-950 text-sm mt-0.5">{document.companyName}</p>
@@ -330,20 +343,20 @@ export function IntakeReview({
             </p>
           </div>
           <div className="rounded-xl bg-white p-3 border border-purple-100">
-            <p className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">NRIC / SSM Registration</p>
+            <p className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">{pick("NRIC / SSM Registration", "MyKad / Pendaftaran SSM")}</p>
             <p className="font-black text-purple-900 font-mono text-sm mt-0.5">{document.icNumber || "-"}</p>
             {document.ssmCert && (
               <p className="font-semibold text-slate-600 text-xs mt-0.5 truncate" title={document.ssmCert}>
-                SSM: {document.ssmCert.startsWith("http") ? "Dokumen Terlampir" : document.ssmCert}
+                SSM: {document.ssmCert.startsWith("http") ? pick("Attached Document", "Dokumen Terlampir") : document.ssmCert}
               </p>
             )}
           </div>
           <div className="rounded-xl bg-white p-3 border border-purple-100">
-            <p className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Active Contact & PIC</p>
+            <p className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">{pick("Active Contact & PIC", "Hubungan Aktif & PIC")}</p>
             <p className="font-bold text-slate-800 mt-0.5">{document.deliveryPhone || "-"} · {document.deliveryContact || "-"}</p>
             {document.picPhone && (
               <p className="font-bold text-purple-700 text-xs mt-0.5">
-                PIC Phone: {document.picPhone}
+                {pick("PIC Phone:", "Telefon PIC:")} {document.picPhone}
               </p>
             )}
           </div>
@@ -358,8 +371,8 @@ export function IntakeReview({
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-purple-600" />
             <div>
-              <h3 className="font-black text-slate-950 text-base">Sijil SSM (Suruhanjaya Syarikat Malaysia)</h3>
-              <p className="text-xs text-slate-500">Salinan sijil pendaftaran perniagaan / dokumen sokongan SSM.</p>
+              <h3 className="font-black text-slate-950 text-base">{pick("SSM Certificate (Companies Commission of Malaysia)", "Sijil SSM (Suruhanjaya Syarikat Malaysia)")}</h3>
+              <p className="text-xs text-slate-500">{pick("Copy of business registration certificate / SSM supporting document.", "Salinan sijil pendaftaran perniagaan / dokumen sokongan SSM.")}</p>
             </div>
           </div>
           {(document.ssmCert?.startsWith("http") || document.ssmNumber?.startsWith("http")) && (
@@ -370,7 +383,7 @@ export function IntakeReview({
               className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-black text-white hover:bg-purple-700 transition shadow-sm shrink-0"
             >
               <ExternalLink className="h-4 w-4" />
-              <span>Lihat Dokumen SSM</span>
+              <span>{pick("View SSM Document", "Lihat Dokumen SSM")}</span>
             </a>
           )}
         </div>
@@ -378,47 +391,47 @@ export function IntakeReview({
         {(document.ssmCert?.startsWith("http") || document.ssmNumber?.startsWith("http")) ? (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-600">Pratonton Dokumen SSM:</span>
-              <span className="text-[11px] text-slate-400">Jika paparan tidak keluar secara automatik, sila klik butang &quot;Lihat Dokumen SSM&quot; di atas.</span>
+              <span className="text-xs font-bold text-slate-600">{pick("SSM Document Preview:", "Pratonton Dokumen SSM:")}</span>
+              <span className="text-[11px] text-slate-400">{pick('If the preview does not appear automatically, please click the "View SSM Document" button above.', 'Jika paparan tidak keluar secara automatik, sila klik butang "Lihat Dokumen SSM" di atas.')}</span>
             </div>
             <div className="w-full h-96 rounded-2xl border border-purple-100 overflow-hidden bg-slate-50 shadow-inner">
               <iframe
                 src={getDriveEmbedUrl(document.ssmCert || document.ssmNumber || "")}
                 className="w-full h-full border-0"
-                title="Pratonton Sijil SSM"
+                title={pick("SSM Certificate Preview", "Pratonton Sijil SSM")}
                 allow="autoplay"
               />
             </div>
           </div>
         ) : (
           <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-950 font-bold text-sm">
-            Nombor Pendaftaran SSM: <span className="font-mono text-purple-900 font-black">{document.ssmCert || document.ssmNumber}</span>
+            {pick("SSM Registration No.:", "Nombor Pendaftaran SSM:")} <span className="font-mono text-purple-900 font-black">{document.ssmCert || document.ssmNumber}</span>
           </div>
         )}
       </section>
     )}
 
     <section className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:grid-cols-2 lg:p-7">
-      <div className="relative lg:col-span-2"><label className="text-xs font-black uppercase tracking-wider text-slate-500">{document.documentType === "E_INVOICE_CORPORATE" ? "Customer Master (Optional - Link Only If Existing Customer)" : "Customer Master"}</label><div className="relative"><Search className="absolute left-3 top-4 h-4 w-4 text-slate-400" /><input value={query} onChange={event => { setQuery(event.target.value); setCustomer(null); setResults([]) }} className={`${inputClass} pl-9`} placeholder={document.documentType === "E_INVOICE_CORPORATE" ? "Search existing customer to link (or leave blank for direct buyer)..." : "Search Customer ID, Sage ID, or name..."} /></div>{(searching || results.length > 0) && !customer && <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">{searching ? <p className="p-3 text-sm text-slate-500">Searching...</p> : results.map(option => <button key={option.id} type="button" onClick={() => { setCustomer(option); setQuery(`${option.customerCode} - ${option.legalName}`); setResults([]) }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-cyan-50"><p className="text-sm font-black text-slate-900">{option.customerCode} · {option.legalName}</p><p className="text-xs text-slate-500">{option.sageCustomerId ? `${option.sageCustomerId} · ` : ""}{option.creditTermsRaw || "No terms"} · {option.zone || "No zone"}</p></button>)}</div>}</div>
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500">Document Type<select value={document.documentType} onChange={event => setField("documentType", event.target.value)} className={inputClass}><option>PURCHASE_ORDER</option><option>E_INVOICE_CORPORATE</option><option>PROFORMA_INVOICE</option><option>INVOICE</option><option>OTHER</option></select></label>
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{document.documentType === "E_INVOICE_CORPORATE" ? "E-Invoice Number" : "Document Number"}<input value={document.documentNumber} onChange={event => setField("documentNumber", event.target.value)} className={inputClass} /></label>
+      <div className="relative lg:col-span-2"><label className="text-xs font-black uppercase tracking-wider text-slate-500">{document.documentType === "E_INVOICE_CORPORATE" ? pick("Customer Master (Optional - Link Only If Existing Customer)", "Induk Pelanggan (Pilihan - Pautkan Jika Pelanggan Sedia Ada)") : pick("Customer Master", "Induk Pelanggan")}</label><div className="relative"><Search className="absolute left-3 top-4 h-4 w-4 text-slate-400" /><input value={query} onChange={event => { setQuery(event.target.value); setCustomer(null); setResults([]) }} className={`${inputClass} pl-9`} placeholder={document.documentType === "E_INVOICE_CORPORATE" ? pick("Search existing customer to link (or leave blank for direct buyer)...", "Cari pelanggan sedia ada untuk dipautkan (atau biarkan kosong untuk pembeli terus)...") : pick("Search Customer ID, Sage ID, or name...", "Cari ID Pelanggan, ID Sage, atau nama...")} /></div>{(searching || results.length > 0) && !customer && <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">{searching ? <p className="p-3 text-sm text-slate-500">{pick("Searching...", "Mencari...")}</p> : results.map(option => <button key={option.id} type="button" onClick={() => { setCustomer(option); setQuery(`${option.customerCode} - ${option.legalName}`); setResults([]) }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-cyan-50"><p className="text-sm font-black text-slate-900">{option.customerCode} · {option.legalName}</p><p className="text-xs text-slate-500">{option.sageCustomerId ? `${option.sageCustomerId} · ` : ""}{option.creditTermsRaw || pick("No terms", "Tiada terma")} · {option.zone || pick("No zone", "Tiada zon")}</p></button>)}</div>}</div>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Document Type", "Jenis Dokumen")}<select value={document.documentType} onChange={event => setField("documentType", event.target.value)} className={inputClass}><option value="PURCHASE_ORDER">PURCHASE_ORDER</option><option value="E_INVOICE_CORPORATE">E_INVOICE_CORPORATE</option><option value="PROFORMA_INVOICE">PROFORMA_INVOICE</option><option value="INVOICE">INVOICE</option><option value="OTHER">OTHER</option></select></label>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{document.documentType === "E_INVOICE_CORPORATE" ? pick("E-Invoice Number", "Nombor E-Invoice") : pick("Document Number", "Nombor Dokumen")}<input value={document.documentNumber} onChange={event => setField("documentNumber", event.target.value)} className={inputClass} /></label>
       {document.documentType !== "E_INVOICE_CORPORATE" && (
-        <label className="text-xs font-black uppercase tracking-wider text-slate-500">PO Number<input value={document.poNumber} onChange={event => setField("poNumber", event.target.value)} className={inputClass} /></label>
+        <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("PO Number", "Nombor PO")}<input value={document.poNumber} onChange={event => setField("poNumber", event.target.value)} className={inputClass} /></label>
       )}
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500">Document Date<input type="date" value={document.documentDate} onChange={event => setField("documentDate", event.target.value)} className={inputClass} /></label>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Document Date", "Tarikh Dokumen")}<input type="date" value={document.documentDate} onChange={event => setField("documentDate", event.target.value)} className={inputClass} /></label>
       {document.documentType !== "E_INVOICE_CORPORATE" && (
-        <label className="text-xs font-black uppercase tracking-wider text-slate-500">Payment Terms<input value={document.paymentTermsRaw} onChange={event => setField("paymentTermsRaw", event.target.value)} className={inputClass} /></label>
+        <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Payment Terms", "Terma Pembayaran")}<input value={document.paymentTermsRaw} onChange={event => setField("paymentTermsRaw", event.target.value)} className={inputClass} /></label>
       )}
       {document.documentType !== "E_INVOICE_CORPORATE" && (
-        <label className="text-xs font-black uppercase tracking-wider text-slate-500">Requested Delivery Date<input type="date" value={document.requestedDeliveryDate} onChange={event => setField("requestedDeliveryDate", event.target.value)} className={inputClass} /></label>
+        <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Requested Delivery Date", "Tarikh Penghantaran Diminta")}<input type="date" value={document.requestedDeliveryDate} onChange={event => setField("requestedDeliveryDate", event.target.value)} className={inputClass} /></label>
       )}
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500 lg:col-span-2">Delivery Address<textarea rows={3} value={document.deliveryAddress} onChange={event => setField("deliveryAddress", event.target.value)} className={inputClass} /></label>
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500">Delivery Contact<input value={document.deliveryContact} onChange={event => setField("deliveryContact", event.target.value)} className={inputClass} /></label>
-      <label className="text-xs font-black uppercase tracking-wider text-slate-500">Delivery Phone<input value={document.deliveryPhone} onChange={event => setField("deliveryPhone", event.target.value)} className={inputClass} /></label>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500 lg:col-span-2">{pick("Delivery Address", "Alamat Penghantaran")}<textarea rows={3} value={document.deliveryAddress} onChange={event => setField("deliveryAddress", event.target.value)} className={inputClass} /></label>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Delivery Contact", "Pegawai Penerima")}<input value={document.deliveryContact} onChange={event => setField("deliveryContact", event.target.value)} className={inputClass} /></label>
+      <label className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Delivery Phone", "Telefon Penghantaran")}<input value={document.deliveryPhone} onChange={event => setField("deliveryPhone", event.target.value)} className={inputClass} /></label>
       {document.documentType === "E_INVOICE_CORPORATE" && (
         <label className="text-xs font-black uppercase tracking-wider text-slate-500 lg:col-span-2">
-          Remarks (Catatan)
-          <textarea rows={2} value={document.remarks} onChange={event => setField("remarks", event.target.value)} className={inputClass} placeholder="Tiada catatan..." />
+          {pick("Remarks", "Catatan")}
+          <textarea rows={2} value={document.remarks} onChange={event => setField("remarks", event.target.value)} className={inputClass} placeholder={pick("No remarks...", "Tiada catatan...")} />
         </label>
       )}
     </section>
@@ -430,16 +443,19 @@ export function IntakeReview({
           <div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-cyan-600 px-3 py-1 text-xs font-black text-white">
-                Multi-PO Batch ({document.subPos?.length} POs)
+                {pick(`Multi-PO Batch (${document.subPos?.length} POs)`, `Kelompok Pelbagai PO (${document.subPos?.length} PO)`)}
               </span>
-              <h3 className="font-black text-slate-950 text-base">Purchase Order Breakdown in PDF File</h3>
+              <h3 className="font-black text-slate-950 text-base">{pick("Purchase Order Breakdown in PDF File", "Pecahan Pesanan Belian dalam Fail PDF")}</h3>
             </div>
             <p className="text-xs text-slate-600 mt-1">
-              AI detected {document.subPos?.length} separate Purchase Orders in this file. All items are merged into the table below for review.
+              {pick(
+                `AI detected ${document.subPos?.length} separate Purchase Orders in this file. All items are merged into the table below for review.`,
+                `AI mengesan ${document.subPos?.length} Pesanan Belian berasingan dalam fail ini. Semua item digabungkan ke dalam jadual di bawah untuk semakan.`
+              )}
             </p>
           </div>
           <div className="text-right">
-            <span className="text-[10px] font-black uppercase text-cyan-800 tracking-wider">Total Batch Amount</span>
+            <span className="text-[10px] font-black uppercase text-cyan-800 tracking-wider">{pick("Total Batch Amount", "Jumlah Amaun Kelompok")}</span>
             <p className="text-xl font-black text-cyan-950">
               {new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(document.totals.grandTotal)}
             </p>
@@ -453,11 +469,11 @@ export function IntakeReview({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-black text-sm text-slate-900">{sub.poNumber || `PO #${idx + 1}`}</span>
                   <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-700">
-                    {sub.storeCode ? `Store: ${sub.storeCode}` : `Item: ${sub.lines.length}`}
+                    {sub.storeCode ? pick(`Store: ${sub.storeCode}`, `Cawangan: ${sub.storeCode}`) : pick(`Item: ${sub.lines.length}`, `Item: ${sub.lines.length}`)}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 font-semibold mt-1">
-                  Delivery: {sub.requestedDeliveryDate || sub.documentDate || "N/A"}
+                  {pick("Delivery:", "Penghantaran:")} {sub.requestedDeliveryDate || sub.documentDate || "N/A"}
                 </p>
                 {sub.deliveryAddress && (
                   <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
@@ -481,8 +497,8 @@ export function IntakeReview({
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
-            <h3 className="font-black text-slate-950">Order Items</h3>
-            <p className="text-xs text-slate-500">Verify SKU, quantity, and price from document. Totals will be calculated automatically.</p>
+            <h3 className="font-black text-slate-950">{pick("Order Items", "Item Pesanan")}</h3>
+            <p className="text-xs text-slate-500">{pick("Verify SKU, quantity, and price from document. Totals will be calculated automatically.", "Sahkan SKU, kuantiti dan harga daripada dokumen. Jumlah akan dikira secara automatik.")}</p>
           </div>
           <button
             type="button"
@@ -493,21 +509,21 @@ export function IntakeReview({
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-cyan-50 px-3 py-2 text-xs font-black text-cyan-700 hover:bg-cyan-100 transition"
           >
-            <Plus className="h-4 w-4" /> Add item
+            <Plus className="h-4 w-4" /> {pick("Add item", "Tambah item")}
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-[1050px] w-full text-sm">
             <thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-3 py-3">SKU / Item</th>
-                <th className="px-3 py-3">Description</th>
-                <th className="px-3 py-3">Qty</th>
+                <th className="px-3 py-3">{pick("SKU / Item", "SKU / Item")}</th>
+                <th className="px-3 py-3">{pick("Description", "Penerangan")}</th>
+                <th className="px-3 py-3">{pick("Qty", "Ktt")}</th>
                 <th className="px-3 py-3">UOM</th>
-                <th className="px-3 py-3">Unit Price (RM)</th>
-                <th className="px-3 py-3">Discount (RM)</th>
-                <th className="px-3 py-3">Tax (RM)</th>
-                <th className="px-3 py-3">Amount (RM)</th>
+                <th className="px-3 py-3">{pick("Unit Price (RM)", "Harga Seunit (RM)")}</th>
+                <th className="px-3 py-3">{pick("Discount (RM)", "Diskaun (RM)")}</th>
+                <th className="px-3 py-3">{pick("Tax (RM)", "Cukai (RM)")}</th>
+                <th className="px-3 py-3">{pick("Amount (RM)", "Amaun (RM)")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -515,8 +531,8 @@ export function IntakeReview({
               {document.lines.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center bg-slate-50/50">
-                    <p className="text-sm font-bold text-slate-600">No order items attached in this submission</p>
-                    <p className="text-xs text-slate-400 mt-1">Customer E-Invoice details registered. You can add items using &quot;+ Add item&quot; above, or proceed to Approve.</p>
+                    <p className="text-sm font-bold text-slate-600">{pick("No order items attached in this submission", "Tiada item pesanan dilampirkan dalam penghantaran ini")}</p>
+                    <p className="text-xs text-slate-400 mt-1">{pick('Customer E-Invoice details registered. You can add items using "+ Add item" above, or proceed to Approve.', 'Butiran E-Invoice pelanggan telah didaftarkan. Anda boleh menambah item menggunakan "+ Tambah item" di atas, atau teruskan untuk Luluskan.')}</p>
                   </td>
                 </tr>
               ) : (
@@ -527,13 +543,13 @@ export function IntakeReview({
                       value={line.sku}
                       onChange={event => updateLine(index, "sku", event.target.value)}
                       className={inputClass}
-                      placeholder="SKU Code"
+                      placeholder={pick("SKU Code", "Kod SKU")}
                     />
                     <input
                       value={line.barcode}
                       onChange={event => updateLine(index, "barcode", event.target.value)}
                       className={`${inputClass} text-xs`}
-                      placeholder="Barcode"
+                      placeholder={pick("Barcode", "Kod Bar")}
                     />
                   </td>
                   <td className="p-2">
@@ -542,7 +558,7 @@ export function IntakeReview({
                       value={line.description}
                       onChange={event => updateLine(index, "description", event.target.value)}
                       className={inputClass}
-                      placeholder="Product Description"
+                      placeholder={pick("Product Description", "Penerangan Produk")}
                     />
                   </td>
                   <td className="p-2">
@@ -617,7 +633,7 @@ export function IntakeReview({
                     <button
                       type="button"
                       onClick={() => removeLine(index)}
-                      title="Delete this line item"
+                      title={pick("Delete this line item", "Padam baris item ini")}
                       className="rounded-xl p-2.5 text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -635,7 +651,7 @@ export function IntakeReview({
       <section className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
         {(["subtotal", "discount", "freight", "tax", "grandTotal"] as const).map(key => (
           <label key={key} className="text-xs font-black uppercase tracking-wider text-slate-500">
-            {key}
+            {totalLabels[key]}
             <input
               type="number"
               step="0.01"
@@ -648,7 +664,7 @@ export function IntakeReview({
           </label>
         ))}
         <label className="text-xs font-black uppercase tracking-wider text-slate-500 sm:col-span-2 lg:col-span-5">
-          Remarks
+          {pick("Remarks", "Catatan")}
           <textarea rows={2} value={document.remarks} onChange={event => setField("remarks", event.target.value)} className={inputClass} />
         </label>
       </section>
@@ -659,8 +675,8 @@ export function IntakeReview({
       <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
         <CheckCircle2 className="h-5 w-5 text-emerald-600" />
         {document.documentType === "E_INVOICE_CORPORATE"
-          ? "E-Invoice Corporate Verification · Cash / Direct Delivery (No SOA Credit Check Required)"
-          : "SOD Review & information verification."}
+          ? pick("E-Invoice Corporate Verification · Cash / Direct Delivery (No SOA Credit Check Required)", "Pengesahan E-Invoice Korporat · Tunai / Penghantaran Terus (Tiada Semakan Kredit SOA Diperlukan)")
+          : pick("SOD Review & information verification.", "Semakan SOD & pengesahan maklumat.")}
       </div>
       {canManageDocuments && (
         <div className="flex flex-wrap items-center gap-2">
@@ -672,7 +688,7 @@ export function IntakeReview({
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-500 disabled:bg-slate-300 shadow-md"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              Approve E-Invoice
+              {pick("Approve E-Invoice", "Luluskan E-Invoice")}
             </button>
           ) : (
             <>
@@ -682,17 +698,17 @@ export function IntakeReview({
                 disabled={busy}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm font-black text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
               >
-                <Trash2 className="h-4 w-4" /> Delete
+                <Trash2 className="h-4 w-4" /> {pick("Delete", "Padam")}
               </button>
               <button
                 type="button"
                 onClick={reprocessAi}
                 disabled={busy}
-                title="Reprocess this PDF document using AI"
+                title={pick("Reprocess this PDF document using AI", "Proses semula dokumen PDF ini menggunakan AI")}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-black text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-amber-600" />}
-                Reprocess with AI
+                {pick("Reprocess with AI", "Proses Semula dengan AI")}
               </button>
               <button
                 type="button"
@@ -700,7 +716,7 @@ export function IntakeReview({
                 disabled={busy}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-black text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-60"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Draft
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Save Draft", "Simpan Draf")}
               </button>
               <button
                 type="button"
@@ -708,7 +724,7 @@ export function IntakeReview({
                 disabled={busy}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-5 py-3 text-sm font-black text-white transition hover:bg-cyan-500 disabled:bg-slate-300 shadow-md"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Approve & Send to PO-SOA Check
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Approve & Send to PO-SOA Check", "Lulus & Hantar ke Semakan PO-SOA")}
               </button>
               {canCreateSalesOrder && (
                 <button
@@ -717,7 +733,7 @@ export function IntakeReview({
                   disabled={busy || !customer}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-500 disabled:bg-slate-300"
                 >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Create SO
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Create SO", "Cipta SO")}
                 </button>
               )}
             </>

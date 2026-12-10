@@ -16,6 +16,7 @@ import {
   editMaintenanceItemMaster
 } from "@/app/actions/maintenance-inventory"
 import { MaintenanceItemDetailModal, InventoryItem } from "@/components/forms/maintenance/MaintenanceItemDetailModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Item = {
   id: string
@@ -65,6 +66,7 @@ export function MaintenanceAssetClient({
   userModules = [],
   isSuperAdmin = false,
 }: Props) {
+  const { pick, formatDateTime } = useI18n()
   const canEditItem = isSuperAdmin || userModules.includes("MAINTENANCE_INVENTORY_EDIT")
   const [items, setItems] = useState<Item[]>(initialItems)
   const [logs, setLogs] = useState<StockLog[]>(initialLogs as any)
@@ -152,27 +154,27 @@ export function MaintenanceAssetClient({
     setErrorMsg("")
 
     if (!isNewItem && !selectedAddItemId) {
-      setErrorMsg("Please select an asset to restock.")
+      setErrorMsg(pick("Please select an asset to restock.", "Sila pilih aset untuk ditambah stok."))
       setSubmitting(false)
       return
     }
 
     if (isNewItem && !newItemName.trim()) {
-      setErrorMsg("Please enter a name for the new asset.")
+      setErrorMsg(pick("Please enter a name for the new asset.", "Sila masukkan nama untuk aset baru."))
       setSubmitting(false)
       return
     }
 
     const priceNum = parseFloat(addTotalPrice)
     if (isNaN(priceNum) || priceNum <= 0) {
-      setErrorMsg("Total price is mandatory and must be greater than RM 0.00.")
+      setErrorMsg(pick("Total price is mandatory and must be greater than RM 0.00.", "Jumlah harga adalah wajib dan mestilah melebihi RM 0.00."))
       setSubmitting(false)
       return
     }
 
     const qtyNum = Number(addQty)
     if (isNaN(qtyNum) || qtyNum <= 0) {
-      setErrorMsg("Quantity must be at least 1.")
+      setErrorMsg(pick("Quantity must be at least 1.", "Kuantiti mestilah sekurang-kurangnya 1."))
       setSubmitting(false)
       return
     }
@@ -206,10 +208,10 @@ export function MaintenanceAssetClient({
 
     const res = await addMaintenanceStock(payload)
     if (res.success && res.data) {
-      triggerMessage("success", `Asset successfully registered / checked in!`)
+      triggerMessage("success", pick("Asset successfully registered / checked in!", "Aset berjaya didaftarkan / didaftar masuk!"))
       window.location.reload()
     } else {
-      setErrorMsg(res.error || "Failed to add asset.")
+      setErrorMsg(res.error || pick("Failed to add asset.", "Gagal menambah aset."))
     }
     setSubmitting(false)
   }
@@ -239,7 +241,7 @@ export function MaintenanceAssetClient({
     })
 
     if (res.success && res.data) {
-      triggerMessage("success", `Asset master details updated successfully!`)
+      triggerMessage("success", pick("Asset master details updated successfully!", "Butiran induk aset berjaya dikemas kini!"))
       setItems((prev) =>
         prev.map((i) =>
           i.id === editingItem.id
@@ -257,7 +259,7 @@ export function MaintenanceAssetClient({
       setIsEditModalOpen(false)
       setEditingItem(null)
     } else {
-      setErrorMsg(res.error || "Failed to update asset master details.")
+      setErrorMsg(res.error || pick("Failed to update asset master details.", "Gagal mengemas kini butiran induk aset."))
     }
     setEditSubmitting(false)
   }
@@ -269,14 +271,14 @@ export function MaintenanceAssetClient({
     setErrorMsg("")
 
     if (!selectedWithdrawItemId) {
-      setErrorMsg("Please select an asset to withdraw.")
+      setErrorMsg(pick("Please select an asset to withdraw.", "Sila pilih aset untuk dikeluarkan."))
       setSubmitting(false)
       return
     }
 
     const selectedItem = items.find(i => i.id === selectedWithdrawItemId)
     if (selectedItem && selectedItem.quantity < withdrawQty) {
-      setErrorMsg(`Insufficient stock. Available: ${selectedItem.quantity} ${selectedItem.unit}`)
+      setErrorMsg(pick(`Insufficient stock. Available: ${selectedItem.quantity} ${selectedItem.unit}`, `Stok tidak mencukupi. Tersedia: ${selectedItem.quantity} ${selectedItem.unit}`))
       setSubmitting(false)
       return
     }
@@ -289,25 +291,25 @@ export function MaintenanceAssetClient({
     })
 
     if (res.success) {
-      triggerMessage("success", `Asset successfully checked out!`)
+      triggerMessage("success", pick("Asset successfully checked out!", "Aset berjaya didaftar keluar!"))
       window.location.reload()
     } else {
-      setErrorMsg(res.error || "Failed to withdraw asset.")
+      setErrorMsg(res.error || pick("Failed to withdraw asset.", "Gagal mengeluarkan aset."))
     }
     setSubmitting(false)
   }
 
   // Handle Delete Asset
   const handleDeleteItem = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}" from the asset ledger? All logs relating to this asset will be removed.`)) {
+    if (!confirm(pick(`Are you sure you want to delete "${name}" from the asset ledger? All logs relating to this asset will be removed.`, `Adakah anda pasti mahu memadam "${name}" daripada lejar aset? Semua log berkaitan aset ini akan dipadam.`))) {
       return
     }
     const res = await deleteMaintenanceItem(id)
     if (res.success) {
       setItems(prev => prev.filter(item => item.id !== id))
-      triggerMessage("success", `Asset successfully deleted.`)
+      triggerMessage("success", pick("Asset successfully deleted.", "Aset berjaya dipadam."))
     } else {
-      triggerMessage("error", res.error || "Failed to delete asset.")
+      triggerMessage("error", res.error || pick("Failed to delete asset.", "Gagal memadam aset."))
     }
   }
 
@@ -324,7 +326,7 @@ export function MaintenanceAssetClient({
     if (res.success && res.data) {
       setReportLogs(res.data as any)
     } else {
-      setErrorMsg(res.error || "Failed to generate asset report.")
+      setErrorMsg(res.error || pick("Failed to generate asset report.", "Gagal menjana laporan aset."))
     }
     setLoadingReport(false)
   }
@@ -350,14 +352,14 @@ export function MaintenanceAssetClient({
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter text-gray-900">
-                  FMS Asset
+                  {pick("FMS Asset", "Aset FMS")}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200">
                   NRHO
                 </span>
               </div>
               <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">
-                Log check-ins, check-outs, and asset audits
+                {pick("Log check-ins, check-outs, and asset audits", "Rekod daftar masuk, daftar keluar, dan audit aset")}
               </p>
             </div>
           </div>
@@ -400,7 +402,7 @@ export function MaintenanceAssetClient({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl shadow-xs border border-gray-100 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Unique Assets</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Unique Assets", "Aset Unik")}</p>
                 <p className="text-2xl font-black text-gray-900 mt-1">{totalUniqueItems}</p>
               </div>
               <div className="p-3 bg-blue-50 text-blue-700 rounded-xl">
@@ -410,7 +412,7 @@ export function MaintenanceAssetClient({
 
             <div className="bg-white p-5 rounded-2xl shadow-xs border border-gray-100 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Asset Qty</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Total Asset Qty", "Jumlah Kuantiti Aset")}</p>
                 <p className="text-2xl font-black text-gray-900 mt-1">{totalStockQty}</p>
               </div>
               <div className="p-3 bg-indigo-50 text-indigo-700 rounded-xl">
@@ -420,7 +422,7 @@ export function MaintenanceAssetClient({
 
             <div className="bg-white p-5 rounded-2xl shadow-xs border border-gray-100 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Inward (30 Days)</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Inward (30 Days)", "Masuk (30 Hari)")}</p>
                 <p className="text-2xl font-black text-emerald-600 mt-1">+{recentInCount}</p>
               </div>
               <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
@@ -430,7 +432,7 @@ export function MaintenanceAssetClient({
 
             <div className="bg-white p-5 rounded-2xl shadow-xs border border-gray-100 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Outward (30 Days)</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Outward (30 Days)", "Keluar (30 Hari)")}</p>
                 <p className="text-2xl font-black text-rose-600 mt-1">-{recentOutCount}</p>
               </div>
               <div className="p-3 bg-rose-50 text-rose-600 rounded-xl">
@@ -457,7 +459,7 @@ export function MaintenanceAssetClient({
                 }}
                 className="flex items-center px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-sm font-black uppercase tracking-wider transition-all shadow-md active:scale-95"
               >
-                <Plus className="w-4 h-4 mr-1.5" /> Add Asset (IN)
+                <Plus className="w-4 h-4 mr-1.5" /> {pick("Add Asset (IN)", "Tambah Aset (MASUK)")}
               </button>
 
               <button
@@ -469,7 +471,7 @@ export function MaintenanceAssetClient({
                 }}
                 className="flex items-center px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-black uppercase tracking-wider transition-all shadow-md active:scale-95"
               >
-                <Minus className="w-4 h-4 mr-1.5" /> Withdraw Asset (OUT)
+                <Minus className="w-4 h-4 mr-1.5" /> {pick("Withdraw Asset (OUT)", "Keluarkan Aset (KELUAR)")}
               </button>
             </div>
 
@@ -485,7 +487,7 @@ export function MaintenanceAssetClient({
               }`}
             >
               <FileText className="w-4 h-4 mr-2" /> 
-              {isReportSectionOpen ? "Close Asset Report" : "Generate Asset Report"}
+              {isReportSectionOpen ? pick("Close Asset Report", "Tutup Laporan Aset") : pick("Generate Asset Report", "Jana Laporan Aset")}
             </button>
           </div>
 
@@ -494,11 +496,11 @@ export function MaintenanceAssetClient({
             <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200/60 animate-in slide-in-from-top-4 duration-300">
               <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-indigo-600" />
-                Generate NRHO Asset Movement Report
+                {pick("Generate NRHO Asset Movement Report", "Jana Laporan Pergerakan Aset NRHO")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-end mb-6">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Start Date</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{pick("Start Date", "Tarikh Mula")}</label>
                   <input
                     type="date"
                     value={reportStartDate}
@@ -507,7 +509,7 @@ export function MaintenanceAssetClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">End Date</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{pick("End Date", "Tarikh Tamat")}</label>
                   <input
                     type="date"
                     value={reportEndDate}
@@ -524,7 +526,7 @@ export function MaintenanceAssetClient({
                     {loadingReport ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      "Filter Logs"
+                      pick("Filter Logs", "Tapis Log")
                     )}
                   </button>
                   {reportLogs.length > 0 && (
@@ -532,7 +534,7 @@ export function MaintenanceAssetClient({
                       onClick={handlePrintReport}
                       className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors shadow-sm flex items-center gap-1.5"
                     >
-                      <Printer className="w-4 h-4" /> Print
+                      <Printer className="w-4 h-4" /> {pick("Print", "Cetak")}
                     </button>
                   )}
                 </div>
@@ -544,21 +546,21 @@ export function MaintenanceAssetClient({
                   <table className="w-full text-sm text-left text-gray-700">
                     <thead className="bg-gray-50 border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-500">
                       <tr>
-                        <th className="px-6 py-3">Date & Time</th>
-                        <th className="px-6 py-3">Asset Name</th>
-                        <th className="px-6 py-3">Location</th>
-                        <th className="px-6 py-3 text-center">Type</th>
-                        <th className="px-6 py-3 text-right">Quantity</th>
-                        <th className="px-6 py-3">Unit</th>
-                        <th className="px-6 py-3">Handled By</th>
-                        <th className="px-6 py-3">Remarks</th>
+                        <th className="px-6 py-3">{pick("Date & Time", "Tarikh & Masa")}</th>
+                        <th className="px-6 py-3">{pick("Asset Name", "Nama Aset")}</th>
+                        <th className="px-6 py-3">{pick("Location", "Lokasi")}</th>
+                        <th className="px-6 py-3 text-center">{pick("Type", "Jenis")}</th>
+                        <th className="px-6 py-3 text-right">{pick("Quantity", "Kuantiti")}</th>
+                        <th className="px-6 py-3">{pick("Unit", "Unit")}</th>
+                        <th className="px-6 py-3">{pick("Handled By", "Dikendalikan Oleh")}</th>
+                        <th className="px-6 py-3">{pick("Remarks", "Catatan")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 font-medium">
                       {reportLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-gray-50/50">
                           <td className="px-6 py-4 whitespace-nowrap text-gray-500">
-                            {new Date(log.createdAt).toLocaleString("en-GB")}
+                            {formatDateTime(log.createdAt)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap font-bold text-gray-900">
                             {log.item?.name}
@@ -570,7 +572,7 @@ export function MaintenanceAssetClient({
                             <span className={`px-2.5 py-1 rounded-full text-xs font-black tracking-wide uppercase ${
                               log.type === "IN" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
                             }`}>
-                              {log.type}
+                              {log.type === "IN" ? pick("IN", "MASUK") : pick("OUT", "KELUAR")}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right font-black text-gray-900">
@@ -598,8 +600,8 @@ export function MaintenanceAssetClient({
           <div className="bg-white rounded-2xl shadow-md border border-gray-200/60 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Active FMS Assets</h2>
-                <p className="text-gray-500 text-sm font-medium mt-0.5">Manage and track live NRHO asset quantities</p>
+                <h2 className="text-xl font-bold text-gray-900">{pick("Active FMS Assets", "Aset FMS Aktif")}</h2>
+                <p className="text-gray-500 text-sm font-medium mt-0.5">{pick("Manage and track live NRHO asset quantities", "Urus dan jejak kuantiti semasa aset NRHO")}</p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
                 {/* Location Filter Pills (Aligned in /grill-me) */}
@@ -615,7 +617,7 @@ export function MaintenanceAssetClient({
                           : "text-gray-500 hover:text-gray-900"
                       }`}
                     >
-                      {loc}
+                      {loc === "ALL" ? pick("ALL", "SEMUA") : loc}
                     </button>
                   ))}
                 </div>
@@ -623,7 +625,7 @@ export function MaintenanceAssetClient({
                   <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search asset or brand..."
+                    placeholder={pick("Search asset or brand...", "Cari aset atau jenama...")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold bg-white outline-none focus:border-blue-500"
@@ -636,21 +638,21 @@ export function MaintenanceAssetClient({
               <table className="w-full text-sm text-left text-gray-700">
                 <thead className="bg-gray-50 border-b border-gray-100 text-xs font-black uppercase tracking-wider text-gray-500 sticky top-0 z-10 shadow-xs">
                   <tr>
-                    <th className="px-6 py-3.5">Asset Name</th>
-                    <th className="px-6 py-3.5 text-center">Brand</th>
-                    <th className="px-6 py-3.5">Location</th>
-                    <th className="px-6 py-3.5 text-right">Current Stock</th>
-                    <th className="px-6 py-3.5">Unit</th>
-                    <th className="px-6 py-3.5 text-right">Price / Unit</th>
-                    <th className="px-6 py-3.5">Last Updated</th>
-                    <th className="px-6 py-3.5 text-center">Actions</th>
+                    <th className="px-6 py-3.5">{pick("Asset Name", "Nama Aset")}</th>
+                    <th className="px-6 py-3.5 text-center">{pick("Brand", "Jenama")}</th>
+                    <th className="px-6 py-3.5">{pick("Location", "Lokasi")}</th>
+                    <th className="px-6 py-3.5 text-right">{pick("Current Stock", "Stok Semasa")}</th>
+                    <th className="px-6 py-3.5">{pick("Unit", "Unit")}</th>
+                    <th className="px-6 py-3.5 text-right">{pick("Price / Unit", "Harga / Unit")}</th>
+                    <th className="px-6 py-3.5">{pick("Last Updated", "Kemas Kini Terakhir")}</th>
+                    <th className="px-6 py-3.5 text-center">{pick("Actions", "Tindakan")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
                   {filteredItems.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-6 py-10 text-center text-gray-500 font-medium bg-gray-50/20">
-                        No NRHO assets found. Click "Add Asset (IN)" to register new assets.
+                        {pick('No NRHO assets found. Click "Add Asset (IN)" to register new assets.', 'Tiada aset NRHO ditemui. Klik "Tambah Aset (MASUK)" untuk mendaftar aset baru.')}
                       </td>
                     </tr>
                   ) : (
@@ -701,7 +703,7 @@ export function MaintenanceAssetClient({
                           RM {(item.pricePerUnit || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-500 text-xs">
-                          {new Date(item.updatedAt).toLocaleString("en-GB")}
+                          {formatDateTime(item.updatedAt)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -712,7 +714,7 @@ export function MaintenanceAssetClient({
                                   handleOpenEditModal(item)
                                 }}
                                 className="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
-                                title="Edit Asset Master Details"
+                                title={pick("Edit Asset Master Details", "Edit Butiran Induk Aset")}
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
@@ -723,7 +725,7 @@ export function MaintenanceAssetClient({
                                 handleDeleteItem(item.id, item.name)
                               }}
                               className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-                              title="Delete Asset"
+                              title={pick("Delete Asset", "Padam Aset")}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -744,7 +746,7 @@ export function MaintenanceAssetClient({
             <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200">
               <div className="bg-blue-700 px-6 py-4 flex items-center justify-between text-white">
                 <h3 className="font-black uppercase tracking-wider text-sm flex items-center gap-2">
-                  <Plus className="w-5 h-5" /> Add Asset (IN) — NRHO
+                  <Plus className="w-5 h-5" /> {pick("Add Asset (IN) — NRHO", "Tambah Aset (MASUK) — NRHO")}
                 </h3>
                 <button onClick={() => setIsAddModalOpen(false)} className="text-white/80 hover:text-white">
                   <X className="w-5 h-5" />
@@ -761,7 +763,7 @@ export function MaintenanceAssetClient({
                     className="h-4 w-4 rounded text-blue-600 border-gray-300"
                   />
                   <label htmlFor="new-item-check" className="text-xs font-black uppercase text-gray-600 cursor-pointer">
-                    Register New Asset
+                    {pick("Register New Asset", "Daftar Aset Baru")}
                   </label>
                 </div>
 
@@ -769,20 +771,20 @@ export function MaintenanceAssetClient({
                   <>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Asset Name *</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Asset Name *", "Nama Aset *")}</label>
                         <input
                           type="text"
-                          placeholder="e.g. DESK FAN 16 INCH"
+                          placeholder={pick("e.g. DESK FAN 16 INCH", "cth. KIPAS MEJA 16 INCI")}
                           value={newItemName}
                           onChange={(e) => setNewItemName(e.target.value.toUpperCase())}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Brand / Manufacturer</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Brand / Manufacturer", "Jenama / Pengilang")}</label>
                         <input
                           type="text"
-                          placeholder="e.g. PANASONIC, KHIND"
+                          placeholder={pick("e.g. PANASONIC, KHIND", "cth. PANASONIC, KHIND")}
                           value={addBrand}
                           onChange={(e) => setAddBrand(e.target.value.toUpperCase())}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
@@ -791,7 +793,7 @@ export function MaintenanceAssetClient({
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Unit</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Unit", "Unit")}</label>
                         <select
                           value={addUnit}
                           onChange={(e) => setAddUnit(e.target.value)}
@@ -805,7 +807,7 @@ export function MaintenanceAssetClient({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Location</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Location", "Lokasi")}</label>
                         <select
                           value={addLocation}
                           onChange={(e) => setAddLocation(e.target.value)}
@@ -820,16 +822,16 @@ export function MaintenanceAssetClient({
                   </>
                 ) : (
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Select Asset</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Select Asset", "Pilih Aset")}</label>
                     <select
                       value={selectedAddItemId}
                       onChange={(e) => setSelectedAddItemId(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-blue-500"
                     >
-                      <option value="">-- Choose Existing Asset --</option>
+                      <option value="">{pick("-- Choose Existing Asset --", "-- Pilih Aset Sedia Ada --")}</option>
                       {items.map(item => (
                         <option key={item.id} value={item.id}>
-                          {item.name} {item.brand ? `[${item.brand}]` : ""} ({item.location}) ({item.quantity} {item.unit} available)
+                          {item.name} {item.brand ? `[${item.brand}]` : ""} ({item.location}) ({item.quantity} {item.unit} {pick("available", "tersedia")})
                         </option>
                       ))}
                     </select>
@@ -838,7 +840,7 @@ export function MaintenanceAssetClient({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Quantity</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Quantity", "Kuantiti")}</label>
                     <input
                       type="number"
                       min={1}
@@ -848,7 +850,7 @@ export function MaintenanceAssetClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Handled By</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Handled By", "Dikendalikan Oleh")}</label>
                     <div className="relative">
                       <User className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                       <input
@@ -863,12 +865,12 @@ export function MaintenanceAssetClient({
 
                 <div className="grid grid-cols-2 gap-4 items-start">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Total Price (RM)</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Total Price (RM)", "Jumlah Harga (RM)")}</label>
                     <input
                       type="number"
                       step="0.01"
                       min="0.01"
-                      placeholder="e.g. 250.00"
+                      placeholder={pick("e.g. 250.00", "cth. 250.00")}
                       value={addTotalPrice}
                       onChange={(e) => setAddTotalPrice(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-blue-500"
@@ -877,16 +879,16 @@ export function MaintenanceAssetClient({
                     {parseFloat(addTotalPrice) > 0 && addQty > 0 && (
                       <p className="mt-1 text-xs font-bold text-emerald-600 flex items-center gap-1">
                         <Tag className="w-3.5 h-3.5" />
-                        Calc: RM {(parseFloat(addTotalPrice) / addQty).toFixed(2)} / {isNewItem ? addUnit : (items.find(i => i.id === selectedAddItemId)?.unit || "unit")}
+                        {pick("Calc:", "Kiraan:")} RM {(parseFloat(addTotalPrice) / addQty).toFixed(2)} / {isNewItem ? addUnit : (items.find(i => i.id === selectedAddItemId)?.unit || "unit")}
                       </p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Asset Photo (optional)</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Asset Photo (optional)", "Foto Aset (pilihan)")}</label>
                     <div className="flex flex-col gap-1">
                       <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-lg cursor-pointer border border-blue-200 transition-colors w-full text-center">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>Choose File</span>
+                        <span>{pick("Choose File", "Pilih Fail")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -902,8 +904,8 @@ export function MaintenanceAssetClient({
                           className="sr-only"
                         />
                       </label>
-                      <p className="text-[11px] text-gray-500 truncate" title={addPhotoFile ? addPhotoFile.name : "No file chosen"}>
-                        {addPhotoFile ? addPhotoFile.name : "No file chosen"}
+                      <p className="text-[11px] text-gray-500 truncate" title={addPhotoFile ? addPhotoFile.name : pick("No file chosen", "Tiada fail dipilih")}>
+                        {addPhotoFile ? addPhotoFile.name : pick("No file chosen", "Tiada fail dipilih")}
                       </p>
                     </div>
                     {addPhotoPreview && (
@@ -913,11 +915,11 @@ export function MaintenanceAssetClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Remarks</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Remarks", "Catatan")}</label>
                   <div className="relative">
                     <MessageSquare className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                     <textarea
-                      placeholder="Enter asset serial number, invoice details, supplier etc."
+                      placeholder={pick("Enter asset serial number, invoice details, supplier etc.", "Masukkan nombor siri aset, butiran invois, pembekal dll.")}
                       value={addRemarks}
                       onChange={(e) => setAddRemarks(e.target.value.toUpperCase())}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500 h-20 resize-none"
@@ -931,7 +933,7 @@ export function MaintenanceAssetClient({
                     onClick={() => setIsAddModalOpen(false)}
                     className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-black uppercase tracking-wider"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -939,7 +941,7 @@ export function MaintenanceAssetClient({
                     className="flex-1 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     {submitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Add Asset
+                    {pick("Add Asset", "Tambah Aset")}
                   </button>
                 </div>
               </form>
@@ -953,7 +955,7 @@ export function MaintenanceAssetClient({
             <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200">
               <div className="bg-rose-600 px-6 py-4 flex items-center justify-between text-white">
                 <h3 className="font-black uppercase tracking-wider text-sm flex items-center gap-2">
-                  <Minus className="w-5 h-5" /> Withdraw Asset (OUT) — NRHO
+                  <Minus className="w-5 h-5" /> {pick("Withdraw Asset (OUT) — NRHO", "Keluarkan Aset (KELUAR) — NRHO")}
                 </h3>
                 <button onClick={() => setIsWithdrawModalOpen(false)} className="text-white/80 hover:text-white">
                   <X className="w-5 h-5" />
@@ -962,16 +964,16 @@ export function MaintenanceAssetClient({
 
               <form onSubmit={handleWithdrawStock} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Select Asset</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Select Asset", "Pilih Aset")}</label>
                   <select
                     value={selectedWithdrawItemId}
                     onChange={(e) => setSelectedWithdrawItemId(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-rose-500"
                   >
-                    <option value="">-- Choose Asset --</option>
+                    <option value="">{pick("-- Choose Asset --", "-- Pilih Aset --")}</option>
                     {items.map(item => (
                       <option key={item.id} value={item.id} disabled={item.quantity === 0}>
-                        {item.name} {item.brand ? `[${item.brand}]` : ""} ({item.location}) ({item.quantity} {item.unit} available) {item.quantity === 0 ? "(OUT OF STOCK)" : ""}
+                        {item.name} {item.brand ? `[${item.brand}]` : ""} ({item.location}) ({item.quantity} {item.unit} {pick("available", "tersedia")}) {item.quantity === 0 ? pick("(OUT OF STOCK)", "(KEHABISAN STOK)") : ""}
                       </option>
                     ))}
                   </select>
@@ -979,7 +981,7 @@ export function MaintenanceAssetClient({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Quantity</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Quantity", "Kuantiti")}</label>
                     <input
                       type="number"
                       min={1}
@@ -989,7 +991,7 @@ export function MaintenanceAssetClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Handled By</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Handled By", "Dikendalikan Oleh")}</label>
                     <div className="relative">
                       <User className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                       <input
@@ -1003,11 +1005,11 @@ export function MaintenanceAssetClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Remarks</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Remarks", "Catatan")}</label>
                   <div className="relative">
                     <MessageSquare className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                     <textarea
-                      placeholder="Who took the asset / destination area?"
+                      placeholder={pick("Who took the asset / destination area?", "Siapa yang mengambil aset / kawasan destinasi?")}
                       value={withdrawRemarks}
                       onChange={(e) => setWithdrawRemarks(e.target.value.toUpperCase())}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-rose-500 h-20 resize-none"
@@ -1021,7 +1023,7 @@ export function MaintenanceAssetClient({
                     onClick={() => setIsWithdrawModalOpen(false)}
                     className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-black uppercase tracking-wider"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -1029,7 +1031,7 @@ export function MaintenanceAssetClient({
                     className="flex-1 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     {submitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Withdraw Asset
+                    {pick("Withdraw Asset", "Keluarkan Aset")}
                   </button>
                 </div>
               </form>
@@ -1093,7 +1095,7 @@ export function MaintenanceAssetClient({
                 <div className="flex items-center gap-2">
                   <Pencil className="w-5 h-5 text-blue-400" />
                   <h3 className="font-black uppercase tracking-wider text-sm">
-                    Edit Asset Master Details — NRHO
+                    {pick("Edit Asset Master Details — NRHO", "Edit Butiran Induk Aset — NRHO")}
                   </h3>
                 </div>
                 <button
@@ -1110,7 +1112,7 @@ export function MaintenanceAssetClient({
               <form onSubmit={handleSaveEditMaster} className="p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                    Asset Name *
+                    {pick("Asset Name *", "Nama Aset *")}
                   </label>
                   <input
                     type="text"
@@ -1118,30 +1120,30 @@ export function MaintenanceAssetClient({
                     value={editName}
                     onChange={(e) => setEditName(e.target.value.toUpperCase())}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
-                    placeholder="e.g. DESK FAN 16 INCH"
+                    placeholder={pick("e.g. DESK FAN 16 INCH", "cth. KIPAS MEJA 16 INCI")}
                   />
                   <p className="text-[11px] text-gray-400 mt-1">
-                    Standardized in capital letters. Rename carefully as it affects asset logs.
+                    {pick("Standardized in capital letters. Rename carefully as it affects asset logs.", "Diseragamkan dalam huruf besar. Tukar nama dengan teliti kerana ia mempengaruhi log aset.")}
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                    Brand / Manufacturer
+                    {pick("Brand / Manufacturer", "Jenama / Pengilang")}
                   </label>
                   <input
                     type="text"
                     value={editBrand}
                     onChange={(e) => setEditBrand(e.target.value.toUpperCase())}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
-                    placeholder="e.g. PANASONIC, KHIND"
+                    placeholder={pick("e.g. PANASONIC, KHIND", "cth. PANASONIC, KHIND")}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                      Unit
+                      {pick("Unit", "Unit")}
                     </label>
                     <select
                       value={editUnit}
@@ -1158,7 +1160,7 @@ export function MaintenanceAssetClient({
 
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                      Location
+                      {pick("Location", "Lokasi")}
                     </label>
                     <select
                       value={editLocation}
@@ -1181,7 +1183,7 @@ export function MaintenanceAssetClient({
                     }}
                     className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-xs font-black uppercase tracking-wider transition-colors"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -1189,7 +1191,7 @@ export function MaintenanceAssetClient({
                     className="flex-1 px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     {editSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Save Changes
+                    {pick("Save Changes", "Simpan Perubahan")}
                   </button>
                 </div>
               </form>

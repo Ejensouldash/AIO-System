@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client"
 import { uploadMaintenanceItemPhoto } from "@/lib/maintenance-r2"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { MAX_BLANK_QR_BATCH_SIZE } from "@/lib/asset-constants"
+import { getServerI18n } from "@/lib/i18n/server"
 
 async function lockAssetTagSequence(tx: Prisma.TransactionClient) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(1747986918, 1)`
@@ -60,27 +61,35 @@ export async function getNextAssetTag(): Promise<string> {
 }
 
 export async function generateAssetTag(departmentId: string | null, assetType: string) {
+  const { pick } = await getServerI18n()
   try {
     const tag = await getNextAssetTag()
     return { success: true, tag }
   } catch (error: any) {
     console.error("Failed to generate asset tag:", error)
-    return { success: false, error: "Failed to generate tag" }
+    return { success: false, error: pick("Failed to generate tag", "Gagal menjana tag aset") }
   }
 }
 
 export async function createBlankAssetQrs(departmentId: string, quantity: number) {
+  const { pick } = await getServerI18n()
   const access = await getAccessInfo()
   if (!access || !hasAnyModule(access, ["ASSETS"])) {
-    return { success: false as const, error: "Unauthorized" }
+    return { success: false as const, error: pick("Unauthorized", "Tidak dibenarkan") }
   }
 
   if (!departmentId || typeof departmentId !== "string") {
-    return { success: false as const, error: "Select a department." }
+    return { success: false as const, error: pick("Select a department.", "Sila pilih jabatan.") }
   }
 
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_BLANK_QR_BATCH_SIZE) {
-    return { success: false as const, error: `Quantity must be between 1 and ${MAX_BLANK_QR_BATCH_SIZE}.` }
+    return {
+      success: false as const,
+      error: pick(
+        `Quantity must be between 1 and ${MAX_BLANK_QR_BATCH_SIZE}.`,
+        `Kuantiti mestilah antara 1 hingga ${MAX_BLANK_QR_BATCH_SIZE}.`
+      ),
+    }
   }
 
   try {
@@ -89,7 +98,10 @@ export async function createBlankAssetQrs(departmentId: string, quantity: number
       select: { id: true },
     })
     if (!department) {
-      return { success: false as const, error: "The selected department was not found." }
+      return {
+        success: false as const,
+        error: pick("The selected department was not found.", "Jabatan yang dipilih tidak ditemui."),
+      }
     }
 
     const createdAssets = await prisma.$transaction(async tx => {
@@ -129,15 +141,28 @@ export async function createBlankAssetQrs(departmentId: string, quantity: number
     return { success: true as const, assets: createdAssets }
   } catch (error) {
     console.error("Failed to create blank asset QR codes:", error)
-    return { success: false as const, error: error instanceof Error ? `Failed to create blank QR codes: ${error.message}` : "Failed to create blank QR codes. Please try again." }
+    return {
+      success: false as const,
+      error:
+        error instanceof Error
+          ? pick(
+              `Failed to create blank QR codes: ${error.message}`,
+              `Gagal mencipta kod QR kosong: ${error.message}`
+            )
+          : pick(
+              "Failed to create blank QR codes. Please try again.",
+              "Gagal mencipta kod QR kosong. Sila cuba lagi."
+            ),
+    }
   }
 }
 
 export async function uploadAssetPhotoAction(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
+  const { pick } = await getServerI18n()
   try {
     const file = formData.get("photo") as File
     if (!file) {
-      return { success: false, error: "No photo file provided." }
+      return { success: false, error: pick("No photo file provided.", "Tiada fail gambar diberikan.") }
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -146,11 +171,15 @@ export async function uploadAssetPhotoAction(formData: FormData): Promise<{ succ
     return { success: true, url }
   } catch (error: any) {
     console.error("Failed to upload asset photo:", error)
-    return { success: false, error: error.message || "Failed to upload photo." }
+    return {
+      success: false,
+      error: error.message || pick("Failed to upload photo.", "Gagal memuat naik gambar."),
+    }
   }
 }
 
 export async function createAsset(data: any) {
+  const { pick } = await getServerI18n()
   try {
     let status = (data.status as AssetStatus) || AssetStatus.AVAILABLE
     if (!data.status && data.condition) {
@@ -193,13 +222,20 @@ export async function createAsset(data: any) {
   } catch (error: any) {
     console.error("Failed to create asset:", error)
     if (error.code === 'P2002') {
-      return { success: false, error: "Asset Tag already exists in the system." }
+      return {
+        success: false,
+        error: pick("Asset Tag already exists in the system.", "Tag Aset sudah wujud dalam sistem."),
+      }
     }
-    return { success: false, error: error.message || "Failed to create asset" }
+    return {
+      success: false,
+      error: error.message || pick("Failed to create asset", "Gagal mencipta aset"),
+    }
   }
 }
 
 export async function updateAsset(id: string, data: any) {
+  const { pick } = await getServerI18n()
   try {
     let status = data.status as AssetStatus | undefined
     if (!status && data.condition) {
@@ -242,11 +278,15 @@ export async function updateAsset(id: string, data: any) {
     return { success: true, data: asset }
   } catch (error: any) {
     console.error("Failed to update asset:", error)
-    return { success: false, error: error.message || "Failed to update asset" }
+    return {
+      success: false,
+      error: error.message || pick("Failed to update asset", "Gagal mengemas kini aset"),
+    }
   }
 }
 
 export async function deleteAsset(id: string) {
+  const { pick } = await getServerI18n()
   try {
     await prisma.asset.delete({
       where: { id }
@@ -255,20 +295,24 @@ export async function deleteAsset(id: string) {
     revalidatePath("/dashboard/assets/list")
     return { success: true }
   } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete asset" }
+    return {
+      success: false,
+      error: error.message || pick("Failed to delete asset", "Gagal memadam aset"),
+    }
   }
 }
 
 export async function createAssetDepartment(input: { name: string; code?: string | null }) {
+  const { pick } = await getServerI18n()
   const access = await getAccessInfo()
   if (!access || !hasAnyModule(access, ["ASSETS"])) {
-    return { success: false as const, error: "Unauthorized" }
+    return { success: false as const, error: pick("Unauthorized", "Tidak dibenarkan") }
   }
 
   const name = input.name?.trim()
   const code = input.code?.trim().toUpperCase() || null
   if (!name) {
-    return { success: false as const, error: "Department name is required." }
+    return { success: false as const, error: pick("Department name is required.", "Nama jabatan diperlukan.") }
   }
 
   try {
@@ -276,13 +320,25 @@ export async function createAssetDepartment(input: { name: string; code?: string
       where: { name: { equals: name, mode: "insensitive" } },
     })
     if (existingByName) {
-      return { success: false as const, error: `Department "${existingByName.name}" already exists.` }
+      return {
+        success: false as const,
+        error: pick(
+          `Department "${existingByName.name}" already exists.`,
+          `Jabatan "${existingByName.name}" sudah wujud.`
+        ),
+      }
     }
 
     if (code) {
       const existingByCode = await prisma.department.findUnique({ where: { code } })
       if (existingByCode) {
-        return { success: false as const, error: `Department code "${code}" is already in use by ${existingByCode.name}.` }
+        return {
+          success: false as const,
+          error: pick(
+            `Department code "${code}" is already in use by ${existingByCode.name}.`,
+            `Kod jabatan "${code}" sudah digunakan oleh ${existingByCode.name}.`
+          ),
+        }
       }
     }
 
@@ -297,7 +353,10 @@ export async function createAssetDepartment(input: { name: string; code?: string
     return { success: true as const, data: department }
   } catch (error: any) {
     console.error("Failed to create department:", error)
-    return { success: false as const, error: error.message || "Failed to create department." }
+    return {
+      success: false as const,
+      error: error.message || pick("Failed to create department.", "Gagal mencipta jabatan."),
+    }
   }
 }
 
@@ -307,14 +366,15 @@ export async function createAssetLocation(input: {
   city?: string | null
   state?: string | null
 }) {
+  const { pick } = await getServerI18n()
   const access = await getAccessInfo()
   if (!access || !hasAnyModule(access, ["ASSETS"])) {
-    return { success: false as const, error: "Unauthorized" }
+    return { success: false as const, error: pick("Unauthorized", "Tidak dibenarkan") }
   }
 
   const name = input.name?.trim()
   if (!name) {
-    return { success: false as const, error: "Location name is required." }
+    return { success: false as const, error: pick("Location name is required.", "Nama lokasi diperlukan.") }
   }
 
   try {
@@ -322,7 +382,13 @@ export async function createAssetLocation(input: {
       where: { name: { equals: name, mode: "insensitive" } },
     })
     if (existing) {
-      return { success: false as const, error: `Location "${existing.name}" already exists.` }
+      return {
+        success: false as const,
+        error: pick(
+          `Location "${existing.name}" already exists.`,
+          `Lokasi "${existing.name}" sudah wujud.`
+        ),
+      }
     }
 
     const location = await prisma.location.create({
@@ -340,6 +406,9 @@ export async function createAssetLocation(input: {
     return { success: true as const, data: location }
   } catch (error: any) {
     console.error("Failed to create location:", error)
-    return { success: false as const, error: error.message || "Failed to create location." }
+    return {
+      success: false as const,
+      error: error.message || pick("Failed to create location.", "Gagal mencipta lokasi."),
+    }
   }
 }

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Plus, FileText, ArrowRight, PackageSearch, Ban, PackageOpen, History } from "lucide-react"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { listRawMaterialReports } from "@/app/actions/warehouseRawMaterial"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const dmy = (d: Date) => {
   const iso = new Date(d).toISOString().split("T")[0]
@@ -16,6 +17,7 @@ export default async function RawMaterialListPage() {
   const access = await getAccessInfo()
   if (!access) redirect("/login")
   if (!hasAnyModule(access, ["WAREHOUSE", "RAW_MATERIAL_WITHDRAWAL"])) redirect("/forms")
+  const { pick } = await getServerI18n()
 
   // Production staff hold RAW_MATERIAL_WITHDRAWAL only. They take stock and see the record; they
   // do not file the warehouse's own form.
@@ -28,9 +30,9 @@ export default async function RawMaterialListPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black uppercase tracking-tight">Daily Raw Material (Warehouse)</h2>
+          <h2 className="text-xl font-black uppercase tracking-tight">{pick("Daily Raw Material (Warehouse)", "Bahan Mentah Harian (Gudang)")}</h2>
           <p className="text-sm text-gray-500 font-medium">
-            SGMP/15/DRM (W) · Rev 3 · Baki bahan mentah warehouse dan stock out ke production.
+            {pick("SGMP/15/DRM (W) · Rev 3 · Warehouse raw material balances and stock out to production.", "SGMP/15/DRM (W) · Rev 3 · Baki bahan mentah gudang dan stok keluar ke pengeluaran.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -38,20 +40,20 @@ export default async function RawMaterialListPage() {
             href="/forms/warehouse/reports/raw-material/withdraw/history"
             className="inline-flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 text-xs font-black uppercase tracking-wide"
           >
-            <History className="w-4 h-4" /> Sejarah Ambil
+            <History className="w-4 h-4" /> {pick("Withdrawal History", "Sejarah Pengeluaran")}
           </Link>
           <Link
             href="/forms/warehouse/reports/raw-material/withdraw"
             className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm"
           >
-            <PackageOpen className="w-4 h-4" /> Material Withdrawal
+            <PackageOpen className="w-4 h-4" /> {pick("Material Withdrawal", "Pengeluaran Bahan Mentah")}
           </Link>
           {canFileReport && (
             <Link
               href="/forms/warehouse/reports/raw-material/new"
               className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm"
             >
-              <Plus className="w-4 h-4" /> New Form
+              <Plus className="w-4 h-4" /> {pick("New Form", "Borang Baharu")}
             </Link>
           )}
         </div>
@@ -60,10 +62,12 @@ export default async function RawMaterialListPage() {
       {reports.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 flex flex-col items-center text-center">
           <PackageSearch className="w-10 h-10 text-gray-300 mb-3" />
-          <p className="text-sm font-bold text-gray-500">No reports recorded yet.</p>
+          <p className="text-sm font-bold text-gray-500">{pick("No reports recorded yet.", "Tiada laporan direkodkan lagi.")}</p>
           <p className="text-xs text-gray-400 mt-1 max-w-md">
-            The first report starts with an empty Balance In Warehouse. Subsequently, each new report
-            automatically carries forward the balance from the preceding submission.
+            {pick(
+              "The first report starts with an empty Balance In Warehouse. Subsequently, each new report automatically carries forward the balance from the preceding submission.",
+              "Laporan pertama bermula dengan Baki Di Gudang kosong. Seterusnya, setiap laporan baharu akan membawa ke hadapan baki daripada penghantaran terdahulu secara automatik."
+            )}
           </p>
         </div>
       ) : (
@@ -72,14 +76,14 @@ export default async function RawMaterialListPage() {
             <table className="w-full min-w-[820px]">
               <thead className="bg-gray-50">
                 <tr className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                  <th className="px-4 py-3 text-left">Date</th>
-                  <th className="px-4 py-3 text-left">Shift</th>
+                  <th className="px-4 py-3 text-left">{pick("Date", "Tarikh")}</th>
+                  <th className="px-4 py-3 text-left">{pick("Shift", "Syif")}</th>
                   <th className="px-4 py-3 text-left">#</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-right">Lines</th>
-                  <th className="px-4 py-3 text-right">Total Stock Out</th>
-                  <th className="px-4 py-3 text-left">Generated DO</th>
-                  <th className="px-4 py-3 text-left">Prepared By</th>
+                  <th className="px-4 py-3 text-left">{pick("Status", "Status")}</th>
+                  <th className="px-4 py-3 text-right">{pick("Lines", "Baris")}</th>
+                  <th className="px-4 py-3 text-right">{pick("Total Stock Out", "Jumlah Stok Keluar")}</th>
+                  <th className="px-4 py-3 text-left">{pick("Generated DO", "DO Dijana")}</th>
+                  <th className="px-4 py-3 text-left">{pick("Prepared By", "Disediakan Oleh")}</th>
                   <th className="px-4 py-3 w-[60px]" />
                 </tr>
               </thead>
@@ -112,11 +116,11 @@ export default async function RawMaterialListPage() {
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-[10px] font-black"
                             title={r.voidReason || undefined}
                           >
-                            <Ban className="w-3 h-3" /> VOID
+                            <Ban className="w-3 h-3" /> {pick("VOID", "BATAL")}
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                            ACTIVE
+                            {pick("ACTIVE", "AKTIF")}
                           </span>
                         )}
                       </td>
@@ -126,7 +130,7 @@ export default async function RawMaterialListPage() {
                       </td>
                       <td className="px-4 py-3">
                         {isVoid ? (
-                          <span className="text-[11px] text-gray-400 font-bold italic">DO discarded</span>
+                          <span className="text-[11px] text-gray-400 font-bold italic">{pick("DO discarded", "DO dibatalkan")}</span>
                         ) : (r.linkedDoNumber || r.referenceDoNumber) ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700">
                             <ArrowRight className="w-3 h-3" />
@@ -141,7 +145,7 @@ export default async function RawMaterialListPage() {
                         <Link
                           href={`/forms/warehouse/reports/raw-material/${r.id}`}
                           className="inline-flex text-gray-400 hover:text-indigo-600"
-                          title="View"
+                          title={pick("View", "Lihat")}
                         >
                           <FileText className="w-4 h-4" />
                         </Link>

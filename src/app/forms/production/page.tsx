@@ -8,12 +8,14 @@ import { FormsTabs } from "@/components/forms/FormsTabs"
 import { prisma } from "@/lib/prisma"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { ProductionReportsTable } from "@/components/forms/ProductionReportsTable"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const metadata = {
   title: "Production Dashboard",
 }
 
 async function AsyncReportsTable({ currentPage, pageSize }: { currentPage: number; pageSize: number }) {
+  const { pick } = await getServerI18n()
   const [totalReports, reports] = await Promise.all([
     prisma.dailyReport.count(),
     prisma.dailyReport.findMany({
@@ -38,8 +40,8 @@ async function AsyncReportsTable({ currentPage, pageSize }: { currentPage: numbe
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center flex flex-col items-center">
         <ClipboardList className="h-12 w-12 text-gray-300 mb-3" />
-        <h3 className="text-lg font-medium text-gray-900">No Reports Found</h3>
-        <p className="text-gray-500 mt-1">Production reports submitted via the KAR Daily Report will appear here.</p>
+        <h3 className="text-lg font-medium text-gray-900">{pick("No Reports Found", "Tiada Laporan Ditemui")}</h3>
+        <p className="text-gray-500 mt-1">{pick("Production reports submitted via the KAR Daily Report will appear here.", "Laporan pengeluaran yang dihantar melalui Laporan Harian KAR akan dipaparkan di sini.")}</p>
       </div>
     )
   }
@@ -82,6 +84,7 @@ export default async function ProductionDashboard(props: {
     redirect("/forms")
   }
 
+  const { pick } = await getServerI18n()
   const hasHandoverAccess = hasAnyModule(access, ["HANDOVER"])
 
   return (
@@ -92,10 +95,10 @@ export default async function ProductionDashboard(props: {
             <ClipboardList className="h-10 w-10 text-indigo-700" />
             <div>
               <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter text-gray-900">
-                Production Dashboard
+                {pick("Production Dashboard", "Papan Pemuka Pengeluaran")}
               </h1>
               <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">
-                Forms & Logging
+                {pick("Forms & Logging", "Borang & Rekod")}
               </p>
             </div>
           </div>
@@ -110,15 +113,15 @@ export default async function ProductionDashboard(props: {
             <div className="relative z-10 mb-8">
               <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-amber-500/30 border border-amber-400/30 text-amber-100 text-xs font-bold uppercase tracking-widest mb-6 shadow-sm">
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 mr-2 animate-pulse"></span>
-                Raw Materials
+                {pick("Raw Materials", "Bahan Mentah")}
               </div>
-              <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">Transfer In Forms</h2>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">{pick("Transfer In Forms", "Borang Pindahan Masuk")}</h2>
               <p className="text-amber-200 text-base font-medium max-w-md">
-                Log real-time Delivery Orders (DO) for raw materials as they arrive from suppliers.
+                {pick("Log real-time Delivery Orders (DO) for raw materials as they arrive from suppliers.", "Rekod Pesanan Penghantaran (DO) masa nyata bagi bahan mentah sebaik tiba daripada pembekal.")}
               </p>
             </div>
             <Link href="/forms/production/transfer-in" className="group flex items-center justify-center w-full bg-white text-amber-900 px-8 py-4 rounded-xl font-black text-lg hover:bg-amber-50 transition-colors shadow-lg uppercase tracking-wider">
-              <PackagePlus className="h-6 w-6 mr-3" /> Log Incoming Stock
+              <PackagePlus className="h-6 w-6 mr-3" /> {pick("Log Incoming Stock", "Rekod Stok Masuk")}
             </Link>
           </div>
 
@@ -126,15 +129,15 @@ export default async function ProductionDashboard(props: {
             <div className="relative z-10 mb-8">
               <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-indigo-100 text-xs font-bold uppercase tracking-widest mb-6 shadow-sm">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-400 mr-2 animate-pulse"></span>
-                Production Module
+                {pick("Production Module", "Modul Pengeluaran")}
               </div>
-              <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">Daily KAR</h2>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">{pick("Daily KAR", "Laporan Harian KAR")}</h2>
               <p className="text-indigo-200 text-base font-medium max-w-md">
-                End-of-shift production logs, auto-syncing carry forward inventory to the warehouse.
+                {pick("End-of-shift production logs, auto-syncing carry forward inventory to the warehouse.", "Rekod pengeluaran akhir syif dengan penyelarasan automatik baki inventori ke gudang.")}
               </p>
             </div>
             <Link href="/forms/production/daily-report" className="group flex items-center justify-center w-full bg-white text-indigo-900 px-8 py-4 rounded-xl font-black text-lg hover:bg-indigo-50 transition-colors shadow-lg uppercase tracking-wider">
-              <ClipboardList className="h-6 w-6 mr-3" /> Start Shift Report
+              <ClipboardList className="h-6 w-6 mr-3" /> {pick("Start Shift Report", "Mula Laporan Syif")}
             </Link>
           </div>
 
@@ -143,15 +146,15 @@ export default async function ProductionDashboard(props: {
               <div className="relative z-10 mb-8">
                 <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-emerald-500/30 border border-emerald-400/30 text-emerald-100 text-xs font-bold uppercase tracking-widest mb-6 shadow-sm">
                   <span className="w-2.5 h-2.5 rounded-full bg-green-400 mr-2 animate-pulse"></span>
-                  Finished Goods
+                  {pick("Finished Goods", "Barang Siap")}
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">Handover Form</h2>
+                <h2 className="text-3xl sm:text-4xl font-black tracking-tight mb-3">{pick("Handover Form", "Borang Serahan")}</h2>
                 <p className="text-emerald-200 text-base font-medium max-w-md">
-                  Production Handover Form to transfer finished goods to the warehouse and log direct deductions.
+                  {pick("Production Handover Form to transfer finished goods to the warehouse and log direct deductions.", "Borang Serahan Pengeluaran untuk memindahkan barang siap ke gudang dan merekod potongan terus.")}
                 </p>
               </div>
               <Link href="/forms/production/handover/new" className="group flex items-center justify-center w-full bg-white text-emerald-900 px-8 py-4 rounded-xl font-black text-lg hover:bg-emerald-50 transition-colors shadow-lg uppercase tracking-wider">
-                <ClipboardList className="h-6 w-6 mr-3" /> Create Handover
+                <ClipboardList className="h-6 w-6 mr-3" /> {pick("Create Handover", "Cipta Serahan")}
               </Link>
             </div>
           )}
@@ -160,7 +163,7 @@ export default async function ProductionDashboard(props: {
         <div className="mb-6 flex items-center justify-between mt-12">
           <h2 className="text-2xl font-black uppercase tracking-tight text-gray-900 flex items-center">
             <ClipboardList className="w-6 h-6 mr-3 text-indigo-600" />
-            Submitted Daily Reports
+            {pick("Submitted Daily Reports", "Laporan Harian Dihantar")}
           </h2>
         </div>
         

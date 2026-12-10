@@ -3,11 +3,13 @@
 import { Search } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useDebouncedCallback } from "use-debounce"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
-export function SearchInput({ placeholder = "Search..." }: { placeholder?: string }) {
+export function SearchInput({ placeholder }: { placeholder?: string }) {
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const { replace } = useRouter()
+  const { t } = useI18n()
 
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams)
@@ -25,11 +27,11 @@ export function SearchInput({ placeholder = "Search..." }: { placeholder?: strin
   return (
     <div className="relative flex flex-1 flex-shrink-0">
       <label htmlFor="search" className="sr-only">
-        Search
+        {t("common.search")}
       </label>
       <input
         className="peer block w-full rounded-md border border-gray-200 py-[9px] pl-10 text-sm outline-2 placeholder:text-gray-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-sm"
-        placeholder={placeholder}
+        placeholder={placeholder || t("common.searchPlaceholder")}
         onChange={(e) => handleSearch(e.target.value)}
         defaultValue={searchParams.get("query")?.toString()}
       />

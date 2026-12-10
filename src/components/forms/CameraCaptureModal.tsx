@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react"
 import { Camera, RefreshCw, X, Check, Image as ImageIcon, AlertCircle, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface CameraCaptureModalProps {
   isOpen: boolean
@@ -14,8 +15,10 @@ export function CameraCaptureModal({
   isOpen,
   onClose,
   onCapture,
-  title = "Capture Asset Photo"
+  title
 }: CameraCaptureModalProps) {
+  const { pick } = useI18n()
+  const resolvedTitle = title || pick("Capture Asset Photo", "Ambil Foto Aset")
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [capturedPhotoUrl, setCapturedPhotoUrl] = useState<string | null>(null)
   const [capturedFile, setCapturedFile] = useState<File | null>(null)
@@ -69,8 +72,8 @@ export function CameraCaptureModal({
       console.error("Camera access error:", err)
       setError(
         err.name === "NotAllowedError" || err.name === "PermissionDeniedError"
-          ? "Camera permission was denied. Please allow camera permissions in your browser or choose a file from your device below."
-          : "Unable to access camera on this device. You can choose a photo from your device instead."
+          ? pick("Camera permission was denied. Please allow camera permissions in your browser or choose a file from your device below.", "Kebenaran kamera ditolak. Sila benarkan akses kamera dalam pelayar anda atau pilih fail daripada peranti anda di bawah.")
+          : pick("Unable to access camera on this device. You can choose a photo from your device instead.", "Tidak dapat mengakses kamera pada peranti ini. Anda boleh memilih foto daripada peranti anda sebaliknya.")
       )
     } finally {
       setIsLoading(false)
@@ -187,8 +190,8 @@ export function CameraCaptureModal({
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm tracking-tight">{title}</h3>
-              <p className="text-xs text-slate-400">Position the asset clearly within the frame</p>
+              <h3 className="font-bold text-sm tracking-tight">{resolvedTitle}</h3>
+              <p className="text-xs text-slate-400">{pick("Position the asset clearly within the frame", "Letakkan aset dengan jelas di dalam bingkai")}</p>
             </div>
           </div>
           <button
@@ -204,7 +207,7 @@ export function CameraCaptureModal({
           {isLoading && !capturedPhotoUrl && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20 gap-3">
               <Loader2 className="w-8 h-8 text-teal-400 animate-spin" />
-              <p className="text-xs font-semibold text-slate-300">Starting camera...</p>
+              <p className="text-xs font-semibold text-slate-300">{pick("Starting camera...", "Memulakan kamera...")}</p>
             </div>
           )}
 
@@ -217,7 +220,7 @@ export function CameraCaptureModal({
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition shadow-sm"
               >
-                <ImageIcon className="w-4 h-4" /> Choose from Device
+                <ImageIcon className="w-4 h-4" /> {pick("Choose from Device", "Pilih dari Peranti")}
               </button>
             </div>
           ) : capturedPhotoUrl ? (
@@ -255,7 +258,7 @@ export function CameraCaptureModal({
               type="button"
               onClick={toggleCamera}
               className="absolute top-3 right-3 p-2 bg-black/60 hover:bg-black/90 text-white rounded-full backdrop-blur-sm border border-white/20 transition z-10"
-              title="Switch camera"
+              title={pick("Switch camera", "Tukar kamera")}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -279,7 +282,7 @@ export function CameraCaptureModal({
                 onClick={() => fileInputRef.current?.click()}
                 className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
               >
-                <ImageIcon className="w-4 h-4" /> Gallery
+                <ImageIcon className="w-4 h-4" /> {pick("Gallery", "Galeri")}
               </button>
 
               <button
@@ -288,7 +291,7 @@ export function CameraCaptureModal({
                 onClick={takeSnapshot}
                 className="flex-1 py-3 bg-teal-500 hover:bg-teal-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2"
               >
-                <Camera className="w-5 h-5" /> Capture Photo
+                <Camera className="w-5 h-5" /> {pick("Capture Photo", "Ambil Foto")}
               </button>
             </>
           ) : (
@@ -298,7 +301,7 @@ export function CameraCaptureModal({
                 onClick={handleRetake}
                 className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2"
               >
-                <RefreshCw className="w-4 h-4" /> Retake
+                <RefreshCw className="w-4 h-4" /> {pick("Retake", "Ambil Semula")}
               </button>
 
               <button
@@ -306,7 +309,7 @@ export function CameraCaptureModal({
                 onClick={handleConfirm}
                 className="flex-1 py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs rounded-xl transition shadow-md flex items-center justify-center gap-2"
               >
-                <Check className="w-4 h-4" /> Use Photo
+                <Check className="w-4 h-4" /> {pick("Use Photo", "Guna Foto")}
               </button>
             </>
           )}

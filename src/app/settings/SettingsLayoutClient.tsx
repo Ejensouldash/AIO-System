@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { ProfileForm, GlobalSettingsForm } from "./SettingsClient"
 import { User, Settings } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Tab = {
   id: string
@@ -25,20 +26,21 @@ export function SettingsLayoutClient({
   isTrueSuperAdmin: boolean
 }) {
   const [activeTab, setActiveTab] = useState("PROFILE")
+  const { t } = useI18n()
 
   const tabs: Tab[] = [
     {
       id: "PROFILE",
-      name: "My Profile",
-      description: "Manage personal profile and password",
+      name: t("auth.myProfile"),
+      description: t("auth.myProfileDesc"),
       icon: User,
     },
     ...(isSuperAdmin
       ? [
           {
             id: "CONFIG",
-            name: "Global Configuration",
-            description: "Company branding and system settings",
+            name: t("auth.globalConfig"),
+            description: t("auth.globalConfigDesc"),
             icon: Settings,
             adminOnly: true,
           },
@@ -76,7 +78,7 @@ export function SettingsLayoutClient({
                   <span className="text-[13px] tracking-tight leading-tight">{tab.name}</span>
                   {tab.adminOnly && (
                     <span className="text-[9px] text-indigo-600 font-bold uppercase tracking-wider mt-0.5">
-                      Admin
+                      {t("auth.adminBadge")}
                     </span>
                   )}
                 </div>

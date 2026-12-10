@@ -9,14 +9,39 @@ import {
 import { QRScannerModal } from "@/components/forms/QRScannerModal"
 import { recordWithdrawal } from "@/app/actions/rawMaterialWithdrawal"
 import type { LiveStockRow } from "@/lib/warehouse/withdrawalService"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type CartLine = { key: string; qty: string }
 
 const PURPOSES = [
-  { id: "PRODUCTION", label: "Production Use", note: "Transfers directly into Daily Shift Report" },
-  { id: "DISPOSAL", label: "Disposal / Damaged", note: "Deducts warehouse stock only, not transferred to production" },
-  { id: "RETURN", label: "Return to Supplier", note: "Deducts warehouse stock only, not transferred to production" },
-  { id: "ADJUSTMENT", label: "Stock Adjustment", note: "Deducts warehouse stock only, not transferred to production" },
+  {
+    id: "PRODUCTION",
+    label: "Production Use",
+    labelMs: "Kegunaan Pengeluaran",
+    note: "Transfers directly into Daily Shift Report",
+    noteMs: "Dipindahkan terus ke Laporan Syif Harian",
+  },
+  {
+    id: "DISPOSAL",
+    label: "Disposal / Damaged",
+    labelMs: "Pelupusan / Rosak",
+    note: "Deducts warehouse stock only, not transferred to production",
+    noteMs: "Menolak stok gudang sahaja, tidak dipindahkan ke pengeluaran",
+  },
+  {
+    id: "RETURN",
+    label: "Return to Supplier",
+    labelMs: "Pulangan ke Pembekal",
+    note: "Deducts warehouse stock only, not transferred to production",
+    noteMs: "Menolak stok gudang sahaja, tidak dipindahkan ke pengeluaran",
+  },
+  {
+    id: "ADJUSTMENT",
+    label: "Stock Adjustment",
+    labelMs: "Pelarasan Stok",
+    note: "Deducts warehouse stock only, not transferred to production",
+    noteMs: "Menolak stok gudang sahaja, tidak dipindahkan ke pengeluaran",
+  },
 ] as const
 
 const n = (v: string) => {
@@ -44,6 +69,7 @@ export function WithdrawForm({
   canBackdate: boolean
 }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const now = new Date()
 
   const [date, setDate] = useState(today)
@@ -130,11 +156,11 @@ export function WithdrawForm({
           return { sku: s.sku, batchNo: s.batchNo, qty: n(l.qty) }
         }),
       })
-      if (!res.success) throw new Error(res.error || "Failed to record withdrawal")
+      if (!res.success) throw new Error(res.error || pick("Failed to record withdrawal", "Gagal merekod pengeluaran"))
       router.push("/forms/warehouse/reports/raw-material/withdraw/history")
       router.refresh()
     } catch (e: any) {
-      setError(e.message || "Failed to record withdrawal")
+      setError(e.message || pick("Failed to record withdrawal", "Gagal merekod pengeluaran"))
       setBusy(false)
     }
   }
@@ -158,7 +184,7 @@ export function WithdrawForm({
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-gray-200">
             <h3 className="text-sm font-black uppercase tracking-tight text-gray-800 flex-1">
-              Available Warehouse Stock
+              {pick("Available Warehouse Stock", "Stok Gudang Tersedia")}
             </h3>
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -166,7 +192,7 @@ export function WithdrawForm({
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder="Search batch or SKU..."
+                  placeholder={pick("Search batch or SKU...", "Cari batch atau SKU...")}
                   className="pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:border-indigo-500 w-48"
                 />
               </div>
@@ -175,7 +201,7 @@ export function WithdrawForm({
                 onClick={() => setScanOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white text-[11px] font-black uppercase rounded-lg transition-colors"
               >
-                <QrCode className="w-3.5 h-3.5" /> Scan
+                <QrCode className="w-3.5 h-3.5" /> {pick("Scan", "Imbas")}
               </button>
             </div>
           </div>
@@ -183,13 +209,13 @@ export function WithdrawForm({
           {stock.length === 0 ? (
             <div className="p-10 flex flex-col items-center text-center">
               <PackageOpen className="w-9 h-9 text-gray-300 mb-3" />
-              <p className="text-sm font-bold text-gray-500">No stock available.</p>
+              <p className="text-sm font-bold text-gray-500">{pick("No stock available.", "Tiada stok tersedia.")}</p>
               <p className="text-xs text-gray-400 mt-1 max-w-sm">
-                Stock appears here once warehouse logs Quantity Stock In in the Daily Raw Material report.
+                {pick("Stock appears here once warehouse logs Quantity Stock In in the Daily Raw Material report.", "Stok akan dipaparkan di sini setelah gudang merekodkan Kuantiti Stok Masuk dalam laporan Bahan Mentah Harian.")}
               </p>
             </div>
           ) : grouped.length === 0 ? (
-            <p className="p-8 text-center text-xs font-bold text-gray-400">No match for &quot;{search}&quot;.</p>
+            <p className="p-8 text-center text-xs font-bold text-gray-400">{pick(`No match for "${search}".`, `Tiada padanan untuk "${search}".`)}</p>
           ) : (
             <div className="divide-y divide-gray-100">
               {grouped.map(([label, rows]) => (
@@ -211,7 +237,7 @@ export function WithdrawForm({
                           <div className="min-w-0">
                             <p className="text-xs font-black text-gray-900 font-mono truncate">{r.batchNo}</p>
                             {oldest && rows.length > 1 && (
-                              <span className="text-[9px] font-black uppercase text-emerald-700">Batch paling lama — guna dahulu</span>
+                              <span className="text-[9px] font-black uppercase text-emerald-700">{pick("Oldest batch — use first", "Batch paling lama — guna dahulu")}</span>
                             )}
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
@@ -225,7 +251,7 @@ export function WithdrawForm({
                               disabled={picked}
                               className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 disabled:text-gray-400 text-white text-[10px] font-black uppercase rounded transition-colors"
                             >
-                              {picked ? "Dalam Senarai" : "Ambil"}
+                              {picked ? pick("In Cart", "Dalam Senarai") : pick("Take", "Ambil")}
                             </button>
                           </div>
                         </div>
@@ -242,10 +268,10 @@ export function WithdrawForm({
       {/* ---------------------------------------------------------- cart */}
       <div className="space-y-4">
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-tight text-gray-800">Withdrawal Details</h3>
+          <h3 className="text-sm font-black uppercase tracking-tight text-gray-800">{pick("Withdrawal Details", "Butiran Pengeluaran")}</h3>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Date">
+            <Field label={pick("Date", "Tarikh")}>
               {canBackdate ? (
                 <input
                   type="date"
@@ -259,24 +285,24 @@ export function WithdrawForm({
                 <input value={date} disabled className={`${inputCls} bg-gray-100 text-gray-500`} />
               )}
             </Field>
-            <Field label="Time">
+            <Field label={pick("Time", "Masa")}>
               <input type="time" value={time} onChange={e => setTime(e.target.value)} className={inputCls} />
             </Field>
-            <Field label="Shift">
+            <Field label={pick("Shift", "Syif")}>
               <select value={shift} onChange={e => setShift(e.target.value)} className={inputCls}>
                 <option value="AM">AM</option>
                 <option value="PM">PM</option>
               </select>
             </Field>
-            <Field label="Taken By">
+            <Field label={pick("Taken By", "Diambil Oleh")}>
               <input value={takenBy} onChange={e => setTakenBy(e.target.value)} className={inputCls} />
             </Field>
           </div>
 
-          <Field label="Purpose">
+          <Field label={pick("Purpose", "Tujuan")}>
             <select value={purpose} onChange={e => setPurpose(e.target.value)} className={inputCls}>
               {PURPOSES.map(p => (
-                <option key={p.id} value={p.id}>{p.label}</option>
+                <option key={p.id} value={p.id}>{pick(p.label, p.labelMs)}</option>
               ))}
             </select>
           </Field>
@@ -291,7 +317,7 @@ export function WithdrawForm({
               <AlertTriangle className="w-3.5 h-3.5 text-gray-500 shrink-0 mt-0.5" />
             )}
             <p className={`text-[10px] font-bold leading-snug ${purpose === "PRODUCTION" ? "text-indigo-800" : "text-gray-600"}`}>
-              {purposeInfo.note}
+              {pick(purposeInfo.note, purposeInfo.noteMs)}
             </p>
           </div>
 
@@ -300,11 +326,11 @@ export function WithdrawForm({
               <div className="flex items-start gap-2">
                 <CalendarClock className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold leading-snug text-amber-900">
-                  Late record for <b>{dmy(date)}</b>. Warehouse inventory will be deducted immediately.
+                  {pick("Late record for", "Rekod lewat untuk")} <b>{dmy(date)}</b>. {pick("Warehouse inventory will be deducted immediately.", "Inventori gudang akan ditolak serta-merta.")}
                   {purpose === "PRODUCTION" && (
                     <>
-                      {" "}DO to production will be posted on <b>{dmy(date)} shift {shift}</b>.
-                      A corresponding draft Daily Production Report must already exist.
+                      {" "}{pick("DO to production will be posted on", "DO ke pengeluaran akan direkodkan pada")} <b>{dmy(date)} {pick("shift", "syif")} {shift}</b>.{" "}
+                      {pick("A corresponding draft Daily Production Report must already exist.", "Draf Laporan Pengeluaran Harian yang sepadan mesti sudah wujud.")}
                     </>
                   )}
                 </p>
@@ -313,7 +339,7 @@ export function WithdrawForm({
                 value={backdateReason}
                 onChange={e => setBackdateReason(e.target.value)}
                 rows={2}
-                placeholder="Reason for backdate entry (required) — e.g. Night shift missed submission"
+                placeholder={pick("Reason for backdate entry (required) — e.g. Night shift missed submission", "Sebab rekod tarikh lepas (wajib) — cth. Syif malam terlepas penghantaran")}
                 className="w-full p-2 border border-amber-300 rounded-lg text-xs outline-none focus:border-amber-500 bg-white"
               />
             </div>
@@ -323,13 +349,13 @@ export function WithdrawForm({
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
           <div className="px-5 py-3 border-b border-gray-200">
             <h3 className="text-sm font-black uppercase tracking-tight text-gray-800">
-              Withdrawal Cart <span className="text-gray-400">({cart.length})</span>
+              {pick("Withdrawal Cart", "Senarai Pengeluaran")} <span className="text-gray-400">({cart.length})</span>
             </h3>
           </div>
 
           {cart.length === 0 ? (
             <p className="px-5 py-8 text-center text-xs font-bold text-gray-400">
-              Belum pilih apa-apa. Tekan &quot;Ambil&quot; pada batch di sebelah.
+              {pick('Nothing selected yet. Click "Take" on a batch on the left.', 'Belum pilih apa-apa. Tekan "Ambil" pada batch di sebelah.')}
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -358,7 +384,7 @@ export function WithdrawForm({
                         step="1"
                         value={line.qty}
                         onChange={e => setQty(line.key, e.target.value)}
-                        placeholder="Qty"
+                        placeholder={pick("Qty", "Ktt")}
                         autoFocus
                         className={`w-24 px-2 py-1.5 border rounded text-xs font-bold text-right outline-none ${
                           over || fractional ? "border-red-400 bg-red-50" : "border-gray-300 focus:border-indigo-500"
@@ -366,15 +392,15 @@ export function WithdrawForm({
                       />
                       <span className="text-[10px] font-bold text-gray-400">{s.unit.toLowerCase()}</span>
                       <span className="text-[10px] font-bold text-gray-400 ml-auto">
-                        baki selepas: <b className={after < 0 ? "text-red-600" : "text-gray-700"}>{after.toLocaleString("en-MY")}</b>
+                        {pick("balance after:", "baki selepas:")} <b className={after < 0 ? "text-red-600" : "text-gray-700"}>{after.toLocaleString("en-MY")}</b>
                       </span>
                     </div>
                     {over && (
                       <p className="text-[10px] font-bold text-red-600 mt-1">
-                        Hanya {s.available.toLocaleString("en-MY")} tersedia.
+                        {pick(`Only ${s.available.toLocaleString("en-MY")} available.`, `Hanya ${s.available.toLocaleString("en-MY")} tersedia.`)}
                       </p>
                     )}
-                    {fractional && <p className="text-[10px] font-bold text-red-600 mt-1">Mesti nombor bulat.</p>}
+                    {fractional && <p className="text-[10px] font-bold text-red-600 mt-1">{pick("Must be a whole number.", "Mesti nombor bulat.")}</p>}
                   </div>
                 )
               })}
@@ -386,7 +412,7 @@ export function WithdrawForm({
               value={remarks}
               onChange={e => setRemarks(e.target.value)}
               rows={2}
-              placeholder="Remarks (optional)"
+              placeholder={pick("Remarks (optional)", "Catatan (pilihan)")}
               className="w-full p-2 border border-gray-300 rounded-lg text-xs outline-none focus:border-indigo-500"
             />
 
@@ -404,7 +430,7 @@ export function WithdrawForm({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-black uppercase tracking-wide rounded-lg"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {busy ? "Recording..." : "Record Withdrawal"}
+              {busy ? pick("Recording...", "Merekod...") : pick("Record Withdrawal", "Rekod Pengeluaran")}
             </button>
           </div>
         </div>

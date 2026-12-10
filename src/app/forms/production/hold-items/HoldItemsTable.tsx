@@ -3,21 +3,33 @@
 import { useState } from "react"
 import { resolveHoldItem } from "@/app/actions/holdItems"
 import { Check, X, Recycle, Truck, AlertTriangle } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?: any[], userRole: string }) {
+  const { pick, tStatus, formatDate } = useI18n()
   const [items, setItems] = useState<any[]>(Array.isArray(initialItems) ? initialItems : [])
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [filter, setFilter] = useState("PENDING")
 
+  const formatResolveLabel = (type: string) => {
+    switch (type) {
+      case "REUSE": return pick("REUSE", "GUNA SEMULA")
+      case "REJECT_BEFORE": return pick("REJECT BEFORE", "TOLAK SEBELUM")
+      case "REJECT_AFTER": return pick("REJECT AFTER", "TOLAK SELEPAS")
+      case "RETURN": return pick("RETURN", "PULANG")
+      default: return tStatus(type)
+    }
+  }
+
   const handleResolve = async (id: string, type: string) => {
-    if (!confirm(`Are you sure you want to mark this as ${type.replace("_", " ")}?`)) return
+    if (!confirm(pick(`Are you sure you want to mark this as ${type.replace("_", " ")}?`, `Adakah anda pasti mahu menandakan ini sebagai ${formatResolveLabel(type)}?`))) return
     
     setLoadingId(id)
     const res = await resolveHoldItem(id, type)
     if (res.success) {
       setItems(items.map(item => item.id === id ? { ...item, status: type, resolvedAt: new Date() } : item))
     } else {
-      alert("Failed: " + res.error)
+      alert(pick("Failed: ", "Gagal: ") + res.error)
     }
     setLoadingId(null)
   }
@@ -32,8 +44,8 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
           onChange={(e) => setFilter(e.target.value)}
           className="p-2 border border-gray-300 rounded-lg text-sm font-bold outline-none focus:border-indigo-500"
         >
-          <option value="PENDING">Pending Quarantine</option>
-          <option value="ALL">All Items</option>
+          <option value="PENDING">{pick("Pending Quarantine", "Kuarantin Menunggu")}</option>
+          <option value="ALL">{pick("All Items", "Semua Item")}</option>
         </select>
       </div>
 
@@ -41,26 +53,26 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-gray-100 text-gray-700 text-xs uppercase tracking-wider font-black">
-              <th className="p-4 border-b">Date / Shift</th>
-              <th className="p-4 border-b">Item & Batch</th>
-              <th className="p-4 border-b text-center">Hold Qty</th>
-              <th className="p-4 border-b">Reason</th>
-              <th className="p-4 border-b">Status</th>
-              <th className="p-4 border-b text-center">Actions</th>
+              <th className="p-4 border-b">{pick("Date / Shift", "Tarikh / Syif")}</th>
+              <th className="p-4 border-b">{pick("Item & Batch", "Item & Kelompok")}</th>
+              <th className="p-4 border-b text-center">{pick("Hold Qty", "Kuantiti Hold")}</th>
+              <th className="p-4 border-b">{pick("Reason", "Sebab")}</th>
+              <th className="p-4 border-b">{pick("Status", "Status")}</th>
+              <th className="p-4 border-b text-center">{pick("Actions", "Tindakan")}</th>
             </tr>
           </thead>
           <tbody className="text-sm font-medium">
             {filteredItems.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-gray-400 font-bold">
-                  No {filter.toLowerCase()} items found.
+                  {filter === "PENDING" ? pick("No pending items found.", "Tiada item menunggu ditemui.") : pick("No all items found.", "Tiada item ditemui.")}
                 </td>
               </tr>
             ) : filteredItems.map((item) => (
               <tr key={item.id} className="border-b hover:bg-gray-50 transition-colors">
                 <td className="p-4">
-                  <div className="font-bold">{new Date(item.report.date).toLocaleDateString('en-GB')}</div>
-                  <div className="text-xs text-gray-500">Shift {item.report.shift} | {item.report.line}</div>
+                  <div className="font-bold">{formatDate(item.report.date)}</div>
+                  <div className="text-xs text-gray-500">{pick("Shift", "Syif")} {item.report.shift} | {item.report.line}</div>
                 </td>
                 <td className="p-4">
                   <div className="font-black text-indigo-900">{item.sectionKey}</div>
@@ -68,7 +80,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                 </td>
                 <td className="p-4 text-center">
                   <span className="font-black text-lg">{item.qty}</span>
-                  <span className="text-xs text-gray-500 ml-1">Bags/Boxes</span>
+                  <span className="text-xs text-gray-500 ml-1">{pick("Bags/Boxes", "Beg/Kotak")}</span>
                   <div className="text-[10px] text-gray-400">x{item.mult}</div>
                 </td>
                 <td className="p-4 text-amber-700 font-semibold text-xs max-w-xs">
@@ -77,11 +89,11 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                 <td className="p-4">
                   {item.status === "PENDING" ? (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                      Pending
+                      {pick("Pending", "Menunggu")}
                     </span>
                   ) : (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-800 border border-gray-200">
-                      {item.status.replace("_", " ")}
+                      {formatResolveLabel(item.status)}
                     </span>
                   )}
                 </td>
@@ -92,7 +104,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                         onClick={() => handleResolve(item.id, "REUSE")}
                         disabled={loadingId === item.id}
                         className="p-2 bg-emerald-100 text-emerald-700 rounded-lg hover:bg-emerald-200 transition-colors"
-                        title="Reuse (Return to Storeroom)"
+                        title={pick("Reuse (Return to Storeroom)", "Guna Semula (Pulang ke Stor)")}
                       >
                         <Recycle className="w-4 h-4" />
                       </button>
@@ -100,7 +112,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                         onClick={() => handleResolve(item.id, "REJECT_BEFORE")}
                         disabled={loadingId === item.id}
                         className="p-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
-                        title="Reject (Before)"
+                        title={pick("Reject (Before)", "Tolak (Sebelum)")}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -108,7 +120,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                         onClick={() => handleResolve(item.id, "REJECT_AFTER")}
                         disabled={loadingId === item.id}
                         className="p-2 bg-rose-100 text-rose-700 rounded-lg hover:bg-rose-200 transition-colors"
-                        title="Reject (After)"
+                        title={pick("Reject (After)", "Tolak (Selepas)")}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -116,7 +128,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                         onClick={() => handleResolve(item.id, "RETURN")}
                         disabled={loadingId === item.id}
                         className="p-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
-                        title="Return to Supplier"
+                        title={pick("Return to Supplier", "Pulang kepada Pembekal")}
                       >
                         <Truck className="w-4 h-4" />
                       </button>
@@ -124,7 +136,7 @@ export function HoldItemsTable({ initialItems = [], userRole }: { initialItems?:
                   )}
                   {item.status !== "PENDING" && item.resolvedAt && (
                     <div className="text-xs text-gray-500 font-bold">
-                      Resolved {new Date(item.resolvedAt).toLocaleDateString('en-GB')}
+                      {pick("Resolved", "Diselesaikan")} {formatDate(item.resolvedAt)}
                     </div>
                   )}
                 </td>

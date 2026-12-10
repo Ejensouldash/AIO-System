@@ -3,6 +3,7 @@
 import { useRouter, usePathname } from "next/navigation"
 import { useState, useTransition } from "react"
 import { CalendarRange, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const PRESETS = [
   { label: "7 Hari", days: 7 },
@@ -21,6 +22,7 @@ function todayIso() {
 }
 
 export function AnalyticsRangePicker({ from, to }: { from: string; to: string }) {
+  const { pick } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
@@ -52,7 +54,7 @@ export function AnalyticsRangePicker({ from, to }: { from: string; to: string })
                 : "text-gray-500 hover:text-gray-800"
             }`}
           >
-            {p.label}
+            {p.days === 7 ? pick("7 Days", "7 Hari") : p.days === 30 ? pick("30 Days", "30 Hari") : pick("90 Days", "90 Hari")}
           </button>
         ))}
       </div>

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import { DailyReportForm } from "@/components/forms/DailyReportForm"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 async function AsyncEditForm({ id, userName }: { id: string; userName: string }) {
   const report = await prisma.dailyReport.findUnique({
@@ -228,12 +229,13 @@ export default async function EditDailyReportPage({ params }: { params: Promise<
   if (!session) redirect("/login")
 
   const resolvedParams = await params
+  const { pick } = await getServerI18n()
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-500">
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-900">Edit Daily Report</h1>
-        <p className="text-gray-500 font-medium mt-1">Make corrections to the submitted report.</p>
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-900">{pick("Edit Daily Report", "Sunting Laporan Harian")}</h1>
+        <p className="text-gray-500 font-medium mt-1">{pick("Make corrections to the submitted report.", "Buat pembetulan pada laporan yang telah dihantar.")}</p>
       </div>
 
       <Suspense fallback={<FormSkeleton />}>

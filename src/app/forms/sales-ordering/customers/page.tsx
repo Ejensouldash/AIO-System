@@ -7,6 +7,7 @@ import { CustomerPageTabs } from "@/components/sales-ordering/CustomerPageTabs"
 import { CustomerPricingButton } from "@/components/sales-ordering/CustomerPricingButton"
 import { getMasterPricesAction } from "@/app/actions/pricing"
 import { canAccessSalesOrderingTab, canManageSalesOrderingCustomers, firstSalesOrderingPath, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { getServerI18n } from "@/lib/i18n/server"
 import { redirect } from "next/navigation"
 
 const PAGE_SIZE = 10
@@ -19,6 +20,7 @@ export default async function CustomersPage({
   const access = await getSalesOrderingAccess()
   if (!access) redirect("/dashboard")
   if (!canAccessSalesOrderingTab(access, "customers")) redirect(firstSalesOrderingPath(access))
+  const { pick, tStatus } = await getServerI18n()
   
   const { q = "", page: rawPage, tab = "CUSTOMERS" } = (await searchParams) || {}
   const parsedPage = Number(rawPage)
@@ -92,15 +94,20 @@ export default async function CustomersPage({
   const customersContent = (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-black text-slate-950">Customer Master</h2>
-        <p className="mt-1 text-sm text-slate-500">{total.toLocaleString()} customer records found. Search and import are separate from transaction history.</p>
+        <h2 className="text-2xl font-black text-slate-950">{pick("Customer Master", "Induk Pelanggan")}</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          {pick(
+            `${total.toLocaleString()} customer records found. Search and import are separate from transaction history.`,
+            `${total.toLocaleString()} rekod pelanggan ditemui. Carian dan import diasingkan daripada sejarah transaksi.`
+          )}
+        </p>
       </div>
 
       {canManageSalesOrderingCustomers(access) && <CustomerMasterImport />}
 
       <form className="flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search Customer ID, Sage ID or name..." className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-cyan-500" />
-        <button className="rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white">Search</button>
+        <input name="q" defaultValue={q} placeholder={pick("Search Customer ID, Sage ID or name...", "Cari ID Pelanggan, ID Sage atau nama...")} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-cyan-500" />
+        <button className="rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white">{pick("Search", "Cari")}</button>
       </form>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -108,12 +115,12 @@ export default async function CustomersPage({
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-5 py-3">Customer</th>
-                <th className="px-5 py-3">Classification</th>
-                <th className="px-5 py-3">Terms</th>
-                <th className="px-5 py-3">Address</th>
-                <th className="px-5 py-3 text-center">SKU Pricing</th>
-                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">{pick("Customer", "Pelanggan")}</th>
+                <th className="px-5 py-3">{pick("Classification", "Klasifikasi")}</th>
+                <th className="px-5 py-3">{pick("Terms", "Terma")}</th>
+                <th className="px-5 py-3">{pick("Address", "Alamat")}</th>
+                <th className="px-5 py-3 text-center">{pick("SKU Pricing", "Harga SKU")}</th>
+                <th className="px-5 py-3">{pick("Status", "Status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -129,7 +136,7 @@ export default async function CustomersPage({
                     <span className="text-xs text-slate-400">{customer.customerSubtype || ""} {customer.zone ? `· ${customer.zone}` : ""}</span>
                   </td>
                   <td className="px-5 py-4 font-semibold text-slate-700">{customer.creditTermsRaw || "-"}</td>
-                  <td className="max-w-sm px-5 py-4 text-xs leading-5 text-slate-500">{customer.addresses[0]?.fullAddress || "No address"}</td>
+                  <td className="max-w-sm px-5 py-4 text-xs leading-5 text-slate-500">{customer.addresses[0]?.fullAddress || pick("No address", "Tiada alamat")}</td>
                   <td className="px-5 py-4 text-center">
                     <CustomerPricingButton
                       customerId={customer.id}
@@ -139,7 +146,7 @@ export default async function CustomersPage({
                   </td>
                   <td className="px-5 py-4">
                     <span className={`rounded-full px-3 py-1 text-xs font-black ${customer.importStatus === "READY" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                      {customer.importStatus}
+                      {customer.importStatus === "READY" ? pick("READY", "SEDIA") : tStatus(customer.importStatus)}
                     </span>
                   </td>
                 </tr>
@@ -147,7 +154,7 @@ export default async function CustomersPage({
             </tbody>
           </table>
         </div>
-        {!customers.length && <p className="p-10 text-center text-sm text-slate-500">No customers found.</p>}
+        {!customers.length && <p className="p-10 text-center text-sm text-slate-500">{pick("No customers found.", "Tiada pelanggan ditemui.")}</p>}
         <SalesOrderingPagination page={activePage} totalPages={totalPages} hrefForPage={hrefForPage} />
       </div>
     </div>

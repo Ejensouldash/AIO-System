@@ -23,24 +23,17 @@ import {
 import { getDistributionTraceData } from "@/lib/warehouse/traceability"
 import { SmartQrCard } from "@/components/warehouse/SmartQrCard"
 import { LocationCheckIn } from "@/components/warehouse/LocationCheckIn"
+import { getServerI18n } from "@/lib/i18n/server"
 
 function formatSku(sku: string) {
   if (sku === "LWI_500_24" || sku === "lwi_500_24") return "LWI BLUE 500ML X 24"
   return sku.replace("p800_", "800ml × ").replace("p425_", "425ml × ").toUpperCase()
 }
 
-function dateTime(date: Date) {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Kuala_Lumpur",
-  }).format(date)
-}
-
-function eventName(eventType: string) {
-  if (eventType === "DISPATCHED") return "Transit Dispatched"
-  if (eventType === "ARRIVED") return "Arrived at Destination"
-  if (eventType === "DELIVERED") return "Delivery Completed"
+function eventName(eventType: string, pick: (en: string, ms: string) => string) {
+  if (eventType === "DISPATCHED") return pick("Transit Dispatched", "Penghantaran Bermula")
+  if (eventType === "ARRIVED") return pick("Arrived at Destination", "Tiba di Destinasi")
+  if (eventType === "DELIVERED") return pick("Delivery Completed", "Penghantaran Selesai")
   return eventType
 }
 
@@ -55,23 +48,24 @@ type TimelineItem = {
   location?: { lat: number; lng: number; accuracy?: number | null } | null
 }
 
-const GATEPASS_STATUS_LABELS: Record<string, string> = {
-  DRAFT: "Gatepass Request Drafted",
-  AWAITING_CUSTOMER: "Form Link Dispatched to Customer",
-  CUSTOMER_SUBMITTED: "Driver Completed Truck Details",
-  WAREHOUSE_ACKNOWLEDGED: "Warehouse Acknowledged Gatepass",
-  PREPARING: "Goods Picking & Prep in Progress",
-  READY_FOR_PICKUP: "Cargo Ready at Loading Bay",
-  CHECKED_IN: "Truck Checked-In at Guardhouse",
-  LOADING: "Goods Loading into Truck",
-  CHECKED_OUT: "Truck Cleared & Checked-Out from Plant",
-  COMPLETED: "Gatepass Fully Completed",
-  CANCELLED: "Request Cancelled",
-  REJECTED: "Gate Clearance Rejected by Guard",
-  NO_SHOW: "Truck No-Show",
+const GATEPASS_STATUS_LABELS: Record<string, { en: string; ms: string }> = {
+  DRAFT: { en: "Gatepass Request Drafted", ms: "Permintaan Gatepass Didraf" },
+  AWAITING_CUSTOMER: { en: "Form Link Dispatched to Customer", ms: "Pautan Borang Dihantar ke Pelanggan" },
+  CUSTOMER_SUBMITTED: { en: "Driver Completed Truck Details", ms: "Pemandu Melengkapkan Butiran Lori" },
+  WAREHOUSE_ACKNOWLEDGED: { en: "Warehouse Acknowledged Gatepass", ms: "Gudang Mengesahkan Gatepass" },
+  PREPARING: { en: "Goods Picking & Prep in Progress", ms: "Penyediaan & Pengumpulan Barangan Sedang Berjalan" },
+  READY_FOR_PICKUP: { en: "Cargo Ready at Loading Bay", ms: "Kargo Sedia di Ruang Muatan" },
+  CHECKED_IN: { en: "Truck Checked-In at Guardhouse", ms: "Lori Daftar Masuk di Pondok Pengawal" },
+  LOADING: { en: "Goods Loading into Truck", ms: "Barangan Sedang Dimuat ke Lori" },
+  CHECKED_OUT: { en: "Truck Cleared & Checked-Out from Plant", ms: "Lori Disahkan & Daftar Keluar dari Kilang" },
+  COMPLETED: { en: "Gatepass Fully Completed", ms: "Gatepass Selesai Sepenuhnya" },
+  CANCELLED: { en: "Request Cancelled", ms: "Permintaan Dibatalkan" },
+  REJECTED: { en: "Gate Clearance Rejected by Guard", ms: "Pelepasan Pintu Ditolak oleh Pengawal" },
+  NO_SHOW: { en: "Truck No-Show", ms: "Lori Tidak Hadir" },
 }
 
 export default async function DistributionTracePage({ params }: { params: Promise<{ id: string }> }) {
+  const { pick, tStatus, formatDateTime } = await getServerI18n()
   const { id } = await params
   const order = await getDistributionTraceData(id)
   if (!order) notFound()
@@ -88,8 +82,8 @@ export default async function DistributionTracePage({ params }: { params: Promis
   // 1. DO Creation event
   timeline.push({
     id: `do-create-${order.id}`,
-    title: "Distribution Order (DO) Created & Confirmed",
-    subtitle: `${order.createdBy.name} · Destination: ${order.destination}`,
+    title: pick("Distribution Order (DO) Created & Confirmed", "Pesanan Penghantaran (DO) Dicipta & Disahkan"),
+    subtitle: `${order.createdBy.name} · ${pick("Destination:", "Destinasi:")} ${order.destination}`,
     timestamp: order.createdAt,
     source: "DO",
     icon: "create",
@@ -111,10 +105,11 @@ export default async function DistributionTracePage({ params }: { params: Promis
         source = "SECURITY"
       } else if (evt.toStatus === "COMPLETED") icon = "deliver"
 
+      const labelEntry = GATEPASS_STATUS_LABELS[evt.toStatus]
       timeline.push({
         id: `gp-evt-${evt.id}`,
-        title: GATEPASS_STATUS_LABELS[evt.toStatus] || evt.toStatus.replaceAll("_", " "),
-        subtitle: `${evt.actorLabel || evt.actorUser?.name || "System"} (${linkedGatePass.gatePassNo})`,
+        title: labelEntry ? pick(labelEntry.en, labelEntry.ms) : tStatus(evt.toStatus),
+        subtitle: `${evt.actorLabel || evt.actorUser?.name || pick("System", "Sistem")} (${linkedGatePass.gatePassNo})`,
         remarks: evt.remarks,
         timestamp: evt.occurredAt,
         source,
@@ -131,7 +126,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
 
     timeline.push({
       id: `do-trk-${evt.id}`,
-      title: eventName(evt.eventType),
+      title: eventName(evt.eventType, pick),
       subtitle: evt.recordedBy.name,
       remarks: evt.remarks,
       timestamp: evt.recordedAt,
@@ -155,14 +150,14 @@ export default async function DistributionTracePage({ params }: { params: Promis
           <Link
             href="/forms/warehouse/distribution"
             className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
-            aria-label="Back to Distribution Orders"
+            aria-label={pick("Back to Distribution Orders", "Kembali ke Pesanan Penghantaran")}
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-800 bg-cyan-50 px-2.5 py-0.5 rounded-full border border-cyan-200">
-                DO Traceability &amp; Logistics
+                {pick("DO Traceability & Logistics", "Kebolehkesanan DO & Logistik")}
               </span>
             </div>
             <h1 className="mt-1 font-mono text-2xl font-black text-slate-950 sm:text-3xl">{order.doNumber}</h1>
@@ -185,7 +180,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
             href={`/forms/warehouse/distribution/${order.id}/pod`}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-black text-slate-800 shadow-sm transition hover:bg-slate-900 hover:text-white"
           >
-            <Printer className="h-4 w-4" /> Print DO (PDF)
+            <Printer className="h-4 w-4" /> {pick("Print DO (PDF)", "Cetak DO (PDF)")}
           </Link>
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-wider ${
@@ -195,7 +190,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
             }`}
           >
             {latest?.eventType === "DELIVERED" ? <CheckCircle2 className="h-4 w-4" /> : <Navigation className="h-4 w-4" />}
-            {latest?.eventType || order.status}
+            {tStatus(latest?.eventType || order.status)}
           </span>
         </div>
       </div>
@@ -207,45 +202,45 @@ export default async function DistributionTracePage({ params }: { params: Promis
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 px-3 py-1 text-xs font-black uppercase tracking-wider text-cyan-200">
-                  <ShieldCheck className="h-4 w-4 text-cyan-300" /> Linked Gatepass &amp; Clearance Control
+                  <ShieldCheck className="h-4 w-4 text-cyan-300" /> {pick("Linked Gatepass & Clearance Control", "Gatepass Dipautkan & Kawalan Pelepasan")}
                 </span>
                 <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 px-3 py-1 text-xs font-black uppercase tracking-wider text-emerald-200">
-                  {linkedGatePass.status.replaceAll("_", " ")}
+                  {tStatus(linkedGatePass.status)}
                 </span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-baseline gap-3">
                 <h2 className="text-2xl md:text-3xl font-black text-white">{linkedGatePass.gatePassNo}</h2>
                 <span className="text-xs font-semibold text-cyan-200">
-                  Customer: <strong className="text-white">{linkedGatePass.customerName}</strong>
+                  {pick("Customer:", "Pelanggan:")} <strong className="text-white">{linkedGatePass.customerName}</strong>
                 </span>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
                 <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm border border-white/10">
                   <span className="text-[10px] uppercase tracking-wider text-cyan-200/80 font-bold block">
-                    Vehicle Plate No. (Physical)
+                    {pick("Vehicle Plate No. (Physical)", "No. Plat Kenderaan (Fizikal)")}
                   </span>
                   <span className="font-mono font-black text-sm text-white mt-0.5 block">
-                    {linkedGatePass.checkedInVehicleNo || linkedGatePass.vehicleNo || "Awaiting driver"}
+                    {linkedGatePass.checkedInVehicleNo || linkedGatePass.vehicleNo || pick("Awaiting driver", "Menunggu pemandu")}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm border border-white/10">
                   <span className="text-[10px] uppercase tracking-wider text-cyan-200/80 font-bold block">
-                    Driver Name
+                    {pick("Driver Name", "Nama Pemandu")}
                   </span>
                   <span className="font-bold text-sm text-white mt-0.5 block">
-                    {linkedGatePass.checkedInDriverName || linkedGatePass.driverName || "Not recorded"}
+                    {linkedGatePass.checkedInDriverName || linkedGatePass.driverName || pick("Not recorded", "Belum direkod")}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm border border-white/10">
                   <span className="text-[10px] uppercase tracking-wider text-cyan-200/80 font-bold block">
-                    Wooden Pallet Load
+                    {pick("Wooden Pallet Load", "Muatan Palet Kayu")}
                   </span>
                   <span className="font-black text-sm text-white mt-0.5 block">
-                    {linkedGatePass.actualPalletQty ?? linkedGatePass.plannedPalletQty} Pallets
+                    {linkedGatePass.actualPalletQty ?? linkedGatePass.plannedPalletQty} {pick("Pallets", "Palet")}
                   </span>
                 </div>
               </div>
@@ -256,7 +251,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
                 href={`/forms/warehouse/gatepass/${linkedGatePass.id}`}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-5 py-3.5 text-xs font-black text-slate-950 shadow-md hover:bg-cyan-300 active:scale-98 transition-all"
               >
-                <span>Open Gatepass Operations</span>
+                <span>{pick("Open Gatepass Operations", "Buka Operasi Gatepass")}</span>
                 <ExternalLink className="h-4 w-4" />
               </Link>
 
@@ -266,7 +261,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition-all"
                 >
                   <Layers className="h-4 w-4 text-amber-300" />
-                  <span>Pallet Ledger: {linkedGatePass.palletTransfers[0].transferNo}</span>
+                  <span>{pick("Pallet Ledger:", "Lejar Palet:")} {linkedGatePass.palletTransfers[0].transferNo}</span>
                 </Link>
               )}
             </div>
@@ -277,14 +272,17 @@ export default async function DistributionTracePage({ params }: { params: Promis
           <div className="flex items-center gap-3 text-xs text-slate-600">
             <ClipboardCheck className="h-5 w-5 text-slate-400 shrink-0" />
             <span>
-              This DO is not linked to a vehicle Gatepass yet. You can link it in the Gatepass module for automated gate clearance.
+              {pick(
+                "This DO is not linked to a vehicle Gatepass yet. You can link it in the Gatepass module for automated gate clearance.",
+                "DO ini belum dipautkan ke Gatepass kenderaan. Anda boleh memautkannya dalam modul Gatepass untuk pelepasan pintu automatik."
+              )}
             </span>
           </div>
           <Link
             href="/forms/warehouse/gatepass"
             className="text-xs font-black text-cyan-700 hover:underline shrink-0 ml-4"
           >
-            Link in Gatepass ➔
+            {pick("Link in Gatepass ➔", "Pautkan di Gatepass ➔")}
           </Link>
         </div>
       )}
@@ -296,20 +294,20 @@ export default async function DistributionTracePage({ params }: { params: Promis
           <section className="rounded-3xl bg-slate-950 p-6 text-white shadow-xl">
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Destination</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{pick("Destination", "Destinasi")}</p>
                 <p className="mt-1.5 text-lg font-black text-emerald-400">{order.destination}</p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Quantity</p>
-                <p className="mt-1.5 text-3xl font-black">{totalQty.toLocaleString()} <span className="text-xs font-bold text-slate-400">cartons</span></p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{pick("Total Quantity", "Jumlah Kuantiti")}</p>
+                <p className="mt-1.5 text-3xl font-black">{totalQty.toLocaleString()} <span className="text-xs font-bold text-slate-400">{pick("cartons", "karton")}</span></p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Truck Driver</p>
-                <p className="mt-1.5 font-bold text-white">{order.driverName || linkedGatePass?.driverName || "Not recorded"}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{pick("Truck Driver", "Pemandu Lori")}</p>
+                <p className="mt-1.5 font-bold text-white">{order.driverName || linkedGatePass?.driverName || pick("Not recorded", "Belum direkod")}</p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Vehicle No.</p>
-                <p className="mt-1.5 font-mono font-black text-white">{order.vehicleNo || linkedGatePass?.vehicleNo || "Not recorded"}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{pick("Vehicle No.", "No. Kenderaan")}</p>
+                <p className="mt-1.5 font-mono font-black text-white">{order.vehicleNo || linkedGatePass?.vehicleNo || pick("Not recorded", "Belum direkod")}</p>
               </div>
             </div>
           </section>
@@ -319,24 +317,24 @@ export default async function DistributionTracePage({ params }: { params: Promis
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2 text-indigo-700">
                 <ClipboardList className="h-5 w-5" />
-                <h2 className="font-black text-slate-950">Delivery Details</h2>
+                <h2 className="font-black text-slate-950">{pick("Delivery Details", "Butiran Penghantaran")}</h2>
               </div>
               <dl className="space-y-3 text-xs">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500 font-bold uppercase">Prepared By</dt>
+                  <dt className="text-slate-500 font-bold uppercase">{pick("Prepared By", "Disediakan Oleh")}</dt>
                   <dd className="text-right font-black text-slate-900">{order.createdBy.name}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500 font-bold uppercase">Delivery Method</dt>
+                  <dt className="text-slate-500 font-bold uppercase">{pick("Delivery Method", "Kaedah Penghantaran")}</dt>
                   <dd className="text-right font-bold text-slate-900">{order.distributionMethod}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500 font-bold uppercase">Created Date</dt>
-                  <dd className="text-right font-bold text-slate-800">{dateTime(order.createdAt)}</dd>
+                  <dt className="text-slate-500 font-bold uppercase">{pick("Created Date", "Tarikh Dicipta")}</dt>
+                  <dd className="text-right font-bold text-slate-800">{formatDateTime(order.createdAt, false)}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500 font-bold uppercase">Dispatch Date</dt>
-                  <dd className="text-right font-bold text-slate-800">{dateTime(order.distributionDate)}</dd>
+                  <dt className="text-slate-500 font-bold uppercase">{pick("Dispatch Date", "Tarikh Penghantaran")}</dt>
+                  <dd className="text-right font-bold text-slate-800">{formatDateTime(order.distributionDate, false)}</dd>
                 </div>
               </dl>
             </div>
@@ -344,27 +342,27 @@ export default async function DistributionTracePage({ params }: { params: Promis
           </section>
         </div>
 
-        <SmartQrCard path={qrPath} label="DO Tracking QR" reference={order.doNumber} />
+        <SmartQrCard path={qrPath} label={pick("DO Tracking QR", "QR Jejak DO")} reference={order.doNumber} />
       </div>
 
       {/* Batch Manifest */}
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-6 py-4 bg-slate-50/60 flex items-center justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">Batch Manifest</p>
-            <h2 className="mt-0.5 text-lg font-black text-slate-950">Dispatched Items &amp; Batch Manifest</h2>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">{pick("Batch Manifest", "Manifes Batch")}</p>
+            <h2 className="mt-0.5 text-lg font-black text-slate-950">{pick("Dispatched Items & Batch Manifest", "Item Dihantar & Manifes Batch")}</h2>
           </div>
-          <span className="text-xs font-black text-slate-500">{order.items.length} item line{order.items.length === 1 ? "" : "s"}</span>
+          <span className="text-xs font-black text-slate-500">{order.items.length} {pick(order.items.length === 1 ? "item line" : "item lines", "baris item")}</span>
         </div>
         <div className="divide-y divide-slate-100">
           {order.items.map((item) => (
             <div key={item.id} className="grid gap-3 px-6 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Product</p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{pick("Product", "Produk")}</p>
                 <p className="mt-0.5 font-bold text-slate-900 text-sm">{formatSku(item.sku)}</p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Batch Number</p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{pick("Batch Number", "Nombor Batch")}</p>
                 <Link
                   href={`/forms/warehouse/inventory/batch/${encodeURIComponent(item.batchNumber)}?sku=${encodeURIComponent(item.sku)}`}
                   className="mt-0.5 inline-flex items-center gap-1 font-mono text-sm font-black text-cyan-800 hover:text-cyan-950 hover:underline"
@@ -374,8 +372,8 @@ export default async function DistributionTracePage({ params }: { params: Promis
                 </Link>
               </div>
               <div className="text-left sm:text-right">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Quantity</p>
-                <p className="mt-0.5 text-2xl font-black text-emerald-700">{item.qtySent.toLocaleString()} <span className="text-xs text-slate-500 font-bold">cartons</span></p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{pick("Quantity", "Kuantiti")}</p>
+                <p className="mt-0.5 text-2xl font-black text-emerald-700">{item.qtySent.toLocaleString()} <span className="text-xs text-slate-500 font-bold">{pick("cartons", "karton")}</span></p>
               </div>
             </div>
           ))}
@@ -385,10 +383,13 @@ export default async function DistributionTracePage({ params }: { params: Promis
       {/* Unified Complete Lifecycle Journey Timeline */}
       <section className="rounded-3xl border border-slate-200 bg-white shadow-sm p-6 md:p-8">
         <div className="border-b border-slate-100 pb-4 mb-6">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-800">Unified Lifecycle Journey</p>
-          <h2 className="mt-1 text-xl font-black text-slate-950">Full Logistics &amp; Security Timeline</h2>
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-800">{pick("Unified Lifecycle Journey", "Perjalanan Kitaran Hayat Bersepadu")}</p>
+          <h2 className="mt-1 text-xl font-black text-slate-950">{pick("Full Logistics & Security Timeline", "Garis Masa Penuh Logistik & Keselamatan")}</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Integrates Gatepass requests, guardhouse gate security records, warehouse loading verification, and live transit GPS check-ins.
+            {pick(
+              "Integrates Gatepass requests, guardhouse gate security records, warehouse loading verification, and live transit GPS check-ins.",
+              "Mengintegrasikan permintaan Gatepass, rekod keselamatan pondok pengawal, pengesahan pemuatan gudang, dan daftar masuk GPS transit semasa."
+            )}
           </p>
         </div>
 
@@ -454,7 +455,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
                         </p>
                       )}
                     </div>
-                    <span className="text-xs font-bold text-slate-400 shrink-0">{dateTime(item.timestamp)}</span>
+                    <span className="text-xs font-bold text-slate-400 shrink-0">{formatDateTime(item.timestamp, false)}</span>
                   </div>
 
                   {item.location && (
@@ -464,7 +465,7 @@ export default async function DistributionTracePage({ params }: { params: Promis
                       rel="noreferrer"
                       className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-black text-sky-700 hover:bg-sky-100 transition-colors"
                     >
-                      <MapPin className="h-3.5 w-3.5" /> View GPS Location · ±{Math.round(item.location.accuracy || 0)}m
+                      <MapPin className="h-3.5 w-3.5" /> {pick("View GPS Location", "Lihat Lokasi GPS")} · ±{Math.round(item.location.accuracy || 0)}m
                     </a>
                   )}
                 </div>
@@ -479,9 +480,9 @@ export default async function DistributionTracePage({ params }: { params: Promis
         <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
           <div className="flex items-center gap-2">
             <Boxes className="h-5 w-5 text-amber-700" />
-            <h2 className="font-black text-amber-950">Return / Quarantine</h2>
+            <h2 className="font-black text-amber-950">{pick("Return / Quarantine", "Pulangan / Kuarantin")}</h2>
           </div>
-          <p className="mt-2 text-xs text-amber-800">This DO has {order.returns.length} return record{order.returns.length === 1 ? "" : "s"}.</p>
+          <p className="mt-2 text-xs text-amber-800">{pick(`This DO has ${order.returns.length} return record${order.returns.length === 1 ? "" : "s"}.`, `DO ini mempunyai ${order.returns.length} rekod pulangan.`)}</p>
         </section>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { CheckCircle2, XCircle, FileText, ExternalLink, Eye, Building2, User, Landmark, X, Loader2, AlertCircle } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type DocumentItem = {
   docType?: string
@@ -54,6 +55,7 @@ export function CustomerRegistrationReviewModal({
   onClose: () => void
   onRefresh: () => void
 }) {
+  const { pick, tStatus } = useI18n()
   const [activeDocUrl, setActiveDocUrl] = useState<string | null>(null)
   const [activeDriveDirectUrl, setActiveDriveDirectUrl] = useState<string | null>(null)
   const [docTitle, setDocTitle] = useState("")
@@ -88,7 +90,10 @@ export function CustomerRegistrationReviewModal({
   }
 
   const handleApprove = async () => {
-    if (!confirm(`Approve registration for "${item.companyName}" and create record in Customer Master?`)) return
+    if (!confirm(pick(
+      `Approve registration for "${item.companyName}" and create record in Customer Master?`,
+      `Luluskan pendaftaran untuk "${item.companyName}" dan cipta rekod dalam Induk Pelanggan?`
+    ))) return
     setBusy(true)
     setError("")
     try {
@@ -96,22 +101,22 @@ export function CustomerRegistrationReviewModal({
         method: "POST"
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to approve application.")
+      if (!res.ok) throw new Error(data.error || pick("Failed to approve application.", "Gagal meluluskan permohonan."))
       alert(data.message)
       onRefresh()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to approve.")
+      setError(err instanceof Error ? err.message : pick("Failed to approve.", "Gagal meluluskan."))
     } finally {
       setBusy(false)
     }
   }
 
   const handleReject = async () => {
-    const reason = prompt("Rejection Reason is REQUIRED:")
+    const reason = prompt(pick("Rejection Reason is REQUIRED:", "Sebab Penolakan DIPERLUKAN:"))
     if (reason === null) return
     if (!reason.trim()) {
-      alert("⚠️ Rejection reason cannot be left blank.")
+      alert(pick("⚠️ Rejection reason cannot be left blank.", "⚠️ Sebab penolakan tidak boleh dibiarkan kosong."))
       return
     }
 
@@ -124,11 +129,11 @@ export function CustomerRegistrationReviewModal({
         body: JSON.stringify({ reason: reason.trim() })
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to reject application.")
+      if (!res.ok) throw new Error(data.error || pick("Failed to reject application.", "Gagal menolak permohonan."))
       onRefresh()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reject.")
+      setError(err instanceof Error ? err.message : pick("Failed to reject.", "Gagal menolak."))
     } finally {
       setBusy(false)
     }
@@ -146,7 +151,7 @@ export function CustomerRegistrationReviewModal({
             </div>
             <div>
               <h3 className="font-black text-lg text-white">{item.companyName}</h3>
-              <p className="text-xs text-slate-400 font-mono">Application No: {item.registrationNo} · Date: {item.createdAt.slice(0, 10)}</p>
+              <p className="text-xs text-slate-400 font-mono">{pick("Application No:", "No. Permohonan:")} {item.registrationNo} · {pick("Date:", "Tarikh:")} {item.createdAt.slice(0, 10)}</p>
             </div>
           </div>
 
@@ -156,7 +161,7 @@ export function CustomerRegistrationReviewModal({
               item.status === "REJECTED" ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" :
               "bg-amber-500/20 text-amber-300 border border-amber-500/30"
             }`}>
-              {item.status}
+              {tStatus(item.status)}
             </span>
             <button onClick={onClose} className="rounded-xl bg-slate-800 p-2 text-slate-400 hover:text-white transition">
               <X className="h-5 w-5" />
@@ -171,55 +176,55 @@ export function CustomerRegistrationReviewModal({
 
           {item.status === "REJECTED" && item.rejectionReason && (
             <div className="rounded-2xl bg-rose-50/80 p-4 border border-rose-200 text-rose-900 text-xs font-semibold">
-              <span className="font-black text-rose-700 uppercase">Rejection Reason:</span> {item.rejectionReason}
+              <span className="font-black text-rose-700 uppercase">{pick("Rejection Reason:", "Sebab Penolakan:")}</span> {item.rejectionReason}
             </div>
           )}
 
           {/* Section A: Company Details */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <h4 className="flex items-center gap-2 font-black text-slate-900 border-b border-slate-100 pb-3 text-sm">
-              <Building2 className="h-4 w-4 text-cyan-600" /> A. Company Details
+              <Building2 className="h-4 w-4 text-cyan-600" /> {pick("A. Company Details", "A. Butiran Syarikat")}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               <div>
-                <p className="font-bold text-slate-500 uppercase">Company Name</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Company Name", "Nama Syarikat")}</p>
                 <p className="font-black text-slate-900 text-sm mt-0.5">{item.companyName}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Company Registration No.</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Company Registration No.", "No. Pendaftaran Syarikat")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">{item.companyRegNoNew || item.companyRegNoOld || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Business Type</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Business Type", "Jenis Perniagaan")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">{item.businessType || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">TIN / SST No.</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("TIN / SST No.", "No. TIN / SST")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">TIN: {item.tinNo || "-"} · SST: {item.sstNo || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Sector / Nature of Business</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Sector / Nature of Business", "Sektor / Sifat Perniagaan")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">{item.natureOfBusiness || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Office Phone / Invoice Email</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Office Phone / Invoice Email", "Telefon Pejabat / E-mel Invois")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">{item.contactOffice || "-"} · {item.emailInvoice || "-"}</p>
               </div>
               <div className="sm:col-span-2">
-                <p className="font-bold text-slate-500 uppercase">Business Address</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Business Address", "Alamat Perniagaan")}</p>
                 <p className="font-bold text-slate-800 mt-0.5">{item.businessAddress || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Office Operating Hours</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Office Operating Hours", "Waktu Operasi Pejabat")}</p>
                 <p className="font-black text-cyan-800 mt-0.5">{financial.officeOperatingHours || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Preferred Delivery Time</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Preferred Delivery Time", "Waktu Penghantaran Pilihan")}</p>
                 <p className="font-black text-emerald-800 mt-0.5">{financial.preferredDeliveryTime || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Turnover & Paid-Up Capital</p>
-                <p className="font-bold text-slate-900 mt-0.5">Turnover: {item.annualTurnover || "-"} · Capital: {item.paidUpCapital || "-"}</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Turnover & Paid-Up Capital", "Perolehan & Modal Berbayar")}</p>
+                <p className="font-bold text-slate-900 mt-0.5">{pick("Turnover:", "Perolehan:")} {item.annualTurnover || "-"} · {pick("Capital:", "Modal:")} {item.paidUpCapital || "-"}</p>
               </div>
             </div>
           </section>
@@ -228,14 +233,14 @@ export function CustomerRegistrationReviewModal({
           {contacts.length > 0 && (
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
               <h4 className="flex items-center gap-2 font-black text-slate-900 border-b border-slate-100 pb-3 text-sm">
-                <User className="h-4 w-4 text-cyan-600" /> B. Contact Persons
+                <User className="h-4 w-4 text-cyan-600" /> {pick("B. Contact Persons", "B. Pegawai untuk Dihubungi")}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {contacts.map((c: any, i: number) => (
                   <div key={i} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                     <p className="font-black text-cyan-900 uppercase text-[10px]">{c.department}</p>
-                    <p className="font-bold text-slate-900 text-sm mt-0.5">{c.name || "Name N/A"}</p>
-                    <p className="text-slate-600 mt-1">Tel: {c.phone || "-"} · Email: {c.email || "-"}</p>
+                    <p className="font-bold text-slate-900 text-sm mt-0.5">{c.name || pick("Name N/A", "Nama Tiada")}</p>
+                    <p className="text-slate-600 mt-1">{pick("Tel:", "Tel:")} {c.phone || "-"} · {pick("Email:", "E-mel:")} {c.email || "-"}</p>
                   </div>
                 ))}
               </div>
@@ -245,23 +250,23 @@ export function CustomerRegistrationReviewModal({
           {/* Section C: Financial Information & Payment Terms */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
             <h4 className="flex items-center gap-2 font-black text-slate-900 border-b border-slate-100 pb-3 text-sm">
-              <Landmark className="h-4 w-4 text-cyan-600" /> C. Banking Information & Payment Terms
+              <Landmark className="h-4 w-4 text-cyan-600" /> {pick("C. Banking Information & Payment Terms", "C. Maklumat Perbankan & Terma Pembayaran")}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
               <div>
-                <p className="font-bold text-slate-500 uppercase">Payment Terms</p>
-                <p className="font-black text-cyan-800 text-sm mt-0.5">{financial.paymentTermsRequested || "COD / Standard"}</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Payment Terms", "Terma Pembayaran")}</p>
+                <p className="font-black text-cyan-800 text-sm mt-0.5">{financial.paymentTermsRequested || pick("COD / Standard", "COD / Standard")}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Bank Name</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Bank Name", "Nama Bank")}</p>
                 <p className="font-black text-slate-900 text-sm mt-0.5">{financial.bankName || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Bank Account No.</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Bank Account No.", "No. Akaun Bank")}</p>
                 <p className="font-black text-slate-900 text-sm mt-0.5">{financial.accountNo || "-"}</p>
               </div>
               <div>
-                <p className="font-bold text-slate-500 uppercase">Account Type / SWIFT</p>
+                <p className="font-bold text-slate-500 uppercase">{pick("Account Type / SWIFT", "Jenis Akaun / SWIFT")}</p>
                 <p className="font-bold text-slate-900 mt-0.5">{financial.bankType || "-"} ({financial.swiftCode || "-"})</p>
               </div>
             </div>
@@ -270,7 +275,7 @@ export function CustomerRegistrationReviewModal({
           {/* Section D: Supporting Documents (Google Drive PDFs) */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <h4 className="flex items-center gap-2 font-black text-slate-900 border-b border-slate-100 pb-3 text-sm">
-              <FileText className="h-4 w-4 text-cyan-600" /> D. Supporting Documents
+              <FileText className="h-4 w-4 text-cyan-600" /> {pick("D. Supporting Documents", "D. Dokumen Sokongan")}
             </h4>
             {supportingDocs.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -284,8 +289,8 @@ export function CustomerRegistrationReviewModal({
                           <FileText className="h-5 w-5" />
                         </div>
                         <div className="truncate">
-                          <p className="font-bold text-xs text-slate-900 truncate">{doc.docType || doc.fileName || `Document ${idx + 1}`}</p>
-                          <p className="text-[10px] text-slate-500 truncate">{doc.fileName || "Google Drive File"}</p>
+                          <p className="font-bold text-xs text-slate-900 truncate">{doc.docType || doc.fileName || pick(`Document ${idx + 1}`, `Dokumen ${idx + 1}`)}</p>
+                          <p className="text-[10px] text-slate-500 truncate">{doc.fileName || pick("Google Drive File", "Fail Google Drive")}</p>
                         </div>
                       </div>
 
@@ -295,12 +300,12 @@ export function CustomerRegistrationReviewModal({
                             onClick={() => {
                               setActiveDocUrl(embedUrl)
                               setActiveDriveDirectUrl(directUrl)
-                              setDocTitle(doc.docType || doc.fileName || "Document Preview")
+                              setDocTitle(doc.docType || doc.fileName || pick("Document Preview", "Pratonton Dokumen"))
                               setIframeError(false)
                             }}
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1.5 text-xs font-black text-cyan-800 hover:bg-cyan-100 transition shadow-sm"
                           >
-                            <Eye className="h-3.5 w-3.5" /> Preview
+                            <Eye className="h-3.5 w-3.5" /> {pick("Preview", "Pratonton")}
                           </button>
                         ) : null}
 
@@ -309,7 +314,7 @@ export function CustomerRegistrationReviewModal({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
-                          title="Open directly in Google Drive"
+                          title={pick("Open directly in Google Drive", "Buka terus di Google Drive")}
                         >
                           <ExternalLink className="h-3.5 w-3.5" /> Drive
                         </a>
@@ -319,7 +324,7 @@ export function CustomerRegistrationReviewModal({
                 })}
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">No supporting documents attached during registration.</p>
+              <p className="text-xs text-slate-400 italic">{pick("No supporting documents attached during registration.", "Tiada dokumen sokongan dilampirkan semasa pendaftaran.")}</p>
             )}
           </section>
 
@@ -328,7 +333,7 @@ export function CustomerRegistrationReviewModal({
         {/* Modal Footer */}
         <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
           <button onClick={onClose} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-50 transition">
-            Close Modal
+            {pick("Close Modal", "Tutup")}
           </button>
 
           {item.status === "PENDING" && (
@@ -338,7 +343,7 @@ export function CustomerRegistrationReviewModal({
                 disabled={busy}
                 className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-100 transition disabled:opacity-50"
               >
-                <XCircle className="h-4 w-4" /> Reject Application
+                <XCircle className="h-4 w-4" /> {pick("Reject Application", "Tolak Permohonan")}
               </button>
 
               <button
@@ -346,7 +351,7 @@ export function CustomerRegistrationReviewModal({
                 disabled={busy}
                 className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-5 py-2.5 text-xs font-black text-white hover:bg-cyan-500 transition shadow-md disabled:bg-slate-300"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Approve & Register Customer
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} {pick("Approve & Register Customer", "Luluskan & Daftar Pelanggan")}
               </button>
             </div>
           )}
@@ -370,7 +375,7 @@ export function CustomerRegistrationReviewModal({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-slate-700 transition"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" /> Open in Google Drive
+                    <ExternalLink className="h-3.5 w-3.5" /> {pick("Open in Google Drive", "Buka di Google Drive")}
                   </a>
                 )}
                 <button onClick={() => setActiveDocUrl(null)} className="rounded-xl bg-slate-800 p-2 text-slate-400 hover:text-white transition">
@@ -382,7 +387,7 @@ export function CustomerRegistrationReviewModal({
             <div className="relative flex-1 bg-slate-950 p-2">
               <div className="absolute top-4 left-4 right-4 z-10 rounded-xl bg-slate-900/90 p-2.5 text-xs text-slate-300 border border-slate-800 flex items-center justify-between backdrop-blur">
                 <span className="flex items-center gap-2 text-[11px]">
-                  <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" /> If the preview is blocked by Google Drive permissions, please click **"Open in Google Drive"**.
+                  <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" /> {pick('If the preview is blocked by Google Drive permissions, please click "Open in Google Drive".', 'Jika pratonton disekat oleh kebenaran Google Drive, sila klik "Buka di Google Drive".')}
                 </span>
               </div>
 

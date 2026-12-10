@@ -3,19 +3,21 @@
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { DOStatus, ReturnReason, ReturnStatus, TransferStatus } from "@prisma/client"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function receiveProductionTransfer(transferId: string, receivedById: string) {
+  const { pick } = await getServerI18n()
   try {
     const transfer = await prisma.productionTransfer.findUnique({
       where: { id: transferId }
     })
 
     if (!transfer) {
-      return { success: false, error: "Transfer not found" }
+      return { success: false, error: pick("Transfer not found", "Pindahan tidak ditemui") }
     }
 
     if (transfer.status === "RECEIVED") {
-      return { success: false, error: "Transfer already received" }
+      return { success: false, error: pick("Transfer already received", "Pindahan telah pun diterima") }
     }
 
     await prisma.$transaction(async (tx) => {
@@ -78,6 +80,7 @@ export type DOData = {
 }
 
 export async function createDistributionOrder(data: DOData) {
+  const { pick } = await getServerI18n()
   try {
     await prisma.$transaction(async (tx) => {
       // Generate DO Number logic (e.g. DO-YYYYMMDD-XXXX)
@@ -145,11 +148,16 @@ export async function createDistributionOrder(data: DOData) {
         })
 
         if (!batch) {
-          throw new Error(`Batch ${item.batchNumber} not found in inventory.`)
+          throw new Error(pick(`Batch ${item.batchNumber} not found in inventory.`, `Batch ${item.batchNumber} tidak ditemui dalam inventori.`))
         }
 
         if (batch.availableBalance < item.qtySent) {
-          throw new Error(`Insufficient balance for batch ${item.batchNumber}. Available: ${batch.availableBalance}, Requested: ${item.qtySent}`)
+          throw new Error(
+            pick(
+              `Insufficient balance for batch ${item.batchNumber}. Available: ${batch.availableBalance}, Requested: ${item.qtySent}`,
+              `Baki tidak mencukupi untuk batch ${item.batchNumber}. Tersedia: ${batch.availableBalance}, Diminta: ${item.qtySent}`
+            )
+          )
         }
 
         await tx.inventoryBatch.update({
@@ -186,13 +194,14 @@ export async function createDistributionOrder(data: DOData) {
 }
 
 export async function processGoodsReturn(distributionOrderId: string, sku: string, batchNumber: string, qtyReturned: number, reason: ReturnReason) {
+  const { pick } = await getServerI18n()
   try {
     const distOrder = await prisma.distributionOrder.findUnique({
       where: { id: distributionOrderId }
     })
 
     if (!distOrder) {
-      return { success: false, error: "Distribution Order not found" }
+      return { success: false, error: pick("Distribution Order not found", "Pesanan Penghantaran (DO) tidak ditemui") }
     }
 
     await prisma.$transaction(async (tx) => {
@@ -232,13 +241,14 @@ export async function getAvailableInventory() {
 }
 
 export async function restockQuarantineItem(data: { id: string, signature: string, reason: string, staffName: string }) {
+  const { pick } = await getServerI18n()
   try {
     const returnNote = await prisma.goodsReturnNote.findUnique({
       where: { id: data.id }
     })
     
-    if (!returnNote) throw new Error("Item not found")
-    if (returnNote.status !== "QUARANTINE") throw new Error("Item is not in quarantine")
+    if (!returnNote) throw new Error(pick("Item not found", "Item tidak ditemui"))
+    if (returnNote.status !== "QUARANTINE") throw new Error(pick("Item is not in quarantine", "Item tidak berada dalam kuarantin"))
 
     await prisma.$transaction(async (tx) => {
       // Update Return Note

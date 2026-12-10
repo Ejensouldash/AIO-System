@@ -2,6 +2,7 @@
 
 import React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export interface TablePaginationProps {
   currentPage: number
@@ -41,6 +42,8 @@ export function TablePagination({
   itemName = "items",
   className = "",
 }: TablePaginationProps) {
+  const { t, pick } = useI18n()
+  const resolvedItemName = itemName === "items" ? pick("items", "rekod") : itemName
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
 
@@ -55,14 +58,14 @@ export function TablePagination({
       {/* Entries summary & optional rows selector */}
       <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
         <span className="font-medium">
-          Showing <span className="font-bold text-slate-900">{startRecord}</span> to{" "}
-          <span className="font-bold text-slate-900">{endRecord}</span> of{" "}
-          <span className="font-bold text-slate-900">{totalItems}</span> {itemName}
+          {t("common.showing")} <span className="font-bold text-slate-900">{startRecord}</span> {pick("to", "hingga")}{" "}
+          <span className="font-bold text-slate-900">{endRecord}</span> {t("common.of")}{" "}
+          <span className="font-bold text-slate-900">{totalItems}</span> {resolvedItemName}
         </span>
 
         {onPageSizeChange && (
           <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
-            <span className="text-[11px] text-slate-500 font-medium">Rows:</span>
+            <span className="text-[11px] text-slate-500 font-medium">{pick("Rows:", "Baris:")}</span>
             <select
               value={pageSize}
               onChange={(e) => {
@@ -94,9 +97,9 @@ export function TablePagination({
             onClick={() => onPageChange(Math.max(1, safeCurrentPage - 1))}
             disabled={safeCurrentPage <= 1}
             className="relative inline-flex items-center px-2.5 py-1.5 rounded-l-lg border border-slate-300 bg-white text-xs font-medium text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            title="Previous Page"
+            title={pick("Previous Page", "Halaman Sebelumnya")}
           >
-            <span className="sr-only">Previous</span>
+            <span className="sr-only">{t("common.previous")}</span>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
@@ -145,9 +148,9 @@ export function TablePagination({
             onClick={() => onPageChange(Math.min(totalPages, safeCurrentPage + 1))}
             disabled={safeCurrentPage >= totalPages}
             className="relative inline-flex items-center px-2.5 py-1.5 rounded-r-lg border border-slate-300 bg-white text-xs font-medium text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            title="Next Page"
+            title={pick("Next Page", "Halaman Seterusnya")}
           >
-            <span className="sr-only">Next</span>
+            <span className="sr-only">{t("common.next")}</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>

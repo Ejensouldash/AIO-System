@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState, useEffect, useCallback } from "react"
 import { motion } from "framer-motion"
+import { useI18n } from "@/components/i18n/I18nProvider"
 import {
   LayoutDashboard,
   Wrench,
@@ -38,6 +39,7 @@ export function MobileBottomNav({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { t } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function MobileBottomNav({
   const dockTabs: DockItem[] = [
     {
       id: "home",
-      label: "Home",
+      label: t("nav.home"),
       href: "/dashboard",
       icon: LayoutDashboard,
       match: (p) => p === "/dashboard",
@@ -105,7 +107,7 @@ export function MobileBottomNav({
   if (showFMS && dockTabs.length < 4) {
     dockTabs.push({
       id: "fms",
-      label: "FMS",
+      label: t("nav.fms"),
       href: fmsHref,
       icon: Wrench,
       match: (p) => p.startsWith("/forms/maintenance"),
@@ -115,7 +117,7 @@ export function MobileBottomNav({
   if (showAssets && dockTabs.length < 4) {
     dockTabs.push({
       id: "assets",
-      label: "Assets",
+      label: t("nav.assets"),
       href: "/dashboard/assets",
       icon: Package,
       match: (p) => p.startsWith("/dashboard/assets") && !p.startsWith("/dashboard/assets/audit"),
@@ -125,7 +127,7 @@ export function MobileBottomNav({
   if (showAssets && dockTabs.length < 4) {
     dockTabs.push({
       id: "scan",
-      label: "Scan QR",
+      label: t("nav.scanQr"),
       href: "/dashboard/assets/audit",
       icon: QrCode,
       match: (p) => p.startsWith("/dashboard/assets/audit"),
@@ -133,7 +135,7 @@ export function MobileBottomNav({
   } else if (showWarehouse && dockTabs.length < 4) {
     dockTabs.push({
       id: "warehouse",
-      label: "Warehouse",
+      label: t("nav.warehouse"),
       href: "/forms/warehouse/overview",
       icon: Warehouse,
       match: (p) => p.startsWith("/forms/warehouse"),
@@ -141,7 +143,7 @@ export function MobileBottomNav({
   } else if (showSOD && dockTabs.length < 4) {
     dockTabs.push({
       id: "sales",
-      label: "Sales",
+      label: t("nav.sales"),
       href: "/forms/sales-ordering",
       icon: ShoppingCart,
       match: (p) => p.startsWith("/forms/sales-ordering"),
@@ -149,7 +151,7 @@ export function MobileBottomNav({
   } else if (showProduction && dockTabs.length < 4) {
     dockTabs.push({
       id: "production",
-      label: "Production",
+      label: t("nav.production"),
       href: "/forms/dashboard",
       icon: Factory,
       match: (p) => p.startsWith("/forms/production") || p === "/forms/dashboard",
@@ -160,7 +162,7 @@ export function MobileBottomNav({
 
   return (
     <nav
-      aria-label="Mobile Navigation"
+      aria-label={t("nav.mobileNavigation")}
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/92 backdrop-blur-xl border-t border-slate-800/90 shadow-[0_-8px_30px_rgba(15,23,42,0.28)] mobile-safe-bottom print:hidden"
     >
       <div className="grid grid-cols-5 h-16 px-1.5 items-center max-w-lg mx-auto">
@@ -240,7 +242,7 @@ export function MobileBottomNav({
                 isDrawerOpen ? "text-cyan-300" : "text-slate-400"
               }`}
             >
-              Apps
+              {t("nav.apps")}
             </span>
           </span>
         </button>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   ensureDefaultSkuMasterPrices,
   getResolvedCustomerPricing,
@@ -35,11 +36,12 @@ export async function createProductAction(data: {
   barcode?: string
 }) {
   try {
+    const { pick } = await getServerI18n()
     const skuClean = data.sku.trim()
     const nameClean = data.name.trim()
 
-    if (!skuClean) return { success: false, error: "SKU code is required." }
-    if (!nameClean) return { success: false, error: "Product name is required." }
+    if (!skuClean) return { success: false, error: pick("SKU code is required.", "Kod SKU diperlukan.") }
+    if (!nameClean) return { success: false, error: pick("Product name is required.", "Nama produk diperlukan.") }
 
     const existing = await prisma.skuMasterPrice.findUnique({
       where: { sku: skuClean },
@@ -63,9 +65,9 @@ export async function createProductAction(data: {
         })
         revalidatePath("/forms/sales-ordering/customers")
         revalidatePath("/forms/warehouse/distribution/new")
-        return { success: true, message: "Existing archived SKU reactivated." }
+        return { success: true, message: pick("Existing archived SKU reactivated.", "SKU sedia ada yang diarkibkan telah diaktifkan semula.") }
       }
-      return { success: false, error: `SKU "${skuClean}" already exists.` }
+      return { success: false, error: pick(`SKU "${skuClean}" already exists.`, `SKU "${skuClean}" sudah wujud.`) }
     }
 
     await prisma.skuMasterPrice.create({
@@ -128,6 +130,7 @@ export async function updateProductDetailsAction(
 
 export async function deleteProductAction(sku: string) {
   try {
+    const { pick } = await getServerI18n()
     const isStandard = STANDARD_FINISHED_GOOD_SKUS.some(s => s.sku === sku)
     if (isStandard) {
       await prisma.skuMasterPrice.update({
@@ -136,7 +139,7 @@ export async function deleteProductAction(sku: string) {
       })
       revalidatePath("/forms/sales-ordering/customers")
       revalidatePath("/forms/warehouse/distribution/new")
-      return { success: true, message: "Standard product deactivated." }
+      return { success: true, message: pick("Standard product deactivated.", "Produk standard telah dinyahaktifkan.") }
     }
 
     const [priceCount, doItemCount] = await Promise.all([
@@ -151,7 +154,7 @@ export async function deleteProductAction(sku: string) {
       })
       revalidatePath("/forms/sales-ordering/customers")
       revalidatePath("/forms/warehouse/distribution/new")
-      return { success: true, message: "Product archived and deactivated (historical records kept)." }
+      return { success: true, message: pick("Product archived and deactivated (historical records kept).", "Produk diarkibkan dan dinyahaktifkan (rekod sejarah dikekalkan).") }
     }
 
     await prisma.skuMasterPrice.delete({
@@ -160,7 +163,7 @@ export async function deleteProductAction(sku: string) {
 
     revalidatePath("/forms/sales-ordering/customers")
     revalidatePath("/forms/warehouse/distribution/new")
-    return { success: true, message: "Product deleted successfully." }
+    return { success: true, message: pick("Product deleted successfully.", "Produk berjaya dipadam.") }
   } catch (error: any) {
     return { success: false, error: error.message }
   }
@@ -188,11 +191,12 @@ export async function updateMasterPriceAction(sku: string, defaultPrice: number)
 
 export async function getCustomerPricingAction(customerId: string) {
   try {
+    const { pick } = await getServerI18n()
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
       select: { id: true, customerCode: true, legalName: true, tradingName: true },
     })
-    if (!customer) return { success: false, error: "Customer not found" }
+    if (!customer) return { success: false, error: pick("Customer not found", "Pelanggan tidak ditemui") }
 
     const prices = await getResolvedCustomerPricing(customerId)
     return { success: true, customer, prices }
@@ -253,9 +257,10 @@ export async function deleteCustomerSkuPriceOverrideAction(customerId: string, s
  */
 export async function importCustomerPricesExcelAction(formData: FormData) {
   try {
+    const { pick } = await getServerI18n()
     const file = formData.get("file")
     if (!(file instanceof File)) {
-      return { success: false, error: "Excel file is required." }
+      return { success: false, error: pick("Excel file is required.", "Fail Excel diperlukan.") }
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -265,7 +270,7 @@ export async function importCustomerPricesExcelAction(formData: FormData) {
     const rows = xlsx.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "" })
 
     if (rows.length === 0) {
-      return { success: false, error: "The Excel sheet is empty." }
+      return { success: false, error: pick("The Excel sheet is empty.", "Lembaran Excel kosong.") }
     }
 
     // Load customers for fast lookup
@@ -341,7 +346,10 @@ export async function importCustomerPricesExcelAction(formData: FormData) {
     revalidatePath("/forms/sales-ordering/customers")
     return {
       success: true,
-      message: `Successfully processed pricing for ${updatedCount} customer SKU records.`,
+      message: pick(
+        `Successfully processed pricing for ${updatedCount} customer SKU records.`,
+        `Berjaya memproses harga untuk ${updatedCount} rekod SKU pelanggan.`
+      ),
     }
   } catch (error: any) {
     return { success: false, error: error.message }

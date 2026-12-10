@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Html5Qrcode } from "html5-qrcode"
 import { X, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function QRScannerModal({ 
   isOpen, 
@@ -13,6 +14,7 @@ export function QRScannerModal({
   onClose: () => void, 
   onScan: (decodedText: string) => void 
 }) {
+  const { pick } = useI18n()
   const [error, setError] = useState<string | null>(null)
   const [isStarting, setIsStarting] = useState(false)
   const scannerRef = useRef<Html5Qrcode | null>(null)
@@ -59,7 +61,7 @@ export function QRScannerModal({
         } catch (err: any) {
           if (isMounted) {
             console.error("Camera start error", err)
-            setError("Camera permission denied or camera not found. Please allow camera access in your browser settings.")
+            setError(pick("Camera permission denied or camera not found. Please allow camera access in your browser settings.", "Kebenaran kamera ditolak atau kamera tidak ditemui. Sila benarkan akses kamera dalam tetapan pelayar anda."))
           }
         } finally {
           if (isMounted) setIsStarting(false)
@@ -92,7 +94,7 @@ export function QRScannerModal({
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
         <div className="bg-white border-4 border-black w-full max-w-lg shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col relative animate-in fade-in zoom-in duration-200 rounded-xl overflow-hidden">
           <div className="flex justify-between items-center p-4 border-b-4 border-black bg-yellow-400">
-            <h2 className="text-xl font-black uppercase tracking-tight text-black">Scan Batch QR Code</h2>
+            <h2 className="text-xl font-black uppercase tracking-tight text-black">{pick("Scan Batch QR Code", "Imbas Kod QR Kelompok")}</h2>
             <button 
               onClick={onClose}
               className="text-black hover:bg-black/10 p-1.5 rounded-lg transition-colors border-2 border-black bg-white"
@@ -112,14 +114,14 @@ export function QRScannerModal({
               {isStarting && !error && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 text-white z-10">
                   <Loader2 className="w-10 h-10 animate-spin text-yellow-400 mb-3" />
-                  <span className="font-black text-sm uppercase tracking-wider">Starting Camera...</span>
+                  <span className="font-black text-sm uppercase tracking-wider">{pick("Starting Camera...", "Memulakan Kamera...")}</span>
                 </div>
               )}
               <div id="qr-reader" className="w-full h-full [&_video]:object-cover [&_video]:w-full [&_video]:h-full"></div>
             </div>
             
             <p className="text-center text-xs font-black text-gray-700 mt-4 uppercase tracking-wider bg-gray-100 px-4 py-2 border-2 border-black rounded-lg w-full">
-              Align camera over the batch QR tag
+              {pick("Align camera over the batch QR tag", "Selaraskan kamera pada tag QR kelompok")}
             </p>
           </div>
         </div>

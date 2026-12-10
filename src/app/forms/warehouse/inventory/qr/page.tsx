@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react"
 import { ArrowLeft, Printer } from "lucide-react"
 import Link from "next/link"
 import { Suspense, useSyncExternalStore } from "react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function formatSKU(sku: string | null) {
   if (!sku) return sku
@@ -12,6 +13,7 @@ function formatSKU(sku: string | null) {
 }
 
 function QRTagContent() {
+  const { pick } = useI18n()
   const searchParams = useSearchParams()
   const batch = searchParams.get("batch")
   const sku = searchParams.get("sku")
@@ -24,7 +26,7 @@ function QRTagContent() {
   if (!batch || !sku) {
     return (
       <div className="flex items-center justify-center h-64 text-red-500 font-bold">
-        Missing batch or SKU parameters.
+        {pick("Missing batch or SKU parameters.", "Parameter batch atau SKU tidak lengkap.")}
       </div>
     )
   }
@@ -41,13 +43,13 @@ function QRTagContent() {
           href="/forms/warehouse/dashboard" 
           className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-black px-4 py-2 hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back", "Kembali")}
         </Link>
         <button 
           onClick={() => window.print()}
           className="inline-flex items-center bg-emerald-600 text-white px-4 py-2 font-black uppercase tracking-wider hover:bg-emerald-700 transition-colors border-2 border-emerald-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]"
         >
-          <Printer className="h-4 w-4 mr-2" /> Print Tag
+          <Printer className="h-4 w-4 mr-2" /> {pick("Print Tag", "Cetak Tag")}
         </button>
       </div>
 
@@ -83,12 +85,12 @@ function QRTagContent() {
           </div>
 
           <div className="text-[10px] font-black uppercase tracking-[0.18em] text-center mb-3">
-            Smart Batch QR · Scan to Trace
+            {pick("Smart Batch QR · Scan to Trace", "QR Batch Pintar · Imbas untuk Jejak")}
           </div>
           
           <div className="mt-auto w-full border-t-[3px] border-black pt-2 flex-none">
             <div className="text-[11px] font-bold uppercase tracking-widest text-center text-gray-600 mb-0.5">
-              Batch No
+              {pick("Batch No", "No. Batch")}
             </div>
             <div className="text-[20px] font-black text-center tracking-tighter leading-none">
               {batch}
@@ -102,9 +104,10 @@ function QRTagContent() {
 }
 
 export default function QRPrintPage() {
+  const { pick } = useI18n()
   return (
     <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center justify-start print:bg-white print:p-0">
-      <Suspense fallback={<div className="font-bold">Loading Tag...</div>}>
+      <Suspense fallback={<div className="font-bold">{pick("Loading Tag...", "Memuatkan Tag...")}</div>}>
         <QRTagContent />
       </Suspense>
     </div>

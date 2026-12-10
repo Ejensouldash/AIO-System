@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { logUserAction } from "./audit"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function getHoldItems() {
   try {
@@ -20,13 +21,14 @@ export async function getHoldItems() {
 }
 
 export async function resolveHoldItem(id: string, resolutionType: string, reason?: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   try {
     const hold = await prisma.productionHoldItem.findUnique({ where: { id } })
-    if (!hold) return { success: false, error: "Hold item not found" }
-    if (hold.status !== "PENDING") return { success: false, error: "Already resolved" }
+    if (!hold) return { success: false, error: pick("Hold item not found", "Item hold tidak ditemui") }
+    if (hold.status !== "PENDING") return { success: false, error: pick("Already resolved", "Telah diselesaikan") }
 
     await prisma.$transaction(async (tx) => {
       // 1. Update Hold Item status
