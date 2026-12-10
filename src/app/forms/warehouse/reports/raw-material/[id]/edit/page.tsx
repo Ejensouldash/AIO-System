@@ -6,11 +6,13 @@ import Link from "next/link"
 import { ArrowLeft, Lock } from "lucide-react"
 import { getRawMaterialReport, getReportEditability, getWithdrawnSplit } from "@/app/actions/warehouseRawMaterial"
 import { RawMaterialForm } from "../../new/RawMaterialForm"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function EditRawMaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session) redirect("/login")
   const user = session.user as any
+  const { pick } = await getServerI18n()
 
   const { id } = await params
   const res = await getRawMaterialReport(id)
@@ -34,15 +36,15 @@ export default async function EditRawMaterialPage({ params }: { params: Promise<
     return (
       <div className="space-y-5">
         <Link href={back} className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-900">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to form
+          <ArrowLeft className="w-3.5 h-3.5" /> {pick("Back to form", "Kembali ke borang")}
         </Link>
         <div className="bg-white p-6 rounded-xl border border-amber-300 shadow-sm flex items-start gap-3">
           <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-black uppercase tracking-tight text-amber-900">This form cannot be modified</p>
+            <p className="text-sm font-black uppercase tracking-tight text-amber-900">{pick("This form cannot be modified", "Borang ini tidak boleh diubah")}</p>
             <p className="text-xs font-medium text-amber-800 mt-1 leading-relaxed">
               {state.detail?.trim() ||
-                "Reason could not be determined. Please refresh the page and try again."}
+                pick("Reason could not be determined. Please refresh the page and try again.", "Sebab tidak dapat dikenal pasti. Sila muat semula halaman dan cuba lagi.")}
             </p>
           </div>
         </div>
@@ -54,13 +56,16 @@ export default async function EditRawMaterialPage({ params }: { params: Promise<
     <div className="space-y-5">
       <div>
         <Link href={back} className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-900">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to form
+          <ArrowLeft className="w-3.5 h-3.5" /> {pick("Back to form", "Kembali ke borang")}
         </Link>
         <h2 className="text-xl font-black uppercase tracking-tight mt-2">
-          Edit Form · {new Date(report.date).toISOString().split("T")[0]} #{report.sequence}
+          {pick("Edit Form", "Sunting Borang")} · {new Date(report.date).toISOString().split("T")[0]} #{report.sequence}
         </h2>
         <p className="text-sm text-gray-500 font-medium">
-          SGMP/15/DRM (W) · Rev 3 · DO {report.linkedDoNumber || "not generated yet"} will be regenerated with the same number.
+          SGMP/15/DRM (W) · Rev 3 · {pick(
+            `DO ${report.linkedDoNumber || "not generated yet"} will be regenerated with the same number.`,
+            `DO ${report.linkedDoNumber || "belum dijana"} akan dijana semula dengan nombor yang sama.`
+          )}
         </p>
       </div>
 

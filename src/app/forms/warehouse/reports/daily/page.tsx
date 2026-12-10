@@ -5,8 +5,10 @@ import { getDailyDistributionReport } from "@/app/actions/warehouse-reports"
 import { GMPHeader } from "@/components/GMPHeader"
 import { GenericSignatureModal } from "@/components/forms/GenericSignatureModal"
 import * as XLSX from "xlsx"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export default function DailyReportPage() {
+  const { pick, formatDate } = useI18n()
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
   const [reportData, setReportData] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
@@ -46,7 +48,7 @@ export default function DailyReportPage() {
         batchNumber: item.batchNumber,
         qty: item.qtySent,
         sku: skuLabels[item.sku] || item.sku,
-        preparedBy: doOrder.createdBy?.name || 'Unknown'
+        preparedBy: doOrder.createdBy?.name || pick("Unknown", "Tidak Diketahui")
       })
     })
   })
@@ -98,8 +100,8 @@ export default function DailyReportPage() {
     <div className="bg-white min-h-screen text-black p-4 sm:p-8 font-sans print:p-0 print:bg-white max-w-7xl mx-auto">
       <div className="print:hidden mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-black uppercase">Daily Distribution Report</h2>
-          <p className="text-sm text-gray-500 font-bold">Select a date to view all outgoing shipments.</p>
+          <h2 className="text-2xl font-black uppercase">{pick("Daily Distribution Report", "Laporan Penghantaran Harian")}</h2>
+          <p className="text-sm text-gray-500 font-bold">{pick("Select a date to view all outgoing shipments.", "Pilih tarikh untuk melihat semua penghantaran keluar.")}</p>
         </div>
         <div className="flex gap-4">
           <input 
@@ -112,13 +114,13 @@ export default function DailyReportPage() {
             onClick={() => handleAction('excel')}
             className="bg-green-600 text-white px-6 py-2 font-bold uppercase hover:bg-green-800 transition-colors"
           >
-            Export Excel
+            {pick("Export Excel", "Eksport Excel")}
           </button>
           <button 
             onClick={() => handleAction('print')}
             className="bg-black text-white px-6 py-2 font-bold uppercase hover:bg-gray-800 transition-colors"
           >
-            Print PDF
+            {pick("Print PDF", "Cetak PDF")}
           </button>
         </div>
       </div>
@@ -143,27 +145,27 @@ export default function DailyReportPage() {
         />
 
         <div className="text-center mb-6">
-          <h1 className="font-black text-xl uppercase underline">Daily Finished Goods Distribution Records</h1>
-          <p className="font-bold text-sm mt-1">DISTRIBUTION DATE: {new Date(date).toLocaleDateString('en-GB')}</p>
+          <h1 className="font-black text-xl uppercase underline">{pick("Daily Finished Goods Distribution Records", "Rekod Pengedaran Barangan Siap Harian")}</h1>
+          <p className="font-bold text-sm mt-1">{pick("DISTRIBUTION DATE:", "TARIKH PENGEDARAN:")} {formatDate(date)}</p>
         </div>
 
         {loading ? (
-          <div className="text-center p-10 font-bold text-gray-500">Loading data...</div>
+          <div className="text-center p-10 font-bold text-gray-500">{pick("Loading data...", "Memuatkan data...")}</div>
         ) : (
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
               <tr className="bg-gray-100">
-                <th rowSpan={2} className="border border-black p-2 font-bold w-12">NO</th>
-                <th rowSpan={2} className="border border-black p-2 font-bold">TYPE OF FINISHED GOODS</th>
-                <th rowSpan={2} className="border border-black p-2 font-bold">QTY (BOX)</th>
-                <th rowSpan={2} className="border border-black p-2 font-bold">BATCH NUMBER</th>
-                <th rowSpan={2} className="border border-black p-2 font-bold">DESTINATION</th>
-                <th colSpan={2} className="border border-black p-2 font-bold">METHOD DISTRIBUTION</th>
-                <th rowSpan={2} className="border border-black p-2 font-bold">PREPARED BY</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold w-12">{pick("NO", "BIL")}</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold">{pick("TYPE OF FINISHED GOODS", "JENIS BARANGAN SIAP")}</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold">{pick("QTY (BOX)", "KUANTITI (KOTAK)")}</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold">{pick("BATCH NUMBER", "NOMBOR BATCH")}</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold">{pick("DESTINATION", "DESTINASI")}</th>
+                <th colSpan={2} className="border border-black p-2 font-bold">{pick("METHOD DISTRIBUTION", "KAEDAH PENGEDARAN")}</th>
+                <th rowSpan={2} className="border border-black p-2 font-bold">{pick("PREPARED BY", "DISEDIAKAN OLEH")}</th>
               </tr>
               <tr className="bg-gray-100">
-                <th className="border border-black p-2 font-bold">METHOD</th>
-                <th className="border border-black p-2 font-bold">VEHICLE NO</th>
+                <th className="border border-black p-2 font-bold">{pick("METHOD", "KAEDAH")}</th>
+                <th className="border border-black p-2 font-bold">{pick("VEHICLE NO", "NO. KENDERAAN")}</th>
               </tr>
             </thead>
             <tbody>
@@ -182,7 +184,7 @@ export default function DailyReportPage() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="border border-black p-6 text-center italic text-gray-500">
-                    No distributions recorded for this date.
+                    {pick("No distributions recorded for this date.", "Tiada pengedaran direkodkan untuk tarikh ini.")}
                   </td>
                 </tr>
               )}
@@ -193,8 +195,8 @@ export default function DailyReportPage() {
         {signature && (
           <div className="hidden print:block mt-20 pt-8 border-t-2 border-black w-64 text-center">
             <img src={signature} alt="Signature" className="h-16 mx-auto mb-2 object-contain" />
-            <div className="font-bold uppercase">Approved By</div>
-            <div className="text-xs mt-1 text-gray-600">Authorized Personnel</div>
+            <div className="font-bold uppercase">{pick("Approved By", "Diluluskan Oleh")}</div>
+            <div className="text-xs mt-1 text-gray-600">{pick("Authorized Personnel", "Pegawai Bertauliah")}</div>
           </div>
         )}
       </div>
@@ -206,9 +208,9 @@ export default function DailyReportPage() {
           setPendingAction(null)
         }}
         onConfirm={handleSignatureConfirm}
-        userName="Authorized Personnel"
-        role="Warehouse Approver"
-        title="Approve Daily Report"
+        userName={pick("Authorized Personnel", "Pegawai Bertauliah")}
+        role={pick("Warehouse Approver", "Pelulus Gudang")}
+        title={pick("Approve Daily Report", "Luluskan Laporan Harian")}
       />
     </div>
   )

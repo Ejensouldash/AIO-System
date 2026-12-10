@@ -17,6 +17,7 @@ import {
   receiveMaintenancePurchaseRequest,
   type CreatePrLineItemInput
 } from "@/app/actions/maintenance-pr"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 // Canvas-based image compression for instant, lightweight photo uploads (<1MB)
 async function compressImageFile(file: File, maxDimension = 1600, quality = 0.82): Promise<File> {
@@ -106,6 +107,7 @@ export function PurchaseRequestLedgerClient({
   isSuperAdmin,
   selectedPrParam,
 }: Props) {
+  const { pick, tStatus, formatDate, formatDateTime } = useI18n()
   const [prs, setPrs] = useState<any[]>(initialPrs)
   const [searchTerm, setSearchTerm] = useState(selectedPrParam || "")
   const [statusFilter, setStatusFilter] = useState("ALL")
@@ -245,12 +247,12 @@ export function PurchaseRequestLedgerClient({
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!dateRequired) {
-      triggerMessage("error", "Please specify the Date Required.")
+      triggerMessage("error", pick("Please specify the Date Required.", "Sila nyatakan Tarikh Diperlukan."))
       return
     }
 
     if (lineItems.some(it => !it.itemRequested.trim() || it.quantityRequest <= 0)) {
-      triggerMessage("error", "Please fill in all item names and ensure quantity is at least 1.")
+      triggerMessage("error", pick("Please fill in all item names and ensure quantity is at least 1.", "Sila isi semua nama item dan pastikan kuantiti sekurang-kurangnya 1."))
       return
     }
 
@@ -270,7 +272,7 @@ export function PurchaseRequestLedgerClient({
     setSubmitting(false)
 
     if (res.success && res.data) {
-      triggerMessage("success", `Purchase Requisition ${res.data.prNumber} created successfully!`)
+      triggerMessage("success", pick(`Purchase Requisition ${res.data.prNumber} created successfully!`, `Permintaan Pembelian ${res.data.prNumber} berjaya dicipta!`))
       setPrs([res.data, ...prs])
       setIsCreateModalOpen(false)
       // Reset form
@@ -278,7 +280,7 @@ export function PurchaseRequestLedgerClient({
       setRequesterSignature(null)
       setLineItems([{ itemRequested: "", brand: "", stockBalance: 0, quantityRequest: 1, projectMachine: "" }])
     } else {
-      triggerMessage("error", res.error || "Failed to create Purchase Requisition.")
+      triggerMessage("error", res.error || pick("Failed to create Purchase Requisition.", "Gagal mencipta Permintaan Pembelian."))
     }
   }
 
@@ -292,18 +294,18 @@ export function PurchaseRequestLedgerClient({
     setSubmitting(false)
 
     if (res.success && res.data) {
-      triggerMessage("success", `Purchase Requisition ${selectedPr.prNumber} approved!`)
+      triggerMessage("success", pick(`Purchase Requisition ${selectedPr.prNumber} approved!`, `Permintaan Pembelian ${selectedPr.prNumber} diluluskan!`))
       setPrs(prs.map(p => p.id === selectedPr.id ? { ...p, ...res.data } : p))
       setSelectedPr({ ...selectedPr, ...res.data })
       setIsDetailModalOpen(false)
     } else {
-      triggerMessage("error", res.error || "Failed to approve PR.")
+      triggerMessage("error", res.error || pick("Failed to approve PR.", "Gagal meluluskan PR."))
     }
   }
 
   const handleReject = async () => {
     if (!selectedPr) return
-    const reason = prompt("Please provide a reason for rejecting this PR:")
+    const reason = prompt(pick("Please provide a reason for rejecting this PR:", "Sila berikan sebab penolakan PR ini:"))
     if (!reason?.trim()) return
 
     setSubmitting(true)
@@ -311,19 +313,19 @@ export function PurchaseRequestLedgerClient({
     setSubmitting(false)
 
     if (res.success && res.data) {
-      triggerMessage("success", `Purchase Requisition ${selectedPr.prNumber} rejected.`)
+      triggerMessage("success", pick(`Purchase Requisition ${selectedPr.prNumber} rejected.`, `Permintaan Pembelian ${selectedPr.prNumber} ditolak.`))
       setPrs(prs.map(p => p.id === selectedPr.id ? { ...p, ...res.data } : p))
       setSelectedPr({ ...selectedPr, ...res.data })
       setIsDetailModalOpen(false)
     } else {
-      triggerMessage("error", res.error || "Failed to reject PR.")
+      triggerMessage("error", res.error || pick("Failed to reject PR.", "Gagal menolak PR."))
     }
   }
 
   const handleUpdateDeliverySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedPr || !estimatedDeliveryDate) {
-      triggerMessage("error", "Please provide the estimated delivery date.")
+      triggerMessage("error", pick("Please provide the estimated delivery date.", "Sila berikan anggaran tarikh penghantaran."))
       return
     }
 
@@ -335,12 +337,12 @@ export function PurchaseRequestLedgerClient({
     setSubmitting(false)
 
     if (res.success && res.data) {
-      triggerMessage("success", `Delivery date updated! Automated email notification sent to Requester & PIC.`)
+      triggerMessage("success", pick("Delivery date updated! Automated email notification sent to Requester & PIC.", "Tarikh penghantaran dikemas kini! Notifikasi e-mel automatik telah dihantar kepada Pemohon & PIC."))
       setPrs(prs.map(p => p.id === selectedPr.id ? { ...p, ...res.data } : p))
       setSelectedPr({ ...selectedPr, ...res.data })
       setIsDeliveryModalOpen(false)
     } else {
-      triggerMessage("error", res.error || "Failed to update delivery estimate.")
+      triggerMessage("error", res.error || pick("Failed to update delivery estimate.", "Gagal mengemas kini anggaran penghantaran."))
     }
   }
 
@@ -348,7 +350,7 @@ export function PurchaseRequestLedgerClient({
     const file = e.target.files?.[0]
     if (!file) return
 
-    setUploadStatusText("Compressing receipt image...")
+    setUploadStatusText(pick("Compressing receipt image...", "Memampatkan imej penerimaan..."))
     try {
       const compressed = await compressImageFile(file, 1600, 0.82)
       setReceivePhotoFile(compressed)
@@ -366,16 +368,16 @@ export function PurchaseRequestLedgerClient({
     e.preventDefault()
     if (!selectedPr) return
     if (!receivePhotoFile) {
-      triggerMessage("error", "A photo of the received goods / defect is required as evidence.")
+      triggerMessage("error", pick("A photo of the received goods / defect is required as evidence.", "Foto barangan diterima / kerosakan diperlukan sebagai bukti."))
       return
     }
     if (isDamagedChoice && !damageReason.trim()) {
-      triggerMessage("error", "Please describe the discrepancy or damage.")
+      triggerMessage("error", pick("Please describe the discrepancy or damage.", "Sila terangkan percanggahan atau kerosakan."))
       return
     }
 
     setSubmitting(true)
-    setUploadStatusText("Uploading evidence photo to Cloudflare R2...")
+    setUploadStatusText(pick("Uploading evidence photo to Cloudflare R2...", "Memuat naik foto bukti ke Cloudflare R2..."))
 
     const formData = new FormData()
     formData.set("id", selectedPr.id)
@@ -392,9 +394,9 @@ export function PurchaseRequestLedgerClient({
 
     if (res.success && res.data) {
       if (res.isDamaged) {
-        triggerMessage("success", "Shipment discrepancy reported. Alert email sent to Purchasing & Maintenance Leads.")
+        triggerMessage("success", pick("Shipment discrepancy reported. Alert email sent to Purchasing & Maintenance Leads.", "Percanggahan penghantaran dilaporkan. E-mel amaran telah dihantar kepada Ketua Perolehan & Penyelenggaraan."))
       } else {
-        triggerMessage("success", "Items successfully received and auto-restocked into FMS Inventory!")
+        triggerMessage("success", pick("Items successfully received and auto-restocked into FMS Inventory!", "Item berjaya diterima dan ditambah stok secara automatik ke Inventori FMS!"))
       }
       setPrs(prs.map(p => p.id === selectedPr.id ? { ...p, ...res.data } : p))
       setSelectedPr({ ...selectedPr, ...res.data })
@@ -403,26 +405,26 @@ export function PurchaseRequestLedgerClient({
       setReceivePhotoPreview(null)
       setReceiverSignature(null)
     } else {
-      triggerMessage("error", res.error || "Failed to process receipt.")
+      triggerMessage("error", res.error || pick("Failed to process receipt.", "Gagal memproses penerimaan."))
     }
   }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING_APPROVAL":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Pending Approval</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">{pick("Pending Approval", "Menunggu Kelulusan")}</span>
       case "APPROVED":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Approved</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">{tStatus("APPROVED")}</span>
       case "ORDERED":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">In Delivery</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">{pick("In Delivery", "Dalam Penghantaran")}</span>
       case "RECEIVED":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Received (Restocked)</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">{pick("Received (Restocked)", "Diterima (Dimasukkan Stok)")}</span>
       case "DAMAGED_OR_WRONG_ITEM":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800 border border-red-200">Damaged / Wrong Item</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800 border border-red-200">{pick("Damaged / Wrong Item", "Rosak / Item Salah")}</span>
       case "REJECTED":
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300">Rejected</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300">{tStatus("REJECTED")}</span>
       default:
-        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">{status}</span>
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">{tStatus(status)}</span>
     }
   }
 
@@ -447,14 +449,17 @@ export function PurchaseRequestLedgerClient({
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase tracking-wider">
-              Procurement &bull; AIO-FMS-001
+              {pick("Procurement • AIO-FMS-001", "Perolehan • AIO-FMS-001")}
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-            Purchase Requisitions (PR)
+            {pick("Purchase Requisitions (PR)", "Permintaan Pembelian (PR)")}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Generate official purchase requests, track estimated supplier arrival dates, verify physical receipt with photos, and restock FMS inventory.
+            {pick(
+              "Generate official purchase requests, track estimated supplier arrival dates, verify physical receipt with photos, and restock FMS inventory.",
+              "Jana permintaan pembelian rasmi, jejak anggaran tarikh ketibaan pembekal, sahkan penerimaan fizikal dengan foto, dan tambah stok Inventori FMS."
+            )}
           </p>
         </div>
 
@@ -463,30 +468,30 @@ export function PurchaseRequestLedgerClient({
           className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-2"
         >
           <Plus className="h-4 w-4" />
-          <span>New Purchase Requisition</span>
+          <span>{pick("New Purchase Requisition", "Permintaan Pembelian Baru")}</span>
         </button>
       </div>
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total PRs</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{pick("Total PRs", "Jumlah PR")}</div>
           <div className="text-xl font-black text-slate-900 mt-1">{metrics.total}</div>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Pending Approval</div>
+          <div className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">{pick("Pending Approval", "Menunggu Kelulusan")}</div>
           <div className="text-xl font-black text-amber-600 mt-1">{metrics.pending}</div>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="text-[10px] font-bold text-purple-600 uppercase tracking-wider">In Delivery</div>
+          <div className="text-[10px] font-bold text-purple-600 uppercase tracking-wider">{pick("In Delivery", "Dalam Penghantaran")}</div>
           <div className="text-xl font-black text-purple-600 mt-1">{metrics.ordered}</div>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Received Good</div>
+          <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">{pick("Received Good", "Diterima Baik")}</div>
           <div className="text-xl font-black text-emerald-600 mt-1">{metrics.received}</div>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="text-[10px] font-bold text-red-600 uppercase tracking-wider">Damaged / Wrong</div>
+          <div className="text-[10px] font-bold text-red-600 uppercase tracking-wider">{pick("Damaged / Wrong", "Rosak / Salah")}</div>
           <div className="text-xl font-black text-red-600 mt-1">{metrics.damaged}</div>
         </div>
       </div>
@@ -496,12 +501,12 @@ export function PurchaseRequestLedgerClient({
         {/* Status filter pills */}
         <div className="flex items-center gap-1 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
           {[
-            { id: "ALL", label: "All" },
-            { id: "PENDING_APPROVAL", label: "Pending" },
-            { id: "APPROVED", label: "Approved" },
-            { id: "ORDERED", label: "In Delivery" },
-            { id: "RECEIVED", label: "Received" },
-            { id: "DAMAGED_OR_WRONG_ITEM", label: "Damaged/Wrong" },
+            { id: "ALL", label: pick("All", "Semua") },
+            { id: "PENDING_APPROVAL", label: pick("Pending", "Menunggu") },
+            { id: "APPROVED", label: tStatus("APPROVED") },
+            { id: "ORDERED", label: pick("In Delivery", "Dalam Penghantaran") },
+            { id: "RECEIVED", label: tStatus("RECEIVED") },
+            { id: "DAMAGED_OR_WRONG_ITEM", label: pick("Damaged/Wrong", "Rosak/Salah") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -524,7 +529,7 @@ export function PurchaseRequestLedgerClient({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search PR No, item, machine..."
+            placeholder={pick("Search PR No, item, machine...", "Cari No. PR, item, mesin...")}
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800"
           />
         </div>
@@ -536,20 +541,20 @@ export function PurchaseRequestLedgerClient({
           <table className="w-full text-left text-xs divide-y divide-slate-200">
             <thead className="bg-slate-50 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="py-3 px-4">PR Number</th>
-                <th className="py-3 px-4">Date Required</th>
-                <th className="py-3 px-4">Requester</th>
-                <th className="py-3 px-4">Requested Items</th>
-                <th className="py-3 px-4">Est. Delivery</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{pick("PR Number", "Nombor PR")}</th>
+                <th className="py-3 px-4">{pick("Date Required", "Tarikh Diperlukan")}</th>
+                <th className="py-3 px-4">{pick("Requester", "Pemohon")}</th>
+                <th className="py-3 px-4">{pick("Requested Items", "Item Dimohon")}</th>
+                <th className="py-3 px-4">{pick("Est. Delivery", "Angg. Penghantaran")}</th>
+                <th className="py-3 px-4 text-center">{pick("Status", "Status")}</th>
+                <th className="py-3 px-4 text-right">{pick("Actions", "Tindakan")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {filteredPrs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
-                    No purchase requisitions found matching your filter criteria.
+                    {pick("No purchase requisitions found matching your filter criteria.", "Tiada permintaan pembelian ditemui yang sepadan dengan kriteria penapis anda.")}
                   </td>
                 </tr>
               ) : (
@@ -559,12 +564,12 @@ export function PurchaseRequestLedgerClient({
                       {pr.prNumber}
                       {pr.ticket && (
                         <div className="text-[10px] text-slate-400 font-mono">
-                          Ticket: FMS-MT-{pr.ticket.ticketNumber.toString().padStart(4, "0")}
+                          {pick("Ticket:", "Tiket:")} FMS-MT-{pr.ticket.ticketNumber.toString().padStart(4, "0")}
                         </div>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-slate-600">
-                      {new Date(pr.dateRequired).toLocaleDateString("en-GB")}
+                      {formatDate(pr.dateRequired)}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-800">{pr.requesterName}</div>
@@ -575,14 +580,14 @@ export function PurchaseRequestLedgerClient({
                         {pr.items.map((it: any) => `${it.quantityRequest}x ${it.itemRequested}`).join(", ")}
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        {pr.items.length} line item(s)
+                        {pr.items.length} {pick("line item(s)", "item baris")}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
                       {pr.estimatedDeliveryDate ? (
                         <div>
                           <div className="font-bold text-purple-700">
-                            {new Date(pr.estimatedDeliveryDate).toLocaleDateString("en-GB")}
+                            {formatDate(pr.estimatedDeliveryDate)}
                           </div>
                           {pr.deliveryRemarks && (
                             <div className="text-[10px] text-slate-500 truncate max-w-xs" title={pr.deliveryRemarks}>
@@ -591,7 +596,7 @@ export function PurchaseRequestLedgerClient({
                           )}
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">Not set</span>
+                        <span className="text-slate-400 text-[11px]">{pick("Not set", "Belum ditetapkan")}</span>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-center">
@@ -608,14 +613,14 @@ export function PurchaseRequestLedgerClient({
                           className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-[11px] inline-flex items-center gap-1 shadow-sm"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          <span>View</span>
+                          <span>{pick("View", "Lihat")}</span>
                         </button>
                         <a
                           href={`/api/forms/maintenance/purchase-requests/${pr.id}/pdf`}
                           target="_blank"
                           rel="noreferrer"
                           className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50 shadow-sm"
-                          title="Download Official PDF"
+                          title={pick("Download Official PDF", "Muat Turun PDF Rasmi")}
                         >
                           <Download className="h-3.5 w-3.5" />
                         </a>
@@ -635,8 +640,8 @@ export function PurchaseRequestLedgerClient({
           <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-5 border border-slate-100 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="text-base font-black text-slate-900">New Purchase Requisition</h3>
-                <p className="text-xs text-slate-500">Official requisition matching template AIO-FMS-001</p>
+                <h3 className="text-base font-black text-slate-900">{pick("New Purchase Requisition", "Permintaan Pembelian Baru")}</h3>
+                <p className="text-xs text-slate-500">{pick("Official requisition matching template AIO-FMS-001", "Permintaan rasmi mengikut templat AIO-FMS-001")}</p>
               </div>
               <button onClick={() => setIsCreateModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-5 w-5" />
@@ -646,7 +651,7 @@ export function PurchaseRequestLedgerClient({
             <form onSubmit={handleCreateSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Company / Entity *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Company / Entity *", "Syarikat / Entiti *")}</label>
                   <select
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
@@ -658,7 +663,7 @@ export function PurchaseRequestLedgerClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Department</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Department", "Jabatan")}</label>
                   <input
                     type="text"
                     required
@@ -668,7 +673,7 @@ export function PurchaseRequestLedgerClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Date Required *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Date Required *", "Tarikh Diperlukan *")}</label>
                   <input
                     type="date"
                     required
@@ -682,14 +687,14 @@ export function PurchaseRequestLedgerClient({
               {/* Line Items Table */}
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Requested Items (Specifications)</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">{pick("Requested Items (Specifications)", "Item Dimohon (Spesifikasi)")}</span>
                   <button
                     type="button"
                     onClick={handleAddLineItem}
                     className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Add Item</span>
+                    <span>{pick("Add Item", "Tambah Item")}</span>
                   </button>
                 </div>
 
@@ -698,12 +703,12 @@ export function PurchaseRequestLedgerClient({
                     <table className="w-full text-xs text-left">
                       <thead className="bg-slate-50 font-bold text-slate-600 uppercase tracking-wider text-[10px]">
                         <tr>
-                          <th className="py-2.5 px-3 w-8 text-center">No</th>
-                          <th className="py-2.5 px-3">Item Requested (Catalog / Custom)</th>
-                          <th className="py-2.5 px-3 w-32">Brand / Mfr</th>
-                          <th className="py-2.5 px-3 w-24 text-center">Stock Bal.</th>
-                          <th className="py-2.5 px-3 w-20 text-center">Qty *</th>
-                          <th className="py-2.5 px-3 w-36">Project / Machine</th>
+                          <th className="py-2.5 px-3 w-8 text-center">{pick("No", "Bil")}</th>
+                          <th className="py-2.5 px-3">{pick("Item Requested (Catalog / Custom)", "Item Dimohon (Katalog / Khas)")}</th>
+                          <th className="py-2.5 px-3 w-32">{pick("Brand / Mfr", "Jenama / Pengilang")}</th>
+                          <th className="py-2.5 px-3 w-24 text-center">{pick("Stock Bal.", "Baki Stok")}</th>
+                          <th className="py-2.5 px-3 w-20 text-center">{pick("Qty *", "Ktt *")}</th>
+                          <th className="py-2.5 px-3 w-36">{pick("Project / Machine", "Projek / Mesin")}</th>
                           <th className="py-2.5 px-2 w-8"></th>
                         </tr>
                       </thead>
@@ -719,10 +724,10 @@ export function PurchaseRequestLedgerClient({
                                 onChange={(e) => handleSelectCatalogItem(index, e.target.value)}
                                 className="w-full text-[11px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700"
                               >
-                                <option value="">-- Choose from FMS Inventory (Optional) --</option>
+                                <option value="">{pick("-- Choose from FMS Inventory (Optional) --", "-- Pilih dari Inventori FMS (Pilihan) --")}</option>
                                 {inventoryCatalog.map((c) => (
                                   <option key={c.id} value={c.id}>
-                                    {c.name} {c.brand ? `[${c.brand}]` : ""} ({c.location} &bull; Bal: {c.quantity} {c.unit})
+                                    {c.name} {c.brand ? `[${c.brand}]` : ""} ({c.location} &bull; {pick("Bal:", "Baki:")} {c.quantity} {c.unit})
                                   </option>
                                 ))}
                               </select>
@@ -731,7 +736,7 @@ export function PurchaseRequestLedgerClient({
                                 required
                                 value={item.itemRequested}
                                 onChange={(e) => handleLineItemChange(index, "itemRequested", e.target.value)}
-                                placeholder="ITEM DESCRIPTION & SPECS"
+                                placeholder={pick("ITEM DESCRIPTION & SPECS", "KETERANGAN ITEM & SPESIFIKASI")}
                                 className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 font-bold text-slate-800 uppercase"
                               />
                             </td>
@@ -740,7 +745,7 @@ export function PurchaseRequestLedgerClient({
                                 type="text"
                                 value={item.brand || ""}
                                 onChange={(e) => handleLineItemChange(index, "brand", e.target.value)}
-                                placeholder="E.G. SKF, FESTO"
+                                placeholder={pick("E.G. SKF, FESTO", "CTH. SKF, FESTO")}
                                 className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 uppercase font-semibold text-slate-700"
                               />
                             </td>
@@ -768,7 +773,7 @@ export function PurchaseRequestLedgerClient({
                                 type="text"
                                 value={item.projectMachine}
                                 onChange={(e) => handleLineItemChange(index, "projectMachine", e.target.value)}
-                                placeholder="E.G. KAR LINE 2"
+                                placeholder={pick("E.G. KAR LINE 2", "CTH. KAR BARISAN 2")}
                                 className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 uppercase font-semibold text-slate-700"
                               />
                             </td>
@@ -793,10 +798,10 @@ export function PurchaseRequestLedgerClient({
 
               {/* Requester Signature Pad */}
               <div className="space-y-1 pt-2">
-                <label className="block text-xs font-bold text-slate-700">Requester Digital Signature</label>
+                <label className="block text-xs font-bold text-slate-700">{pick("Requester Digital Signature", "Tandatangan Digital Pemohon")}</label>
                 <div className="border border-slate-200 rounded-2xl p-2 bg-slate-50/50">
                   <SignaturePadClient
-                    label="Requester Signature"
+                    label={pick("Requester Signature", "Tandatangan Pemohon")}
                     onSave={(sig) => setRequesterSignature(sig)}
                   />
                 </div>
@@ -809,7 +814,7 @@ export function PurchaseRequestLedgerClient({
                   onClick={() => setIsCreateModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
                 >
-                  Cancel
+                  {pick("Cancel", "Batal")}
                 </button>
                 <button
                   type="submit"
@@ -817,7 +822,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  <span>Submit Purchase Requisition</span>
+                  <span>{pick("Submit Purchase Requisition", "Hantar Permintaan Pembelian")}</span>
                 </button>
               </div>
             </form>
@@ -837,7 +842,7 @@ export function PurchaseRequestLedgerClient({
                   {getStatusBadge(selectedPr.status)}
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Created on {new Date(selectedPr.createdAt).toLocaleDateString("en-GB")} by <strong>{selectedPr.requesterName}</strong> ({selectedPr.department})
+                  {pick("Created on", "Dicipta pada")} {formatDate(selectedPr.createdAt)} {pick("by", "oleh")} <strong>{selectedPr.requesterName}</strong> ({selectedPr.department})
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -848,7 +853,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
                 >
                   <Download className="h-4 w-4" />
-                  <span>Download PDF</span>
+                  <span>{pick("Download PDF", "Muat Turun PDF")}</span>
                 </a>
                 <button onClick={() => setIsDetailModalOpen(false)} className="text-slate-400 hover:text-slate-700 p-1">
                   <X className="h-5 w-5" />
@@ -867,7 +872,7 @@ export function PurchaseRequestLedgerClient({
                     className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    <span>Approve PR</span>
+                    <span>{pick("Approve PR", "Luluskan PR")}</span>
                   </button>
                   <button
                     onClick={handleReject}
@@ -875,7 +880,7 @@ export function PurchaseRequestLedgerClient({
                     className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5"
                   >
                     <X className="h-4 w-4" />
-                    <span>Reject</span>
+                    <span>{pick("Reject", "Tolak")}</span>
                   </button>
                 </>
               )}
@@ -891,7 +896,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5"
                 >
                   <Truck className="h-4 w-4" />
-                  <span>Update Delivery Date &amp; Remarks</span>
+                  <span>{pick("Update Delivery Date & Remarks", "Kemas Kini Tarikh Penghantaran & Catatan")}</span>
                 </button>
               )}
 
@@ -906,7 +911,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5"
                 >
                   <PackageCheck className="h-4 w-4" />
-                  <span>Receive Goods / Report Discrepancy</span>
+                  <span>{pick("Receive Goods / Report Discrepancy", "Terima Barangan / Lapor Percanggahan")}</span>
                 </button>
               )}
             </div>
@@ -917,16 +922,16 @@ export function PurchaseRequestLedgerClient({
                 <Truck className="h-5 w-5 text-purple-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <div className="text-xs font-bold text-purple-950">
-                    Estimated Delivery: {new Date(selectedPr.estimatedDeliveryDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                    {pick("Estimated Delivery:", "Anggaran Penghantaran:")} {formatDate(selectedPr.estimatedDeliveryDate, "medium")}
                   </div>
                   {selectedPr.deliveryRemarks && (
                     <div className="text-[11px] text-purple-800">
-                      Remarks: {selectedPr.deliveryRemarks}
+                      {pick("Remarks:", "Catatan:")} {selectedPr.deliveryRemarks}
                     </div>
                   )}
                   {selectedPr.deliveryUpdatedByName && (
                     <div className="text-[10px] text-purple-600 font-mono">
-                      Updated by {selectedPr.deliveryUpdatedByName} on {new Date(selectedPr.deliveryUpdatedAt).toLocaleString("en-GB")}
+                      {pick("Updated by", "Dikemas kini oleh")} {selectedPr.deliveryUpdatedByName} {pick("on", "pada")} {formatDateTime(selectedPr.deliveryUpdatedAt)}
                     </div>
                   )}
                 </div>
@@ -939,19 +944,19 @@ export function PurchaseRequestLedgerClient({
                 <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-red-950 uppercase tracking-wide">
-                    Shipment Discrepancy / Damage Reported
+                    {pick("Shipment Discrepancy / Damage Reported", "Percanggahan Penghantaran / Kerosakan Dilaporkan")}
                   </div>
                   <div className="text-xs text-red-900">
                     {selectedPr.damageReportReason}
                   </div>
                   <div className="text-[10px] text-red-700">
-                    Reported by {selectedPr.damageReportedByName} on {new Date(selectedPr.damageReportedAt).toLocaleString("en-GB")}
+                    {pick("Reported by", "Dilaporkan oleh")} {selectedPr.damageReportedByName} {pick("on", "pada")} {formatDateTime(selectedPr.damageReportedAt)}
                   </div>
                   {selectedPr.damageReportPhotoUrl && (
                     <div className="pt-2">
                       <a href={selectedPr.damageReportPhotoUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-red-700 underline inline-flex items-center gap-1">
                         <Camera className="h-3.5 w-3.5" />
-                        <span>View Defect Photo Evidence</span>
+                        <span>{pick("View Defect Photo Evidence", "Lihat Bukti Foto Kerosakan")}</span>
                       </a>
                     </div>
                   )}
@@ -965,9 +970,9 @@ export function PurchaseRequestLedgerClient({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                   <div>
-                    <div className="text-xs font-bold text-emerald-950">Received by {selectedPr.receivedByName}</div>
+                    <div className="text-xs font-bold text-emerald-950">{pick("Received by", "Diterima oleh")} {selectedPr.receivedByName}</div>
                     <div className="text-[10px] text-emerald-800">
-                      Items successfully restocked into FMS Inventory on {new Date(selectedPr.receivedAt).toLocaleString("en-GB")}
+                      {pick("Items successfully restocked into FMS Inventory on", "Item berjaya ditambah stok ke Inventori FMS pada")} {formatDateTime(selectedPr.receivedAt)}
                     </div>
                   </div>
                 </div>
@@ -978,7 +983,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-3 py-1.5 bg-white border border-emerald-200 text-emerald-800 font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-100 flex items-center gap-1.5"
                 >
                   <ImageIcon className="h-4 w-4" />
-                  <span>View Proof Photo</span>
+                  <span>{pick("View Proof Photo", "Lihat Foto Bukti")}</span>
                 </a>
               </div>
             )}
@@ -995,7 +1000,7 @@ export function PurchaseRequestLedgerClient({
                 }`}
               >
                 <FileText className="h-4 w-4" />
-                <span>Line Items ({selectedPr.items.length})</span>
+                <span>{pick("Line Items", "Item Baris")} ({selectedPr.items.length})</span>
               </button>
               <button
                 type="button"
@@ -1007,7 +1012,7 @@ export function PurchaseRequestLedgerClient({
                 }`}
               >
                 <History className="h-4 w-4" />
-                <span>Activity &amp; Tracking Log (Requirement 10)</span>
+                <span>{pick("Activity & Tracking Log (Requirement 10)", "Log Aktiviti & Penjejakan (Keperluan 10)")}</span>
               </button>
             </div>
 
@@ -1018,12 +1023,12 @@ export function PurchaseRequestLedgerClient({
                   <table className="w-full text-xs text-left">
                     <thead className="bg-slate-50 font-bold text-slate-600 uppercase tracking-wider text-[10px]">
                       <tr>
-                        <th className="py-2.5 px-3 text-center w-8">No</th>
-                        <th className="py-2.5 px-3">Item Requested</th>
-                        <th className="py-2.5 px-3">Brand</th>
-                        <th className="py-2.5 px-3 text-center">Stock Bal.</th>
-                        <th className="py-2.5 px-3 text-center">Qty Request</th>
-                        <th className="py-2.5 px-3">Project / Machine</th>
+                        <th className="py-2.5 px-3 text-center w-8">{pick("No", "Bil")}</th>
+                        <th className="py-2.5 px-3">{pick("Item Requested", "Item Dimohon")}</th>
+                        <th className="py-2.5 px-3">{pick("Brand", "Jenama")}</th>
+                        <th className="py-2.5 px-3 text-center">{pick("Stock Bal.", "Baki Stok")}</th>
+                        <th className="py-2.5 px-3 text-center">{pick("Qty Request", "Ktt Dimohon")}</th>
+                        <th className="py-2.5 px-3">{pick("Project / Machine", "Projek / Mesin")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
@@ -1044,7 +1049,7 @@ export function PurchaseRequestLedgerClient({
                 {/* Signatures Overview */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Requester</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{pick("1. Requester", "1. Pemohon")}</div>
                     <div className="font-bold text-xs text-slate-900 mt-1">{selectedPr.requesterName}</div>
                     <div className="text-[10px] text-slate-400">{selectedPr.requesterDepartment}</div>
                     {selectedPr.requesterSignature && (
@@ -1052,16 +1057,16 @@ export function PurchaseRequestLedgerClient({
                     )}
                   </div>
                   <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Approval</div>
-                    <div className="font-bold text-xs text-slate-900 mt-1">{selectedPr.approvedByName || "Pending"}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{pick("2. Approval", "2. Kelulusan")}</div>
+                    <div className="font-bold text-xs text-slate-900 mt-1">{selectedPr.approvedByName || pick("Pending", "Menunggu")}</div>
                     <div className="text-[10px] text-slate-400">{selectedPr.approverDepartment || "-"}</div>
                     {selectedPr.approverSignature && (
                       <img src={selectedPr.approverSignature} alt="sig" className="h-10 mt-2 object-contain" />
                     )}
                   </div>
                   <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">3. Receive</div>
-                    <div className="font-bold text-xs text-slate-900 mt-1">{selectedPr.receivedByName || "Pending"}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{pick("3. Receive", "3. Penerimaan")}</div>
+                    <div className="font-bold text-xs text-slate-900 mt-1">{selectedPr.receivedByName || pick("Pending", "Menunggu")}</div>
                     <div className="text-[10px] text-slate-400">{selectedPr.receiverDepartment || "-"}</div>
                     {selectedPr.receiverSignature && (
                       <img src={selectedPr.receiverSignature} alt="sig" className="h-10 mt-2 object-contain" />
@@ -1075,7 +1080,7 @@ export function PurchaseRequestLedgerClient({
             {detailTab === "LOGS" && (
               <div className="space-y-3">
                 <div className="text-xs text-slate-500">
-                  Comprehensive audit trail of all lifecycle events for {selectedPr.prNumber}:
+                  {pick("Comprehensive audit trail of all lifecycle events for", "Jejak audit menyeluruh bagi semua acara kitar hayat untuk")} {selectedPr.prNumber}:
                 </div>
                 <div className="border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden bg-white max-h-80 overflow-y-auto">
                   {selectedPr.activityLogs && selectedPr.activityLogs.length > 0 ? (
@@ -1087,13 +1092,13 @@ export function PurchaseRequestLedgerClient({
                         <div className="flex-1 space-y-0.5">
                           <div className="text-slate-800 font-medium">{log.details}</div>
                           <div className="text-[10px] text-slate-400 font-mono">
-                            Actor: <strong>{log.actorName}</strong> &bull; {new Date(log.createdAt).toLocaleString("en-GB")}
+                            {pick("Actor:", "Pelaku:")} <strong>{log.actorName}</strong> &bull; {formatDateTime(log.createdAt)}
                           </div>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="p-6 text-center text-slate-400 text-xs">No activity logs recorded.</div>
+                    <div className="p-6 text-center text-slate-400 text-xs">{pick("No activity logs recorded.", "Tiada log aktiviti direkodkan.")}</div>
                   )}
                 </div>
               </div>
@@ -1108,8 +1113,8 @@ export function PurchaseRequestLedgerClient({
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div>
-                <h3 className="text-base font-black text-slate-900">Update Delivery Date &amp; Remarks</h3>
-                <p className="text-[11px] text-slate-500">Will automatically notify {selectedPr.requesterName} &amp; Engineering PIC</p>
+                <h3 className="text-base font-black text-slate-900">{pick("Update Delivery Date & Remarks", "Kemas Kini Tarikh Penghantaran & Catatan")}</h3>
+                <p className="text-[11px] text-slate-500">{pick("Will automatically notify", "Akan memaklumkan secara automatik")} {selectedPr.requesterName} &amp; {pick("Engineering PIC", "PIC Kejuruteraan")}</p>
               </div>
               <button onClick={() => setIsDeliveryModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-5 w-5" />
@@ -1118,7 +1123,7 @@ export function PurchaseRequestLedgerClient({
 
             <form onSubmit={handleUpdateDeliverySubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Estimated Delivery Date *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Estimated Delivery Date *", "Anggaran Tarikh Penghantaran *")}</label>
                 <input
                   type="date"
                   required
@@ -1129,19 +1134,19 @@ export function PurchaseRequestLedgerClient({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Procurement Remarks / Supplier Lead Time</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{pick("Procurement Remarks / Supplier Lead Time", "Catatan Perolehan / Masa Tunggu Pembekal")}</label>
                 <textarea
                   rows={3}
                   value={deliveryRemarks}
                   onChange={(e) => setDeliveryRemarks(e.target.value.toUpperCase())}
-                  placeholder="E.G. PO SENT TO SUPPLIER SKF; EXPECTED COURIER ARRIVAL BY WEDNESDAY."
+                  placeholder={pick("E.G. PO SENT TO SUPPLIER SKF; EXPECTED COURIER ARRIVAL BY WEDNESDAY.", "CTH. PO DIHANTAR KE PEMBEKAL SKF; JANGKAAN KURIER TIBA PADA HARI RABU.")}
                   className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase font-semibold text-slate-800"
                 />
               </div>
 
               <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 text-xs text-purple-900 flex items-center gap-2">
                 <Send className="h-4 w-4 text-purple-600 shrink-0" />
-                <span>An automated email will be dispatched to the requester and logged in the Outbox.</span>
+                <span>{pick("An automated email will be dispatched to the requester and logged in the Outbox.", "E-mel automatik akan dihantar kepada pemohon dan direkodkan dalam Outbox.")}</span>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -1150,7 +1155,7 @@ export function PurchaseRequestLedgerClient({
                   onClick={() => setIsDeliveryModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
                 >
-                  Cancel
+                  {pick("Cancel", "Batal")}
                 </button>
                 <button
                   type="submit"
@@ -1158,7 +1163,7 @@ export function PurchaseRequestLedgerClient({
                   className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  <span>Save &amp; Notify</span>
+                  <span>{pick("Save & Notify", "Simpan & Maklumkan")}</span>
                 </button>
               </div>
             </form>
@@ -1172,8 +1177,8 @@ export function PurchaseRequestLedgerClient({
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 space-y-4 border border-slate-100 my-8">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div>
-                <h3 className="text-base font-black text-slate-900">Receive Shipment / Report Discrepancy</h3>
-                <p className="text-[11px] text-slate-500">Verify received goods for {selectedPr.prNumber}</p>
+                <h3 className="text-base font-black text-slate-900">{pick("Receive Shipment / Report Discrepancy", "Terima Penghantaran / Lapor Percanggahan")}</h3>
+                <p className="text-[11px] text-slate-500">{pick("Verify received goods for", "Sahkan barangan diterima untuk")} {selectedPr.prNumber}</p>
               </div>
               <button onClick={() => setIsReceiveModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-5 w-5" />
@@ -1191,7 +1196,7 @@ export function PurchaseRequestLedgerClient({
                   }`}
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>Good Condition</span>
+                  <span>{pick("Good Condition", "Keadaan Baik")}</span>
                 </button>
                 <button
                   type="button"
@@ -1201,7 +1206,7 @@ export function PurchaseRequestLedgerClient({
                   }`}
                 >
                   <AlertTriangle className="h-4 w-4 text-red-600" />
-                  <span>Damaged / Wrong Item</span>
+                  <span>{pick("Damaged / Wrong Item", "Rosak / Item Salah")}</span>
                 </button>
               </div>
 
@@ -1209,18 +1214,18 @@ export function PurchaseRequestLedgerClient({
               {isDamagedChoice && (
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-red-700">
-                    Defect / Wrong Item Description *
+                    {pick("Defect / Wrong Item Description *", "Keterangan Kerosakan / Item Salah *")}
                   </label>
                   <textarea
                     rows={3}
                     required
                     value={damageReason}
                     onChange={(e) => setDamageReason(e.target.value.toUpperCase())}
-                    placeholder="DESCRIBE WHY THE ITEM CANNOT BE ACCEPTED (E.G. WRONG SIZE, DAMAGED CRATE, CRACKED CASING)."
+                    placeholder={pick("DESCRIBE WHY THE ITEM CANNOT BE ACCEPTED (E.G. WRONG SIZE, DAMAGED CRATE, CRACKED CASING).", "TERANGKAN MENGAPA ITEM TIDAK BOLEH DITERIMA (CTH. SAIZ SALAH, PETI ROSAK, SARUNG RETAK).")}
                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-red-300 uppercase font-semibold text-red-950 focus:ring-2 focus:ring-red-500"
                   />
                   <p className="text-[10px] text-red-600 font-medium">
-                    Defective items will NOT be restocked into usable inventory. An urgent alert email will be sent to Purchasing.
+                    {pick("Defective items will NOT be restocked into usable inventory. An urgent alert email will be sent to Purchasing.", "Item rosak TIDAK akan ditambah ke inventori boleh guna. E-mel amaran segera akan dihantar kepada Bahagian Perolehan.")}
                   </p>
                 </div>
               )}
@@ -1228,7 +1233,7 @@ export function PurchaseRequestLedgerClient({
               {/* Photo Evidence Upload (Requirement 9) */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700">
-                  {isDamagedChoice ? "Damage Proof Photo *" : "Received Items Proof Photo *"}
+                  {isDamagedChoice ? pick("Damage Proof Photo *", "Foto Bukti Kerosakan *") : pick("Received Items Proof Photo *", "Foto Bukti Barangan Diterima *")}
                 </label>
 
                 {receivePhotoPreview ? (
@@ -1249,7 +1254,7 @@ export function PurchaseRequestLedgerClient({
                   <div className="grid grid-cols-2 gap-2">
                     <label className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-3.5 flex items-center justify-center gap-2 cursor-pointer bg-slate-50/70 hover:bg-blue-50/40 transition-all">
                       <Camera className="h-4 w-4 text-blue-600 shrink-0" />
-                      <span className="text-xs font-bold text-slate-700">Snap Photo (Camera)</span>
+                      <span className="text-xs font-bold text-slate-700">{pick("Snap Photo (Camera)", "Ambil Foto (Kamera)")}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1260,7 +1265,7 @@ export function PurchaseRequestLedgerClient({
                     </label>
                     <label className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-3.5 flex items-center justify-center gap-2 cursor-pointer bg-slate-50/70 hover:bg-blue-50/40 transition-all">
                       <ImageIcon className="h-4 w-4 text-slate-600 shrink-0" />
-                      <span className="text-xs font-bold text-slate-700">Choose from Gallery</span>
+                      <span className="text-xs font-bold text-slate-700">{pick("Choose from Gallery", "Pilih dari Galeri")}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1271,16 +1276,16 @@ export function PurchaseRequestLedgerClient({
                   </div>
                 )}
                 <p className="text-[10px] text-slate-400 text-center">
-                  Auto-compressed for mobile upload &bull; Supports Camera &amp; Gallery
+                  {pick("Auto-compressed for mobile upload • Supports Camera & Gallery", "Dimampatkan secara automatik untuk muat naik mudah alih • Menyokong Kamera & Galeri")}
                 </p>
               </div>
 
               {/* Receiver Signature Pad */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700">Receiver Digital Signature</label>
+                <label className="block text-xs font-bold text-slate-700">{pick("Receiver Digital Signature", "Tandatangan Digital Penerima")}</label>
                 <div className="border border-slate-200 rounded-2xl p-2 bg-slate-50/50">
                   <SignaturePadClient
-                    label="Receiver Signature"
+                    label={pick("Receiver Signature", "Tandatangan Penerima")}
                     onSave={(sig) => setReceiverSignature(sig)}
                   />
                 </div>
@@ -1299,7 +1304,7 @@ export function PurchaseRequestLedgerClient({
                   onClick={() => setIsReceiveModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
                 >
-                  Cancel
+                  {pick("Cancel", "Batal")}
                 </button>
                 <button
                   type="submit"
@@ -1317,7 +1322,7 @@ export function PurchaseRequestLedgerClient({
                   ) : (
                     <PackageCheck className="h-4 w-4" />
                   )}
-                  <span>{isDamagedChoice ? "Submit Discrepancy Report" : "Confirm Receipt & Restock"}</span>
+                  <span>{isDamagedChoice ? pick("Submit Discrepancy Report", "Hantar Laporan Percanggahan") : pick("Confirm Receipt & Restock", "Sahkan Penerimaan & Tambah Stok")}</span>
                 </button>
               </div>
             </form>

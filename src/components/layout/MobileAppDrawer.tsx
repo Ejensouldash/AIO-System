@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { useState, useEffect, useCallback } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { signOut } from "next-auth/react"
+import { useI18n } from "@/components/i18n/I18nProvider"
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher"
 import {
   X,
   LogOut,
@@ -50,6 +52,7 @@ export function MobileAppDrawer({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { t, tStatus } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null)
 
@@ -94,13 +97,13 @@ export function MobileAppDrawer({
     ...(hasAccess("ASSETS")
       ? [
           {
-            label: "Scan Asset QR",
+            label: t("nav.scanAssetQr"),
             href: "/dashboard/assets/audit",
             icon: QrCode,
             color: "from-teal-500 to-emerald-600",
           },
           {
-            label: "Add Asset",
+            label: t("nav.addAsset"),
             href: "/dashboard/assets/new",
             icon: PlusCircle,
             color: "from-cyan-500 to-blue-600",
@@ -110,7 +113,7 @@ export function MobileAppDrawer({
     ...(hasAny(["MAINTENANCE_TICKETS_MANAGE", "MAINTENANCE_DASHBOARD", "FORMS"])
       ? [
           {
-            label: "New FMS Job",
+            label: t("nav.newFmsJob"),
             href: "/forms/maintenance/tickets/new",
             icon: Wrench,
             color: "from-sky-500 to-indigo-600",
@@ -120,7 +123,7 @@ export function MobileAppDrawer({
     ...(hasAccess("SECURITY_GATEPASS")
       ? [
           {
-            label: "Gate Scanner",
+            label: t("nav.gateScanner"),
             href: "/forms/warehouse/gatepass/security",
             icon: ShieldCheck,
             color: "from-amber-500 to-orange-600",
@@ -134,24 +137,24 @@ export function MobileAppDrawer({
       ? [
           {
             key: "fms",
-            title: "Facilities Maintenance (FMS)",
+            title: t("nav.facilitiesMaintenanceFms"),
             icon: Wrench,
             badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/30",
             links: [
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
-                ? [{ label: "FMS Work Request", href: "/forms/maintenance/tickets" }]
+                ? [{ label: t("nav.fmsWorkRequest"), href: "/forms/maintenance/tickets" }]
                 : []),
-              { label: "Service Request", href: "/forms/maintenance/tickets/service-requests" },
+              { label: t("nav.serviceRequest"), href: "/forms/maintenance/tickets/service-requests" },
               ...(hasAny(["MAINTENANCE_DASHBOARD", "MAINTENANCE_TICKETS_MANAGE"])
-                ? [{ label: "FMS Inventory", href: "/forms/maintenance/dashboard" }]
+                ? [{ label: t("nav.fmsInventory"), href: "/forms/maintenance/dashboard" }]
                 : []),
               ...(hasAccess("MAINTENANCE_ASSETS")
-                ? [{ label: "FMS Asset", href: "/forms/maintenance/assets" }]
+                ? [{ label: t("nav.fmsAsset"), href: "/forms/maintenance/assets" }]
                 : []),
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
                 ? [
-                    { label: "QR Poster", href: "/forms/maintenance/tickets/qr" },
-                    { label: "Email Alerts", href: "/forms/maintenance/tickets/notifications" },
+                    { label: t("nav.qrPoster"), href: "/forms/maintenance/tickets/qr" },
+                    { label: t("nav.emailAlerts"), href: "/forms/maintenance/tickets/notifications" },
                   ]
                 : []),
             ],
@@ -162,16 +165,16 @@ export function MobileAppDrawer({
       ? [
           {
             key: "assets",
-            title: "Company Assets",
+            title: t("nav.companyAssets"),
             icon: Package,
             badgeClass: "bg-teal-500/20 text-teal-300 border-teal-500/30",
             links: [
-              { label: "Dashboard", href: "/dashboard/assets" },
-              { label: "Master List", href: "/dashboard/assets/list" },
-              { label: "Add Asset", href: "/dashboard/assets/new" },
-              { label: "Scan QR & Audit", href: "/dashboard/assets/audit" },
-              { label: "Print QR Stickers", href: "/dashboard/assets/qr" },
-              { label: "Asset Report", href: "/dashboard/assets/report" },
+              { label: t("nav.dashboard"), href: "/dashboard/assets" },
+              { label: t("nav.masterList"), href: "/dashboard/assets/list" },
+              { label: t("nav.addAsset"), href: "/dashboard/assets/new" },
+              { label: t("nav.scanQrAudit"), href: "/dashboard/assets/audit" },
+              { label: t("nav.printQrStickers"), href: "/dashboard/assets/qr" },
+              { label: t("nav.assetReport"), href: "/dashboard/assets/report" },
             ],
           },
         ]
@@ -180,16 +183,16 @@ export function MobileAppDrawer({
       ? [
           {
             key: "salesOrdering",
-            title: "Sales Ordering",
+            title: t("nav.salesOrdering"),
             icon: ShoppingCart,
             badgeClass: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
             links: [
-              ...(canSODTab("SALES_ORDERING_DASHBOARD") ? [{ label: "Dashboard", href: "/forms/sales-ordering" }] : []),
-              ...(canSODTab("SALES_ORDERING_CUSTOMERS") ? [{ label: "Customers", href: "/forms/sales-ordering/customers" }] : []),
-              ...(canSODTab("SALES_ORDERING_DOCUMENTS") ? [{ label: "Documents", href: "/forms/sales-ordering/documents" }] : []),
-              ...(canSODTab("SALES_ORDERING_INTAKE") ? [{ label: "PO Upload", href: "/forms/sales-ordering/intake" }] : []),
-              ...(canSODTab("SALES_ORDERING_CREDIT_CHECK") ? [{ label: "PO-SOA Check", href: "/forms/sales-ordering/credit-check" }] : []),
-              ...(canSODTab("SALES_ORDERING_ORDERS") ? [{ label: "Sales Orders", href: "/forms/sales-ordering/orders" }] : []),
+              ...(canSODTab("SALES_ORDERING_DASHBOARD") ? [{ label: t("nav.dashboard"), href: "/forms/sales-ordering" }] : []),
+              ...(canSODTab("SALES_ORDERING_CUSTOMERS") ? [{ label: t("nav.customers"), href: "/forms/sales-ordering/customers" }] : []),
+              ...(canSODTab("SALES_ORDERING_DOCUMENTS") ? [{ label: t("nav.documents"), href: "/forms/sales-ordering/documents" }] : []),
+              ...(canSODTab("SALES_ORDERING_INTAKE") ? [{ label: t("nav.poUpload"), href: "/forms/sales-ordering/intake" }] : []),
+              ...(canSODTab("SALES_ORDERING_CREDIT_CHECK") ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check" }] : []),
+              ...(canSODTab("SALES_ORDERING_ORDERS") ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders" }] : []),
             ],
           },
         ]
@@ -198,15 +201,15 @@ export function MobileAppDrawer({
       ? [
           {
             key: "production",
-            title: "Production",
+            title: t("nav.production"),
             icon: Factory,
             badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
             links: [
-              { label: "Dashboard", href: "/forms/dashboard" },
-              { label: "Forms & Reports", href: "/forms/production" },
-              { label: "Daily KAR Logs", href: "/forms/production/daily-report" },
-              { label: "Handover Form", href: "/forms/production/handover/new" },
-              { label: "Production Stock", href: "/forms/production/stock" },
+              { label: t("nav.dashboard"), href: "/forms/dashboard" },
+              { label: t("nav.formsAndReports"), href: "/forms/production" },
+              { label: t("nav.dailyKarLogs"), href: "/forms/production/daily-report" },
+              { label: t("nav.handoverForm"), href: "/forms/production/handover/new" },
+              { label: t("nav.productionStock"), href: "/forms/production/stock" },
             ],
           },
         ]
@@ -215,17 +218,17 @@ export function MobileAppDrawer({
       ? [
           {
             key: "warehouse",
-            title: "Warehouse & Logistics",
+            title: t("nav.warehouseLogistics"),
             icon: Warehouse,
             badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/30",
             links: [
-              { label: "Overview", href: "/forms/warehouse/overview" },
-              { label: "Live Inventory", href: "/forms/warehouse/dashboard" },
-              { label: "Distribution (DO)", href: "/forms/warehouse/distribution" },
-              { label: "Gatepass Planning", href: "/forms/warehouse/gatepass" },
-              { label: "Security Gate", href: "/forms/warehouse/gatepass/security" },
-              { label: "Material Withdrawal", href: "/forms/warehouse/reports/raw-material" },
-              { label: "Quarantine", href: "/forms/warehouse/quarantine" },
+              { label: t("nav.overview"), href: "/forms/warehouse/overview" },
+              { label: t("nav.liveInventory"), href: "/forms/warehouse/dashboard" },
+              { label: t("nav.distributionDo"), href: "/forms/warehouse/distribution" },
+              { label: t("nav.gatepassPlanning"), href: "/forms/warehouse/gatepass" },
+              { label: t("nav.securityGate"), href: "/forms/warehouse/gatepass/security" },
+              { label: t("nav.materialWithdrawal"), href: "/forms/warehouse/reports/raw-material" },
+              { label: t("nav.quarantine"), href: "/forms/warehouse/quarantine" },
             ],
           },
         ]
@@ -263,20 +266,23 @@ export function MobileAppDrawer({
                     {user?.name ? user.name.slice(0, 2).toUpperCase() : "US"}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-white truncate">{user?.name || "Operational Staff"}</p>
+                    <p className="text-sm font-black text-white truncate">{user?.name || t("common.operationalStaff")}</p>
                     <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 truncate">
-                      {user?.role || role} • AIO System
+                      {tStatus(user?.role || role)} • {t("common.brandName")}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close app menu"
-                  className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <LanguageSwitcher variant="dark" />
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={t("nav.closeAppMenu")}
+                    className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -286,7 +292,7 @@ export function MobileAppDrawer({
               {quickActions.length > 0 && (
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 px-1">
-                    Quick Actions
+                    {t("nav.quickActions")}
                   </p>
                   <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                     {quickActions.map((act) => {
@@ -325,7 +331,7 @@ export function MobileAppDrawer({
                   <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
                     <LayoutDashboard className="h-4 w-4" />
                   </span>
-                  Control Tower Dashboard
+                  {t("nav.controlTowerDashboard")}
                 </span>
                 {pendingHref === "/dashboard" && <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />}
               </Link>
@@ -333,7 +339,7 @@ export function MobileAppDrawer({
               {/* Module Accordions */}
               <div className="space-y-2.5">
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">
-                  All Modules
+                  {t("nav.allModules")}
                 </p>
                 {groups.map((group) => {
                   const Icon = group.icon
@@ -414,7 +420,7 @@ export function MobileAppDrawer({
                     className="flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700/80"
                   >
                     <Users className="h-4 w-4 text-cyan-400" />
-                    Users
+                    {t("nav.users")}
                   </Link>
                 )}
                 <Link
@@ -424,7 +430,7 @@ export function MobileAppDrawer({
                   className="flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700/80"
                 >
                   <Settings className="h-4 w-4 text-slate-300" />
-                  Settings
+                  {t("nav.settings")}
                 </Link>
                 <button
                   type="button"
@@ -434,7 +440,7 @@ export function MobileAppDrawer({
                   } flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-rose-500/15 text-rose-300 text-xs font-bold border border-rose-500/30 cursor-pointer`}
                 >
                   <LogOut className="h-4 w-4" />
-                  Sign Out
+                  {t("nav.signOutTitle")}
                 </button>
               </div>
             </div>

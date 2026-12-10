@@ -8,6 +8,7 @@ import {
   CheckCircle2, DollarSign, Pencil
 } from "lucide-react"
 import { getMaintenanceItemHistory, updateMaintenanceItemImage } from "@/app/actions/maintenance-inventory"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export type InventoryItem = {
   id: string
@@ -44,6 +45,7 @@ export function MaintenanceItemDetailModal({
   onOpenEditMaster,
   canEditMaster = false,
 }: Props) {
+  const { pick, formatDate, formatDateTime, formatTime } = useI18n()
   const [logs, setLogs] = useState<any[]>([])
   const [loadingLogs, setLoadingLogs] = useState(false)
   const [activeLogTab, setActiveLogTab] = useState<"ALL" | "IN" | "OUT">("ALL")
@@ -93,7 +95,7 @@ export function MaintenanceItemDetailModal({
     const res = await updateMaintenanceItemImage(item.id, formData)
     if (res.success && res.data) {
       setCurrentImage(res.data.imageUrl || null)
-      setUploadMsg({ type: "success", text: "Photo uploaded successfully!" })
+      setUploadMsg({ type: "success", text: pick("Photo uploaded successfully!", "Foto berjaya dimuat naik!") })
       if (onItemUpdated) {
         onItemUpdated({
           ...item,
@@ -101,7 +103,7 @@ export function MaintenanceItemDetailModal({
         })
       }
     } else {
-      setUploadMsg({ type: "error", text: res.error || "Failed to upload photo." })
+      setUploadMsg({ type: "error", text: res.error || pick("Failed to upload photo.", "Gagal memuat naik foto.") })
     }
     setIsUploading(false)
     if (fileInputRef.current) fileInputRef.current.value = ""
@@ -131,7 +133,7 @@ export function MaintenanceItemDetailModal({
                 </h3>
                 {item.brand && (
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wide bg-indigo-500/20 border border-indigo-400/30 text-indigo-200">
-                    BRAND: {item.brand}
+                    {pick("BRAND:", "JENAMA:")} {item.brand}
                   </span>
                 )}
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wide border ${
@@ -151,13 +153,13 @@ export function MaintenanceItemDetailModal({
                     ? "bg-emerald-500/20 border border-emerald-400/30 text-emerald-300"
                     : "bg-red-500/20 border border-red-400/30 text-red-300"
                 }`}>
-                  {item.quantity > 0 ? `${item.quantity} ${item.unit} in stock` : "Out of stock"}
+                  {item.quantity > 0 ? `${item.quantity} ${item.unit} ${pick("in stock", "dalam stok")}` : pick("Out of stock", "Kehabisan stok")}
                 </span>
               </div>
               <p className="text-xs text-gray-300 font-medium mt-0.5 flex items-center gap-2">
                 <span>ID: {item.id.slice(0, 8)}...</span>
                 <span>•</span>
-                <span>Last updated: {new Date(item.updatedAt).toLocaleString("en-GB")}</span>
+                <span>{pick("Last updated:", "Kemas kini terakhir:")} {formatDateTime(item.updatedAt)}</span>
               </p>
             </div>
           </div>
@@ -191,7 +193,7 @@ export function MaintenanceItemDetailModal({
                       className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white cursor-pointer"
                     >
                       <ZoomIn className="w-5 h-5" />
-                      <span className="text-xs font-bold uppercase tracking-wider">Click to Zoom</span>
+                      <span className="text-xs font-bold uppercase tracking-wider">{pick("Click to Zoom", "Klik untuk Zum")}</span>
                     </div>
                   </>
                 ) : (
@@ -200,10 +202,10 @@ export function MaintenanceItemDetailModal({
                       <ImageIcon className="w-8 h-8 text-gray-400" />
                     </div>
                     <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                      No Photo Uploaded
+                      {pick("No Photo Uploaded", "Tiada Foto Dimuat Naik")}
                     </span>
                     <span className="text-[11px] text-gray-400 mt-1">
-                      Upload an image for visual verification
+                      {pick("Upload an image for visual verification", "Muat naik gambar untuk pengesahan visual")}
                     </span>
                   </div>
                 )}
@@ -212,7 +214,7 @@ export function MaintenanceItemDetailModal({
                 {isUploading && (
                   <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white z-10">
                     <RefreshCw className="w-6 h-6 animate-spin mb-1 text-blue-400" />
-                    <span className="text-xs font-bold uppercase">Uploading...</span>
+                    <span className="text-xs font-bold uppercase">{pick("Uploading...", "Memuat naik...")}</span>
                   </div>
                 )}
               </div>
@@ -233,7 +235,7 @@ export function MaintenanceItemDetailModal({
                   className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-slate-200 disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  {currentImage ? "Change Photo" : "+ Upload Photo"}
+                  {currentImage ? pick("Change Photo", "Tukar Foto") : pick("+ Upload Photo", "+ Muat Naik Foto")}
                 </button>
               </div>
 
@@ -259,7 +261,7 @@ export function MaintenanceItemDetailModal({
                 {/* Metric: Current Stock */}
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
                   <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                    Current Balance
+                    {pick("Current Balance", "Baki Semasa")}
                   </span>
                   <div className="mt-1 flex items-baseline gap-1.5">
                     <span className="text-2xl font-black text-gray-900">{item.quantity}</span>
@@ -267,11 +269,11 @@ export function MaintenanceItemDetailModal({
                   </div>
                   <div className="flex flex-col text-[10px] text-gray-500 mt-1 gap-0.5">
                     <div className="flex items-center justify-between">
-                      <span>Location: <strong className="text-gray-700">{item.location}</strong></span>
-                      <span>Dept: <strong className="text-amber-700 font-black">{item.department || "BOS"}</strong></span>
+                      <span>{pick("Location:", "Lokasi:")} <strong className="text-gray-700">{item.location}</strong></span>
+                      <span>{pick("Dept:", "Jab.:")} <strong className="text-amber-700 font-black">{item.department || "BOS"}</strong></span>
                     </div>
                     {item.brand && (
-                      <span className="truncate">Brand: <strong className="text-indigo-700 font-bold uppercase">{item.brand}</strong></span>
+                      <span className="truncate">{pick("Brand:", "Jenama:")} <strong className="text-indigo-700 font-bold uppercase">{item.brand}</strong></span>
                     )}
                   </div>
                 </div>
@@ -279,7 +281,7 @@ export function MaintenanceItemDetailModal({
                 {/* Metric: Price Per Unit */}
                 <div className="bg-blue-50/60 p-4 rounded-2xl border border-blue-100">
                   <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block flex items-center gap-1">
-                    <Tag className="w-3 h-3" /> Unit Price
+                    <Tag className="w-3 h-3" /> {pick("Unit Price", "Harga Seunit")}
                   </span>
                   <div className="mt-1 flex items-baseline gap-1">
                     <span className="text-xs font-bold text-blue-700">RM</span>
@@ -289,14 +291,14 @@ export function MaintenanceItemDetailModal({
                     <span className="text-[11px] text-blue-500 font-semibold">/{item.unit}</span>
                   </div>
                   <span className="text-[10px] text-blue-600/70 mt-1 block font-medium">
-                    Latest restock unit cost
+                    {pick("Latest restock unit cost", "Kos seunit penambahan stok terkini")}
                   </span>
                 </div>
 
                 {/* Metric: Total Stock Value */}
                 <div className="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-100">
                   <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block flex items-center gap-1">
-                    <DollarSign className="w-3 h-3" /> Total Stock Value
+                    <DollarSign className="w-3 h-3" /> {pick("Total Stock Value", "Jumlah Nilai Stok")}
                   </span>
                   <div className="mt-1 flex items-baseline gap-1">
                     <span className="text-xs font-bold text-emerald-700">RM</span>
@@ -312,18 +314,18 @@ export function MaintenanceItemDetailModal({
                 {/* Metric: Registered Info */}
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
                   <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Last Active
+                    <Clock className="w-3 h-3" /> {pick("Last Active", "Aktiviti Terakhir")}
                   </span>
                   <div className="mt-1">
                     <p className="text-xs font-black text-gray-800">
-                      {new Date(item.updatedAt).toLocaleDateString("en-GB")}
+                      {formatDate(item.updatedAt)}
                     </p>
                     <p className="text-[11px] font-medium text-gray-500">
-                      {new Date(item.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                      {formatTime(item.updatedAt, false)}
                     </p>
                   </div>
                   <span className="text-[10px] text-gray-400 mt-1 block">
-                    Created: {new Date(item.createdAt).toLocaleDateString("en-GB")}
+                    {pick("Created:", "Dicipta:")} {formatDate(item.createdAt)}
                   </span>
                 </div>
 
@@ -339,7 +341,7 @@ export function MaintenanceItemDetailModal({
                     }}
                     className="flex-1 min-w-[130px] flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors shadow-sm"
                   >
-                    <Pencil className="w-4 h-4" /> Edit Master
+                    <Pencil className="w-4 h-4" /> {pick("Edit Master", "Edit Induk")}
                   </button>
                 )}
 
@@ -351,7 +353,7 @@ export function MaintenanceItemDetailModal({
                     }}
                     className="flex-1 min-w-[130px] flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors shadow-sm"
                   >
-                    <Plus className="w-4 h-4" /> Add Stock (IN)
+                    <Plus className="w-4 h-4" /> {pick("Add Stock (IN)", "Tambah Stok (MASUK)")}
                   </button>
                 )}
 
@@ -364,7 +366,7 @@ export function MaintenanceItemDetailModal({
                     disabled={item.quantity === 0}
                     className="flex-1 min-w-[130px] flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors shadow-sm disabled:opacity-50"
                   >
-                    <Minus className="w-4 h-4" /> Withdraw (OUT)
+                    <Minus className="w-4 h-4" /> {pick("Withdraw (OUT)", "Keluarkan (KELUAR)")}
                   </button>
                 )}
               </div>
@@ -378,7 +380,7 @@ export function MaintenanceItemDetailModal({
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-600" />
                 <h4 className="text-sm font-black uppercase tracking-wider text-gray-900">
-                  Records of Ins & Outs
+                  {pick("Records of Ins & Outs", "Rekod Masuk & Keluar")}
                 </h4>
                 <span className="px-2 py-0.5 rounded-full text-xs font-black bg-gray-200 text-gray-700">
                   {logs.length}
@@ -394,7 +396,7 @@ export function MaintenanceItemDetailModal({
                     activeLogTab === "ALL" ? "bg-white text-gray-900 shadow-xs" : "text-gray-600 hover:text-gray-900"
                   }`}
                 >
-                  All ({logs.length})
+                  {pick("All", "Semua")} ({logs.length})
                 </button>
                 <button
                   type="button"
@@ -404,7 +406,7 @@ export function MaintenanceItemDetailModal({
                   }`}
                 >
                   <ArrowDownRight className="w-3 h-3" />
-                  IN ({logs.filter(l => l.type === "IN").length})
+                  {pick("IN", "MASUK")} ({logs.filter(l => l.type === "IN").length})
                 </button>
                 <button
                   type="button"
@@ -414,7 +416,7 @@ export function MaintenanceItemDetailModal({
                   }`}
                 >
                   <ArrowUpRight className="w-3 h-3" />
-                  OUT ({logs.filter(l => l.type === "OUT").length})
+                  {pick("OUT", "KELUAR")} ({logs.filter(l => l.type === "OUT").length})
                 </button>
               </div>
             </div>
@@ -424,23 +426,23 @@ export function MaintenanceItemDetailModal({
               {loadingLogs ? (
                 <div className="p-8 text-center text-gray-500 flex items-center justify-center gap-2">
                   <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-                  <span className="text-xs font-bold uppercase">Loading stock movement ledger...</span>
+                  <span className="text-xs font-bold uppercase">{pick("Loading stock movement ledger...", "Memuatkan lejar pergerakan stok...")}</span>
                 </div>
               ) : filteredLogs.length === 0 ? (
                 <div className="p-8 text-center text-gray-400 text-xs font-semibold">
-                  No stock records found for this filter.
+                  {pick("No stock records found for this filter.", "Tiada rekod stok ditemui untuk penapis ini.")}
                 </div>
               ) : (
                 <table className="w-full text-xs text-left text-gray-700">
                   <thead className="bg-gray-100/70 border-b border-gray-200 uppercase font-black text-gray-500 tracking-wider sticky top-0">
                     <tr>
-                      <th className="px-4 py-2.5">Date & Time</th>
-                      <th className="px-3 py-2.5 text-center">Type</th>
-                      <th className="px-3 py-2.5 text-right">Quantity</th>
-                      <th className="px-3 py-2.5 text-right">Unit Price</th>
-                      <th className="px-3 py-2.5 text-right">Total Price</th>
-                      <th className="px-4 py-2.5">Handled By</th>
-                      <th className="px-4 py-2.5">Remarks / Details</th>
+                      <th className="px-4 py-2.5">{pick("Date & Time", "Tarikh & Masa")}</th>
+                      <th className="px-3 py-2.5 text-center">{pick("Type", "Jenis")}</th>
+                      <th className="px-3 py-2.5 text-right">{pick("Quantity", "Kuantiti")}</th>
+                      <th className="px-3 py-2.5 text-right">{pick("Unit Price", "Harga Seunit")}</th>
+                      <th className="px-3 py-2.5 text-right">{pick("Total Price", "Jumlah Harga")}</th>
+                      <th className="px-4 py-2.5">{pick("Handled By", "Dikendalikan Oleh")}</th>
+                      <th className="px-4 py-2.5">{pick("Remarks / Details", "Catatan / Butiran")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 font-medium">
@@ -449,7 +451,7 @@ export function MaintenanceItemDetailModal({
                       return (
                         <tr key={log.id} className="hover:bg-gray-50/60 transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap text-gray-600 font-semibold">
-                            {new Date(log.createdAt).toLocaleString("en-GB")}
+                            {formatDateTime(log.createdAt)}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap text-center">
                             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase ${
@@ -458,7 +460,7 @@ export function MaintenanceItemDetailModal({
                                 : "bg-red-100 text-red-800 border border-red-200"
                             }`}>
                               {isIn ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
-                              {log.type}
+                              {isIn ? pick("IN", "MASUK") : pick("OUT", "KELUAR")}
                             </span>
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap text-right font-black text-gray-900">
@@ -507,7 +509,7 @@ export function MaintenanceItemDetailModal({
             onClick={onClose}
             className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors shadow-xs"
           >
-            Close
+            {pick("Close", "Tutup")}
           </button>
         </div>
 

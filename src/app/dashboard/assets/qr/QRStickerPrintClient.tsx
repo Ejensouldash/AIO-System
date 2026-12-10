@@ -4,7 +4,8 @@ import { useState, useMemo } from "react"
 import { AssetQRSticker } from "@/components/assets/AssetQRSticker"
 import { downloadNiimbotPdf } from "@/lib/pdf/generateNiimbotPdf"
 import { createBlankAssetQrs } from "@/app/actions/asset"
-import { MAX_BLANK_QR_BATCH_SIZE } from "@/lib/asset-constants"
+import { MAX_BLANK_QR_BATCH_SIZE, translateAssetCondition } from "@/lib/asset-constants"
+import { useI18n } from "@/components/i18n/I18nProvider"
 import {
   ArrowLeft,
   Printer,
@@ -70,6 +71,7 @@ export function QRStickerPrintClient({
   assets: Asset[]
   departments: DepartmentOption[]
 }) {
+  const { locale, pick } = useI18n()
   const [assets, setAssets] = useState<Asset[]>(initialAssets)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState("")
@@ -108,7 +110,12 @@ export function QRStickerPrintClient({
   const handleCreateBlankQrs = async () => {
     const quantity = Number(blankQuantity)
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_BLANK_QR_BATCH_SIZE) {
-      setCreationError(`Enter a quantity between 1 and ${MAX_BLANK_QR_BATCH_SIZE}.`)
+      setCreationError(
+        pick(
+          `Enter a quantity between 1 and ${MAX_BLANK_QR_BATCH_SIZE}.`,
+          `Masukkan kuantiti antara 1 hingga ${MAX_BLANK_QR_BATCH_SIZE}.`
+        )
+      )
       setCreationMessage("")
       return
     }
@@ -131,10 +138,17 @@ export function QRStickerPrintClient({
       setDeptFilter(createdDepartment?.code || createdDepartment?.name || "")
       setPage(1)
       setCreationMessage(
-        `${result.assets.length} blank QR sticker(s) created and selected for printing.`
+        pick(
+          `${result.assets.length} blank QR sticker(s) created and selected for printing.`,
+          `${result.assets.length} pelekat QR kosong telah dicipta dan dipilih untuk dicetak.`
+        )
       )
     } catch (error) {
-      setCreationError(error instanceof Error ? error.message : "Failed to create blank QR codes.")
+      setCreationError(
+        error instanceof Error
+          ? error.message
+          : pick("Failed to create blank QR codes.", "Gagal mencipta kod QR kosong.")
+      )
     } finally {
       setIsCreatingBlanks(false)
     }
@@ -258,7 +272,12 @@ export function QRStickerPrintClient({
       }
 
       if (elements.length === 0) {
-        alert("Sila tunggu sebentar untuk pelekat selesai dimuatkan.")
+        alert(
+          pick(
+            "Please wait a moment for the stickers to finish loading.",
+            "Sila tunggu sebentar untuk pelekat selesai dimuatkan."
+          )
+        )
         return
       }
 
@@ -266,12 +285,12 @@ export function QRStickerPrintClient({
         elements,
         filename,
         onProgress: (current, total) => {
-          setPdfProgress(`Menjana PDF: ${current}/${total}...`)
+          setPdfProgress(pick(`Generating PDF: ${current}/${total}...`, `Menjana PDF: ${current}/${total}...`))
         },
       })
     } catch (err) {
       console.error("Failed to generate Niimbot PDF:", err)
-      alert("Gagal menjana fail PDF.")
+      alert(pick("Failed to generate PDF file.", "Gagal menjana fail PDF."))
     } finally {
       setIsGeneratingPdf(false)
       setPdfProgress("")
@@ -375,12 +394,19 @@ export function QRStickerPrintClient({
               }}
               className="flex items-center gap-2 text-sm text-slate-600 hover:text-teal-700 transition-colors font-bold"
             >
-              <ArrowLeft className="w-4 h-4" /> Back to Selection
+              <ArrowLeft className="w-4 h-4" /> {pick("Back to Selection", "Kembali ke Pilihan")}
             </button>
             <span className="text-xs font-bold text-slate-400">|</span>
             <div className="text-xs font-semibold text-slate-700">
-              {printTargetAssets.length} sticker(s) to print
-              {singleAssetToPrint && <span className="ml-1 text-teal-700 font-bold">(Single item)</span>}
+              {pick(
+                `${printTargetAssets.length} sticker(s) to print`,
+                `${printTargetAssets.length} pelekat untuk dicetak`
+              )}
+              {singleAssetToPrint && (
+                <span className="ml-1 text-teal-700 font-bold">
+                  {pick("(Single item)", "(Item tunggal)")}
+                </span>
+              )}
             </div>
           </div>
 
@@ -418,10 +444,15 @@ export function QRStickerPrintClient({
                 onClick={() => handleDownloadPdf()}
                 disabled={isGeneratingPdf}
                 className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white px-4 py-2 rounded-xl text-xs font-black transition-colors shadow-sm"
-                title="Muat turun fail PDF 40x20mm untuk buka terus di aplikasi Niimbot"
+                title={pick(
+                  "Download 40x20mm PDF file to open directly in the Niimbot app",
+                  "Muat turun fail PDF 40x20mm untuk dibuka terus di aplikasi Niimbot"
+                )}
               >
                 {isGeneratingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                {isGeneratingPdf ? (pdfProgress || "Menjana...") : `Download PDF (${printTargetAssets.length})`}
+                {isGeneratingPdf
+                  ? (pdfProgress || pick("Generating...", "Menjana..."))
+                  : pick(`Download PDF (${printTargetAssets.length})`, `Muat Turun PDF (${printTargetAssets.length})`)}
               </button>
             )}
 
@@ -429,7 +460,7 @@ export function QRStickerPrintClient({
               onClick={() => window.print()}
               className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-black transition-colors shadow-sm"
             >
-              <Printer className="w-4 h-4" /> Print Now ({printTargetAssets.length})
+              <Printer className="w-4 h-4" /> {pick(`Print Now (${printTargetAssets.length})`, `Cetak Sekarang (${printTargetAssets.length})`)}
             </button>
           </div>
         </div>
@@ -441,9 +472,12 @@ export function QRStickerPrintClient({
               <Info className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-bold text-emerald-900">
-                  Untuk Niimbot App (Print by PDF):
+                  {pick("For Niimbot App (Print by PDF):", "Untuk Aplikasi Niimbot (Print by PDF):")}
                 </span>{" "}
-                Klik butang hijau <strong>"Download PDF"</strong> untuk mendapatkan fail PDF bersaiz tepat 40×20mm (1 page = 1 sticker). Anda boleh buka fail PDF tersebut terus di aplikasi Niimbot anda tanpa masalah margin lari!
+                {pick(
+                  'Click the green "Download PDF" button to get an exact 40×20mm PDF (1 page = 1 sticker). You can open the PDF directly in your Niimbot app without margin alignment issues.',
+                  'Klik butang hijau "Muat Turun PDF" untuk mendapatkan fail PDF bersaiz tepat 40×20mm (1 halaman = 1 pelekat). Anda boleh buka fail PDF tersebut terus di aplikasi Niimbot anda tanpa masalah margin lari.'
+                )}
               </div>
             </div>
           </div>
@@ -496,7 +530,7 @@ export function QRStickerPrintClient({
                           onClick={() => handleDownloadPdf(asset)}
                           disabled={isGeneratingPdf}
                           className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
-                          title="Muat turun PDF sticker ini"
+                          title={pick("Download PDF for this sticker", "Muat turun PDF pelekat ini")}
                         >
                           <Download className="w-3 h-3" />
                           PDF
@@ -505,10 +539,10 @@ export function QRStickerPrintClient({
                           type="button"
                           onClick={() => handlePrintSingle(asset)}
                           className="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
-                          title="Print dialog untuk sticker ini"
+                          title={pick("Print dialog for this sticker", "Dialog cetakan untuk pelekat ini")}
                         >
                           <Printer className="w-3 h-3" />
-                          Print
+                          {pick("Print", "Cetak")}
                         </button>
                       </div>
                     </div>
@@ -568,10 +602,13 @@ export function QRStickerPrintClient({
               </Link>
               <div>
                 <h1 className="text-xl font-black tracking-tight text-slate-900">
-                  QR Sticker Print Hub
+                  {pick("QR Sticker Print Hub", "Hab Cetakan Pelekat QR")}
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Cetak sticker thermal Niimbot 40×20mm (1 sticker per muka surat) atau muat turun fail PDF
+                  {pick(
+                    "Print Niimbot 40×20mm thermal stickers (1 sticker per page) or download PDF files",
+                    "Cetak pelekat termal Niimbot 40×20mm (1 pelekat setiap halaman) atau muat turun fail PDF"
+                  )}
                 </p>
               </div>
             </div>
@@ -599,12 +636,13 @@ export function QRStickerPrintClient({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  📄 Standard 70×30mm
+                  📄 {pick("Standard 70×30mm", "Standard 70×30mm")}
                 </button>
               </div>
 
               <div className="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 font-medium">
-                <span className="text-teal-700 font-bold">{selectedIds.size}</span> selected
+                <span className="text-teal-700 font-bold">{selectedIds.size}</span>{" "}
+                {pick("selected", "dipilih")}
               </div>
               <button
                 onClick={handlePrintBatch}
@@ -612,7 +650,7 @@ export function QRStickerPrintClient({
                 className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
               >
                 <Printer className="w-4 h-4" />
-                Batch Print ({selectedIds.size})
+                {pick(`Batch Print (${selectedIds.size})`, `Cetak Berkelompok (${selectedIds.size})`)}
               </button>
             </div>
           </div>
@@ -625,22 +663,25 @@ export function QRStickerPrintClient({
           <div className="flex flex-col lg:flex-row lg:items-end gap-3">
             <div className="mr-auto">
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600" /> Create Blank QR Stickers
+                <Sparkles className="w-4 h-4 text-amber-600" />{" "}
+                {pick("Create Blank QR Stickers", "Cipta Pelekat QR Kosong")}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Generate more whenever needed. There is no overall limit; each batch can contain up to{" "}
-                {MAX_BLANK_QR_BATCH_SIZE}.
+                {pick(
+                  `Generate more whenever needed. There is no overall limit; each batch can contain up to ${MAX_BLANK_QR_BATCH_SIZE}.`,
+                  `Jana lagi bila-bila masa diperlukan. Tiada had keseluruhan; setiap kelompok boleh mengandungi sehingga ${MAX_BLANK_QR_BATCH_SIZE}.`
+                )}
               </p>
             </div>
             <label className="text-xs font-bold text-slate-700">
-              Department
+              {pick("Department", "Jabatan")}
               <select
                 value={blankDepartmentId}
                 onChange={event => setBlankDepartmentId(event.target.value)}
                 className="block mt-1 min-w-56 bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 disabled={isCreatingBlanks || departments.length === 0}
               >
-                <option value="">Select a department</option>
+                <option value="">{pick("Select a department", "Pilih jabatan")}</option>
                 {quickSelectDepartments.map(department => (
                   <option key={department.id} value={department.id}>
                     {department.code ? `[${department.code}] ` : ""}
@@ -650,7 +691,7 @@ export function QRStickerPrintClient({
               </select>
             </label>
             <label className="text-xs font-bold text-slate-700">
-              Quantity (1–{MAX_BLANK_QR_BATCH_SIZE})
+              {pick(`Quantity (1–${MAX_BLANK_QR_BATCH_SIZE})`, `Kuantiti (1–${MAX_BLANK_QR_BATCH_SIZE})`)}
               <input
                 type="number"
                 min={1}
@@ -668,7 +709,7 @@ export function QRStickerPrintClient({
               disabled={isCreatingBlanks || !blankDepartmentId || departments.length === 0}
               className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-black transition-colors"
             >
-              {isCreatingBlanks ? "Creating..." : "Create & Select"}
+              {isCreatingBlanks ? pick("Creating...", "Mencipta...") : pick("Create & Select", "Cipta & Pilih")}
             </button>
           </div>
           {creationError && (
@@ -689,7 +730,7 @@ export function QRStickerPrintClient({
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-teal-600" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Quick Select by Department
+                {pick("Quick Select by Department", "Pilihan Pantas mengikut Jabatan")}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -699,7 +740,7 @@ export function QRStickerPrintClient({
                 className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-all flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Select Blank QRs (
+                {pick("Select Blank QRs", "Pilih QR Kosong")} (
                 {
                   assets.filter(
                     a =>
@@ -755,9 +796,9 @@ export function QRStickerPrintClient({
                       className={`px-1 py-0.2 rounded-full text-[9px] font-mono ${
                         isCurrent ? "bg-amber-400/30 text-amber-100" : "bg-amber-50 text-amber-700"
                       }`}
-                      title={`${blankCount} Blank QRs`}
+                      title={pick(`${blankCount} Blank QRs`, `${blankCount} QR Kosong`)}
                     >
-                      +{blankCount} blk
+                      +{blankCount} {pick("blk", "ksg")}
                     </span>
                   )}
                 </button>
@@ -781,7 +822,7 @@ export function QRStickerPrintClient({
                   : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              All Assets ({assets.length})
+              {pick(`All Assets (${assets.length})`, `Semua Aset (${assets.length})`)}
             </button>
             <button
               onClick={() => {
@@ -794,7 +835,7 @@ export function QRStickerPrintClient({
                   : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              Registered Only (
+              {pick("Registered Only", "Didaftarkan Sahaja")} (
               {assets.filter(a => a.name !== "[Blank QR - Ready to Register]").length})
             </button>
             <button
@@ -809,7 +850,7 @@ export function QRStickerPrintClient({
               }`}
             >
               <Sparkles className="w-3 h-3" />
-              Blank QRs Only (
+              {pick("Blank QRs Only", "QR Kosong Sahaja")} (
               {assets.filter(a => a.name === "[Blank QR - Ready to Register]").length})
             </button>
           </div>
@@ -818,7 +859,10 @@ export function QRStickerPrintClient({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search item, brand, barcode, location, department..."
+              placeholder={pick(
+                "Search item, brand, barcode, location, department...",
+                "Cari item, jenama, kod bar, lokasi, jabatan..."
+              )}
               value={search}
               onChange={e => {
                 setSearch(e.target.value)
@@ -836,7 +880,7 @@ export function QRStickerPrintClient({
             }}
             className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium"
           >
-            <option value="">All Departments</option>
+            <option value="">{pick("All Departments", "Semua Jabatan")}</option>
             {departments.map(d => (
               <option key={d.code || d.name} value={d.code || d.name}>
                 {d.code ? `[${d.code}] ${d.name}` : d.name}
@@ -854,7 +898,7 @@ export function QRStickerPrintClient({
               }}
               className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 transition-colors"
             >
-              <X className="w-3.5 h-3.5" /> Clear filters
+              <X className="w-3.5 h-3.5" /> {pick("Clear filters", "Padam penapis")}
             </button>
           )}
         </div>
@@ -870,11 +914,13 @@ export function QRStickerPrintClient({
             ) : (
               <Square className="w-4 h-4 text-slate-400" />
             )}
-            Select All Filtered ({filtered.length})
+            {pick(`Select All Filtered (${filtered.length})`, `Pilih Semua Ditapis (${filtered.length})`)}
           </button>
           <div className="text-xs text-slate-500 font-medium">
-            Showing {(page - 1) * perPage + 1}–{Math.min(page * perPage, filtered.length)} of{" "}
-            {filtered.length} assets
+            {pick(
+              `Showing ${filtered.length > 0 ? (page - 1) * perPage + 1 : 0}–${Math.min(page * perPage, filtered.length)} of ${filtered.length} assets`,
+              `Menunjukkan ${filtered.length > 0 ? (page - 1) * perPage + 1 : 0}–${Math.min(page * perPage, filtered.length)} daripada ${filtered.length} aset`
+            )}
           </div>
         </div>
 
@@ -884,14 +930,14 @@ export function QRStickerPrintClient({
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 text-[11px] uppercase tracking-wider bg-slate-50">
                 <th className="p-3.5 text-left w-12"></th>
-                <th className="p-3.5 text-left w-14">No</th>
-                <th className="p-3.5 text-left">Department</th>
-                <th className="p-3.5 text-left">Item</th>
-                <th className="p-3.5 text-left">Brand</th>
-                <th className="p-3.5 text-left">Barcode / Serial</th>
-                <th className="p-3.5 text-left">Location</th>
-                <th className="p-3.5 text-left">Condition</th>
-                <th className="p-3.5 text-right w-28">Tindakan</th>
+                <th className="p-3.5 text-left w-14">{pick("No", "Bil.")}</th>
+                <th className="p-3.5 text-left">{pick("Department", "Jabatan")}</th>
+                <th className="p-3.5 text-left">{pick("Item", "Item")}</th>
+                <th className="p-3.5 text-left">{pick("Brand", "Jenama")}</th>
+                <th className="p-3.5 text-left">{pick("Barcode / Serial", "Kod Bar / Siri")}</th>
+                <th className="p-3.5 text-left">{pick("Location", "Lokasi")}</th>
+                <th className="p-3.5 text-left">{pick("Condition", "Keadaan")}</th>
+                <th className="p-3.5 text-right w-28">{pick("Actions", "Tindakan")}</th>
               </tr>
             </thead>
             <tbody>
@@ -933,7 +979,8 @@ export function QRStickerPrintClient({
                     <td className="p-3.5 font-bold text-slate-900">
                       {isBlank ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-[11px]">
-                          <Sparkles className="w-3 h-3 text-amber-600" /> Blank QR (Ready to Register)
+                          <Sparkles className="w-3 h-3 text-amber-600" />{" "}
+                          {pick("Blank QR (Ready to Register)", "QR Kosong (Sedia Didaftarkan)")}
                         </span>
                       ) : (
                         asset.name
@@ -945,7 +992,7 @@ export function QRStickerPrintClient({
                     <td className="p-3.5">
                       {isBlank ? (
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          Unregistered
+                          {translateAssetCondition("Unregistered", locale)}
                         </span>
                       ) : (
                         <span
@@ -959,7 +1006,7 @@ export function QRStickerPrintClient({
                               : "text-slate-500"
                           }`}
                         >
-                          {asset.condition || "—"}
+                          {translateAssetCondition(asset.condition, locale)}
                         </span>
                       )}
                     </td>
@@ -968,10 +1015,10 @@ export function QRStickerPrintClient({
                         type="button"
                         onClick={() => handlePrintSingle(asset)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-teal-700 text-white font-bold text-[11px] transition shadow-xs"
-                        title="Buka cetakan sticker ini"
+                        title={pick("Open print preview for this sticker", "Buka cetakan pelekat ini")}
                       >
                         <Printer className="w-3 h-3" />
-                        Cetak 1x
+                        {pick("Print 1x", "Cetak 1x")}
                       </button>
                     </td>
                   </tr>
@@ -980,7 +1027,7 @@ export function QRStickerPrintClient({
               {paged.length === 0 && (
                 <tr>
                   <td colSpan={9} className="p-12 text-center text-slate-500 font-medium">
-                    No assets found matching your criteria.
+                    {pick("No assets found matching your criteria.", "Tiada aset ditemui yang sepadan dengan kriteria anda.")}
                   </td>
                 </tr>
               )}

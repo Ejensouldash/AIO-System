@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { updateUserModules } from "@/app/actions/user"
+import { useI18n } from "@/components/i18n/I18nProvider"
 import {
   Save, Loader2, Search, CheckCircle2, RotateCcw, SearchX, AlertTriangle,
   Wrench, ClipboardList, ClipboardCheck, ArrowRightLeft,
@@ -121,6 +122,7 @@ function ToggleSwitch({ checked }: { checked: boolean }) {
 }
 
 export function AccessForm({ userId, initialModules }: { userId: string, initialModules: string[] }) {
+  const { pick } = useI18n()
   const [selectedModules, setSelectedModules] = useState<string[]>(initialModules || [])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [saveState, setSaveState] = useState<"idle" | "success" | "error">("idle")
@@ -237,8 +239,20 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
       }, 1200)
     } else {
       setSaveState("error")
-      setErrorMsg(res.error || "Something went wrong.")
+      setErrorMsg(res.error || pick("Something went wrong.", "Ralat berlaku."))
     }
+  }
+
+  const catName = (cat: CategoryDef) => {
+    const map: Record<string, string> = {
+      SALES_ORDERING: pick("Sales Ordering Department", "Jabatan Pesanan Jualan"),
+      PRODUCTION: pick("Production Plant", "Kilang Pengeluaran"),
+      WAREHOUSE_LOGISTICS: pick("Warehouse & Logistics", "Gudang & Logistik"),
+      MAINTENANCE: pick("Facilities Maintenance (FMS)", "Penyelenggaraan Fasiliti (FMS)"),
+      ASSETS: pick("Company Assets", "Aset Syarikat"),
+      ADMINISTRATION: pick("System Administration", "Pentadbiran Sistem"),
+    }
+    return map[cat.id] || cat.name
   }
 
   const grantedCount = selectedModules.length
@@ -251,7 +265,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-baseline justify-between sm:justify-start sm:gap-3">
-              <h2 className="font-semibold text-gray-800">Granted Modules</h2>
+              <h2 className="font-semibold text-gray-800">{pick("Granted Modules", "Modul Diberikan")}</h2>
               <span className="text-sm font-bold text-gray-900">
                 {grantedCount}
                 <span className="font-medium text-gray-400"> / {ALL_MODULES.length}</span>
@@ -278,10 +292,10 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                 }}
                 className="pl-3 pr-8 py-2 text-sm rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 font-medium text-gray-700 transition-colors"
               >
-                <option value="ALL">All Categories ({MODULE_CATEGORIES.length})</option>
+                <option value="ALL">{pick("All Categories", "Semua Kategori")} ({MODULE_CATEGORIES.length})</option>
                 {MODULE_CATEGORIES.map(cat => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.name} ({cat.modules.length})
+                    {catName(cat)} ({cat.modules.length})
                   </option>
                 ))}
               </select>
@@ -294,7 +308,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Search modules..."
+                placeholder={pick("Search modules...", "Cari modul...")}
                 className="w-full sm:w-48 pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-colors"
               />
             </div>
@@ -306,14 +320,14 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                 onClick={toggleExpandAll}
                 className="text-xs font-semibold px-2.5 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
               >
-                {allExpanded ? "Collapse All" : "Expand All"}
+                {allExpanded ? pick("Collapse All", "Tutup Semua") : pick("Expand All", "Buka Semua")}
               </button>
               <button
                 type="button"
                 onClick={handleSelectAll}
                 className="text-xs font-bold uppercase tracking-wide text-blue-600 hover:text-blue-800 transition-colors px-1"
               >
-                {selectedModules.length === ALL_MODULES.length ? "Deselect All" : "Select All"}
+                {selectedModules.length === ALL_MODULES.length ? pick("Deselect All", "Nyahpilih Semua") : pick("Select All", "Pilih Semua")}
               </button>
             </div>
           </div>
@@ -324,8 +338,8 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
       {filteredCategories.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 py-16 flex flex-col items-center justify-center text-center">
           <SearchX className="h-10 w-10 text-gray-300 mb-3" />
-          <p className="font-semibold text-gray-700">No modules found</p>
-          <p className="text-sm text-gray-500 mt-1">No module matches &quot;{query}&quot;. Try a different keyword.</p>
+          <p className="font-semibold text-gray-700">{pick("No modules found", "Tiada modul ditemui")}</p>
+          <p className="text-sm text-gray-500 mt-1">{pick(`No module matches "${query}". Try a different keyword.`, `Tiada modul sepadan dengan "${query}". Cuba kata kunci lain.`)}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -352,13 +366,13 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                       <CatIcon className="h-4 w-4" />
                     </div>
                     <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="font-semibold text-gray-800 text-sm truncate">{cat.name}</h3>
+                      <h3 className="font-semibold text-gray-800 text-sm truncate">{catName(cat)}</h3>
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                         selectedInCat > 0 
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200" 
                           : "bg-gray-100 text-gray-500 border border-gray-200"
                       }`}>
-                        {selectedInCat}/{catIds.length} active
+                        {selectedInCat}/{catIds.length} {pick("active", "aktif")}
                       </span>
                     </div>
                   </div>
@@ -372,7 +386,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                       }}
                       className="text-[11px] font-bold uppercase tracking-wide text-gray-400 hover:text-blue-600 transition-colors px-2 py-1 rounded hover:bg-white"
                     >
-                      {allInCatSelected ? "Clear" : "Select all"}
+                      {allInCatSelected ? pick("Clear", "Kosongkan") : pick("Select all", "Pilih semua")}
                     </button>
                     <div className={`text-gray-400 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}>
                       <ChevronDown className="h-5 w-5" />
@@ -436,12 +450,12 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
               {saveState === "success" ? (
                 <>
                   <CheckCircle2 className="h-5 w-5" />
-                  Access updated successfully! Redirecting...
+                  {pick("Access updated successfully! Redirecting...", "Akses berjaya dikemas kini! Mengalihkan...")}
                 </>
               ) : saveState === "error" ? (
                 <>
                   <AlertTriangle className="h-5 w-5" />
-                  Failed to update access: {errorMsg}
+                  {pick("Failed to update access:", "Gagal mengemas kini akses:")} {errorMsg}
                 </>
               ) : (
                 <>
@@ -449,7 +463,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
                   </span>
-                  {changesCount} unsaved change{changesCount !== 1 ? "s" : ""}
+                  {pick(`${changesCount} unsaved change${changesCount !== 1 ? "s" : ""}`, `${changesCount} perubahan belum disimpan`)}
                 </>
               )}
             </div>
@@ -460,7 +474,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                   disabled={isSubmitting}
                   className="flex items-center px-4 py-2 text-sm font-semibold rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50"
                 >
-                  <RotateCcw className="h-4 w-4 mr-1.5" /> Discard
+                  <RotateCcw className="h-4 w-4 mr-1.5" /> {pick("Discard", "Buang")}
                 </button>
                 <button
                   onClick={handleSave}
@@ -472,7 +486,7 @@ export function AccessForm({ userId, initialModules }: { userId: string, initial
                   ) : (
                     <Save className="h-4 w-4 mr-1.5" />
                   )}
-                  Save Changes
+                  {pick("Save Changes", "Simpan Perubahan")}
                 </button>
               </div>
             )}

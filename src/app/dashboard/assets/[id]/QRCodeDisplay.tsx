@@ -4,6 +4,7 @@ import { useState } from "react"
 import { AssetQRSticker } from "@/components/assets/AssetQRSticker"
 import { downloadNiimbotPdf } from "@/lib/pdf/generateNiimbotPdf"
 import { Printer, QrCode, Download, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface QRCodeDisplayProps {
   assetId: string
@@ -20,6 +21,7 @@ export function QRCodeDisplay({
   serialNumber,
   departmentCode,
 }: QRCodeDisplayProps) {
+  const { pick } = useI18n()
   const [showPrint, setShowPrint] = useState(false)
   const [sizeMode, setSizeMode] = useState<"40x20" | "70x30">("40x20")
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
@@ -39,7 +41,12 @@ export function QRCodeDisplay({
       setIsGeneratingPdf(true)
       const el = document.getElementById(`single-sticker-${assetId}`)
       if (!el) {
-        alert("Sila tunggu sebentar untuk sticker dimuatkan.")
+        alert(
+          pick(
+            "Please wait a moment for the sticker to finish loading.",
+            "Sila tunggu sebentar untuk pelekat dimuatkan."
+          )
+        )
         return
       }
 
@@ -49,7 +56,7 @@ export function QRCodeDisplay({
       })
     } catch (err) {
       console.error("PDF download error:", err)
-      alert("Gagal memuat turun PDF.")
+      alert(pick("Failed to download PDF.", "Gagal memuat turun PDF."))
     } finally {
       setIsGeneratingPdf(false)
     }
@@ -130,7 +137,7 @@ export function QRCodeDisplay({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
             <QrCode className="w-4 h-4 text-teal-400" />
-            Asset Sticker
+            {pick("Asset Sticker", "Pelekat Aset")}
           </div>
 
           {/* Size Selector */}
@@ -178,7 +185,9 @@ export function QRCodeDisplay({
 
         <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
           <span className="text-[11px] text-slate-400">
-            {sizeMode === "40x20" ? "🏷️ Niimbot 40×20mm" : "📄 Standard 70×30mm"}
+            {sizeMode === "40x20"
+              ? "🏷️ Niimbot 40×20mm"
+              : pick("📄 Standard 70×30mm", "📄 Standard 70×30mm")}
           </span>
 
           <div className="flex items-center gap-2">
@@ -188,10 +197,13 @@ export function QRCodeDisplay({
                 onClick={handleDownloadPdf}
                 disabled={isGeneratingPdf}
                 className="flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 py-2 rounded-xl transition shadow-sm"
-                title="Muat turun fail PDF 40x20mm untuk buka di Niimbot App"
+                title={pick(
+                  "Download 40x20mm PDF file to open in the Niimbot App",
+                  "Muat turun fail PDF 40x20mm untuk dibuka di Aplikasi Niimbot"
+                )}
               >
                 {isGeneratingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                Download PDF
+                {pick("Download PDF", "Muat Turun PDF")}
               </button>
             )}
 
@@ -201,7 +213,7 @@ export function QRCodeDisplay({
               className="flex items-center gap-1.5 text-xs font-black text-white bg-teal-600 hover:bg-teal-500 px-3.5 py-2 rounded-xl transition shadow-sm"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print
+              {pick("Print", "Cetak")}
             </button>
           </div>
         </div>

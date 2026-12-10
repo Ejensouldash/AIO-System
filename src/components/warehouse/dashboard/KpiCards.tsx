@@ -5,6 +5,7 @@ import { Boxes, PackageCheck, ShieldCheck, ShieldAlert, TrendingDown, TrendingUp
 import type { WarehouseDashboardData } from "@/lib/warehouse/dashboard-data"
 import { formatSKU } from "@/lib/warehouse/format"
 import { CARD, EYEBROW, WARNING_COLOR, compact, ddmm, fmt, skuColor, sortSkus } from "./shared"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const AGED_DAYS = 60
 
@@ -36,7 +37,7 @@ function KpiShell({
   return href ? <Link href={href} className={className}>{body}</Link> : <div className={className}>{body}</div>
 }
 
-function Sparkline({ points }: { points: { date: string; count: number }[] }) {
+function Sparkline({ points, pick }: { points: { date: string; count: number }[]; pick: (en: string, ms: string) => string }) {
   const width = 120
   const height = 36
   const max = Math.max(1, ...points.map(point => point.count))
@@ -44,14 +45,14 @@ function Sparkline({ points }: { points: { date: string; count: number }[] }) {
   const coords = points.map((point, index) => [index * step, height - 4 - (point.count / max) * (height - 8)] as const)
   const line = coords.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-9 w-full max-w-[140px] overflow-visible" role="img" aria-label="New batches per day, last 7 days">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-9 w-full max-w-[140px] overflow-visible" role="img" aria-label={pick("New batches per day, last 7 days", "Batch baharu sehari, 7 hari lepas")}>
       <path d={`${line} L${width},${height} L0,${height} Z`} fill="#6366f1" opacity={0.08} />
       <path d={line} fill="none" stroke="#6366f1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {coords.map(([x, y], index) => (
         <g key={points[index].date}>
           <circle cx={x} cy={y} r={index === coords.length - 1 ? 3 : 0} fill="#6366f1" stroke="#fff" strokeWidth={1.5} />
           <rect x={x - step / 2} y={0} width={step} height={height} fill="transparent">
-            <title>{`${ddmm(points[index].date)}: ${points[index].count} new batch${points[index].count === 1 ? "" : "es"}`}</title>
+            <title>{`${ddmm(points[index].date)}: ${points[index].count} ${pick(points[index].count === 1 ? "new batch" : "new batches", "batch baharu")}`}</title>
           </rect>
         </g>
       ))}
@@ -106,6 +107,7 @@ function Ring({ percent, color, size = 64, children }: { percent: number; color:
 }
 
 export function KpiCards({ data }: { data: WarehouseDashboardData }) {
+  const { pick } = useI18n()
   const units = data.batches.reduce((sum, batch) => sum + batch.available, 0)
   const aged = data.batches.filter(batch => batch.ageDays > AGED_DAYS).length
   const newThisWeek = data.newBatchesByDay.reduce((sum, day) => sum + day.count, 0)
@@ -118,9 +120,9 @@ export function KpiCards({ data }: { data: WarehouseDashboardData }) {
 
   const transitUnits = data.inTransit.reduce((sum, order) => sum + order.units, 0)
   const transitParts = [
-    { label: "≤ 1 day", value: data.inTransit.filter(order => order.daysInTransit <= 1).length, color: "#3b82f6", striped: true },
-    { label: "2–3 days", value: data.inTransit.filter(order => order.daysInTransit >= 2 && order.daysInTransit <= 3).length, color: "#1d4ed8", striped: true },
-    { label: "> 3 days", value: data.inTransit.filter(order => order.daysInTransit > 3).length, color: WARNING_COLOR, striped: true },
+    { label: pick("≤ 1 day", "≤ 1 hari"), value: data.inTransit.filter(order => order.daysInTransit <= 1).length, color: "#3b82f6", striped: true },
+    { label: pick("2–3 days", "2–3 hari"), value: data.inTransit.filter(order => order.daysInTransit >= 2 && order.daysInTransit <= 3).length, color: "#1d4ed8", striped: true },
+    { label: pick("> 3 days", "> 3 hari"), value: data.inTransit.filter(order => order.daysInTransit > 3).length, color: WARNING_COLOR, striped: true },
   ]
 
   const { quarantine } = data
@@ -129,42 +131,42 @@ export function KpiCards({ data }: { data: WarehouseDashboardData }) {
 
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiShell label="Active Batches" value={fmt(data.batches.length)} hint="With available balance" icon={Boxes} tone="bg-indigo-50 text-indigo-600" href="/forms/warehouse/dashboard#live-inventory">
+      <KpiShell label={pick("Active Batches", "Batch Aktif")} value={fmt(data.batches.length)} hint={pick("With available balance", "Dengan baki tersedia")} icon={Boxes} tone="bg-indigo-50 text-indigo-600" href="/forms/warehouse/dashboard#live-inventory">
         <div className="flex items-end justify-between gap-3">
-          <Sparkline points={data.newBatchesByDay} />
+          <Sparkline points={data.newBatchesByDay} pick={pick} />
           <div className="text-right">
             {weekChange === null ? (
-              <p className="text-xs font-semibold text-slate-600 tabular-nums">+{newThisWeek} new</p>
+              <p className="text-xs font-semibold text-slate-600 tabular-nums">+{newThisWeek} {pick("new", "baharu")}</p>
             ) : (
               <p className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${weekChange >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
                 {weekChange >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
                 {weekChange >= 0 ? "+" : ""}{weekChange.toFixed(1)}%
               </p>
             )}
-            <p className="text-[10px] text-slate-400">new batches · 7d</p>
+            <p className="text-[10px] text-slate-400">{pick("new batches · 7d", "batch baharu · 7h")}</p>
           </div>
         </div>
         <div className="mt-3">
           <Segments parts={[
-            { label: "Fresh", value: data.batches.length - aged, color: "#10b981" },
-            { label: `Aged > ${AGED_DAYS}d`, value: aged, color: WARNING_COLOR },
+            { label: pick("Fresh", "Baharu"), value: data.batches.length - aged, color: "#10b981" },
+            { label: pick(`Aged > ${AGED_DAYS}d`, `Usia > ${AGED_DAYS}h`), value: aged, color: WARNING_COLOR },
           ]} />
         </div>
       </KpiShell>
 
-      <KpiShell label="Available Units" value={fmt(units)} hint="Current inventory balance" icon={PackageCheck} tone="bg-emerald-50 text-emerald-600" href="/forms/warehouse/dashboard#live-inventory">
-        <div className="flex items-center gap-3" title={`${fmt(units)} of ${fmt(data.capacityUnits)} unit capacity`}>
+      <KpiShell label={pick("Available Units", "Unit Tersedia")} value={fmt(units)} hint={pick("Current inventory balance", "Baki inventori semasa")} icon={PackageCheck} tone="bg-emerald-50 text-emerald-600" href="/forms/warehouse/dashboard#live-inventory">
+        <div className="flex items-center gap-3" title={pick(`${fmt(units)} of ${fmt(data.capacityUnits)} unit capacity`, `${fmt(units)} daripada kapasiti ${fmt(data.capacityUnits)} unit`)}>
           <Ring percent={capacityPct} color={capacityColor}>
             <span className="text-xs font-bold text-slate-900 tabular-nums">{capacityPct.toFixed(1)}%</span>
           </Ring>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-900">Warehouse capacity used</p>
-            <p className="text-[11px] text-slate-500">of {compact(data.capacityUnits)} max units</p>
+            <p className="text-xs font-semibold text-slate-900">{pick("Warehouse capacity used", "Kapasiti gudang digunakan")}</p>
+            <p className="text-[11px] text-slate-500">{pick(`of ${compact(data.capacityUnits)} max units`, `daripada maks ${compact(data.capacityUnits)} unit`)}</p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {sortSkus([...unitsBySku.keys()]).map(sku => (
-            <span key={sku} title={`${formatSKU(sku)}: ${fmt(unitsBySku.get(sku) ?? 0)} units`} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700">
+            <span key={sku} title={`${formatSKU(sku)}: ${fmt(unitsBySku.get(sku) ?? 0)} ${pick("units", "unit")}`} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: skuColor(sku) }} />
               {formatSKU(sku)} <strong className="font-semibold tabular-nums">{compact(unitsBySku.get(sku) ?? 0)}</strong>
             </span>
@@ -172,29 +174,32 @@ export function KpiCards({ data }: { data: WarehouseDashboardData }) {
         </div>
       </KpiShell>
 
-      <KpiShell label="In Transit" value={fmt(data.inTransit.length)} hint="DO with shipped status" icon={Truck} tone="bg-blue-50 text-blue-600" href="/forms/warehouse/distribution">
+      <KpiShell label={pick("In Transit", "Dalam Perjalanan")} value={fmt(data.inTransit.length)} hint={pick("DO with shipped status", "DO berstatus dihantar keluar")} icon={Truck} tone="bg-blue-50 text-blue-600" href="/forms/warehouse/distribution">
         <div className="mb-3 flex items-center justify-between rounded-xl bg-blue-50/60 px-3 py-2">
-          <span className="text-xs text-slate-600">Units on trucks</span>
+          <span className="text-xs text-slate-600">{pick("Units on trucks", "Unit di atas lori")}</span>
           <span className="text-sm font-bold text-slate-900 tabular-nums">{fmt(transitUnits)}</span>
         </div>
         {data.inTransit.length > 0 ? (
           <Segments parts={transitParts} />
         ) : (
-          <p className="text-xs text-slate-500">No DOs on the road right now.</p>
+          <p className="text-xs text-slate-500">{pick("No DOs on the road right now.", "Tiada DO dalam perjalanan sekarang.")}</p>
         )}
       </KpiShell>
 
-      <KpiShell label="Quarantine" value={fmt(quarantine.count)} hint="Pending action" icon={quarantineClear ? ShieldCheck : ShieldAlert} tone={quarantineClear ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"} href="/forms/warehouse/quarantine">
+      <KpiShell label={pick("Quarantine", "Kuarantin")} value={fmt(quarantine.count)} hint={pick("Pending action", "Menunggu tindakan")} icon={quarantineClear ? ShieldCheck : ShieldAlert} tone={quarantineClear ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"} href="/forms/warehouse/quarantine">
         <div className="flex items-center gap-3">
           <Ring percent={clearance} color={quarantineClear ? "#10b981" : WARNING_COLOR}>
             {quarantineClear ? <ShieldCheck className="h-5 w-5 text-emerald-600" /> : <ShieldAlert className="h-5 w-5 text-amber-600" />}
           </Ring>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-900">
-              {quarantineClear ? "No quality holds" : `${fmt(quarantine.units)} units on hold`}
+              {quarantineClear ? pick("No quality holds", "Tiada tahanan kualiti") : pick(`${fmt(quarantine.units)} units on hold`, `${fmt(quarantine.units)} unit ditahan`)}
             </p>
             <p className="text-[11px] text-slate-500 tabular-nums">
-              {clearance.toFixed(0)}% cleared · 30d ({quarantine.resolved30d}/{quarantine.logged30d} returns)
+              {pick(
+                `${clearance.toFixed(0)}% cleared · 30d (${quarantine.resolved30d}/${quarantine.logged30d} returns)`,
+                `${clearance.toFixed(0)}% selesai · 30h (${quarantine.resolved30d}/${quarantine.logged30d} pulangan)`
+              )}
             </p>
           </div>
         </div>

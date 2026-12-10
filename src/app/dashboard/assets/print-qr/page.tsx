@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react"
 import { AssetQRSticker } from "@/components/assets/AssetQRSticker"
 import { downloadNiimbotPdf } from "@/lib/pdf/generateNiimbotPdf"
-import { Loader2, Printer, ArrowLeft, Download, Info, CheckCircle2 } from "lucide-react"
+import { Loader2, Printer, ArrowLeft, Download, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface Asset {
   id: string
@@ -17,9 +18,11 @@ interface Asset {
 }
 
 export default function PrintQRPage() {
+  const { pick } = useI18n()
   const [assets, setAssets] = useState<Asset[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
+  const [errorCode, setErrorCode] = useState<"" | "NO_SELECTION" | "FETCH_FAILED" | "CUSTOM">("")
+  const [customError, setCustomError] = useState("")
   const [sizeMode, setSizeMode] = useState<"40x20" | "70x30">("40x20")
   const [printingSingleId, setPrintingSingleId] = useState<string | null>(null)
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
@@ -30,14 +33,14 @@ export default function PrintQRPage() {
       try {
         const storedIds = sessionStorage.getItem("printQrIds")
         if (!storedIds) {
-          setError("No assets selected for printing.")
+          setErrorCode("NO_SELECTION")
           setLoading(false)
           return
         }
 
         const ids = JSON.parse(storedIds)
         if (!ids || ids.length === 0) {
-          setError("No assets selected for printing.")
+          setErrorCode("NO_SELECTION")
           setLoading(false)
           return
         }
@@ -48,12 +51,16 @@ export default function PrintQRPage() {
           body: JSON.stringify({ ids }),
         })
 
-        if (!res.ok) throw new Error("Failed to fetch assets")
+        if (!res.ok) {
+          setErrorCode("FETCH_FAILED")
+          return
+        }
 
         const data = await res.json()
         setAssets(data)
       } catch (err: any) {
-        setError(err.message || "An error occurred")
+        setErrorCode("CUSTOM")
+        setCustomError(err.message || "")
       } finally {
         setLoading(false)
       }
@@ -61,6 +68,15 @@ export default function PrintQRPage() {
 
     fetchAssets()
   }, [])
+
+  const errorMessage =
+    errorCode === "NO_SELECTION"
+      ? pick("No assets selected for printing.", "Tiada aset dipilih untuk dicetak.")
+      : errorCode === "FETCH_FAILED"
+      ? pick("Failed to fetch assets", "Gagal mendapatkan data aset")
+      : errorCode === "CUSTOM"
+      ? customError || pick("An error occurred", "Ralat telah berlaku")
+      : ""
 
   // Direct 40x20mm PDF Download via jsPDF (No browser print dialog needed)
   const handleDownloadPdf = async (singleAsset?: Asset) => {
@@ -79,7 +95,12 @@ export default function PrintQRPage() {
       }
 
       if (elements.length === 0) {
-        alert("Sila tunggu sebentar untuk pelekat selesai dimuatkan.")
+        alert(
+          pick(
+            "Please wait a moment for the stickers to finish loading.",
+            "Sila tunggu sebentar untuk pelekat selesai dimuatkan."
+          )
+        )
         return
       }
 
@@ -87,12 +108,12 @@ export default function PrintQRPage() {
         elements,
         filename,
         onProgress: (current, total) => {
-          setPdfProgress(`Menjana PDF: ${current}/${total}...`)
+          setPdfProgress(pick(`Generating PDF: ${current}/${total}...`, `Menjana PDF: ${current}/${total}...`))
         },
       })
     } catch (err) {
       console.error("Failed to generate Niimbot PDF:", err)
-      alert("Gagal menjana fail PDF. Sila cuba lagi.")
+      alert(pick("Failed to generate PDF file. Please try again.", "Gagal menjana fail PDF. Sila cuba lagi."))
     } finally {
       setIsGeneratingPdf(false)
       setPdfProgress("")
@@ -118,21 +139,30 @@ export default function PrintQRPage() {
     return (
       <div className="p-16 flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
-        <span className="text-sm font-semibold text-slate-500">Loading asset stickers...</span>
+        <span className="text-sm font-semibold text-slate-500">
+          {pick("Loading asset stickers...", "Memuatkan pelekat aset...")}
+        </span>
       </div>
     )
   }
 
-  if (error || assets.length === 0) {
+  if (errorMessage || assets.length === 0) {
     return (
       <div className="p-12 max-w-lg mx-auto text-center space-y-4">
-        <div className="text-red-600 font-bold text-lg">{error || "No assets selected."}</div>
-        <p className="text-sm text-slate-500">Please go back to the Asset List and select stickers to print.</p>
+        <div className="text-red-600 font-bold text-lg">
+          {errorMessage || pick("No assets selected.", "Tiada aset dipilih.")}
+        </div>
+        <p className="text-sm text-slate-500">
+          {pick(
+            "Please go back to the Asset List and select stickers to print.",
+            "Sila kembali ke Senarai Aset dan pilih pelekat untuk dicetak."
+          )}
+        </p>
         <Link
           href="/dashboard/assets/list"
           className="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-sm font-semibold hover:bg-slate-900 transition"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Asset List
+          <ArrowLeft className="w-4 h-4" /> {pick("Back to Asset List", "Kembali ke Senarai Aset")}
         </Link>
       </div>
     )
@@ -237,21 +267,30 @@ export default function PrintQRPage() {
             <Link
               href="/dashboard/assets/list"
               className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
-              title="Back"
+              title={pick("Back", "Kembali")}
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
               <h1 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                Print Asset Stickers
+                {pick("Print Asset Stickers", "Cetak Pelekat Aset")}
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
-                  {assets.length} {assets.length === 1 ? "sticker" : "stickers"}
+                  {pick(
+                    `${assets.length} ${assets.length === 1 ? "sticker" : "stickers"}`,
+                    `${assets.length} pelekat`
+                  )}
                 </span>
               </h1>
               <p className="text-xs text-slate-500">
                 {sizeMode === "40x20"
-                  ? "Niimbot Thermal Roll (40×20mm) — Download PDF tepat atau Print terus"
-                  : "Standard Sheet (70×30mm) — A4 multi-grid layout"}
+                  ? pick(
+                      "Niimbot Thermal Roll (40×20mm) — Download exact PDF or print directly",
+                      "Gulungan Termal Niimbot (40×20mm) — Muat turun PDF tepat atau cetak terus"
+                    )
+                  : pick(
+                      "Standard Sheet (70×30mm) — A4 multi-grid layout",
+                      "Helaian Standard (70×30mm) — Susun atur berbilang grid A4"
+                    )}
               </p>
             </div>
           </div>
@@ -279,7 +318,7 @@ export default function PrintQRPage() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                📄 Standard A4
+                📄 {pick("Standard A4", "Standard A4")}
               </button>
             </div>
 
@@ -289,14 +328,19 @@ export default function PrintQRPage() {
                 onClick={() => handleDownloadPdf()}
                 disabled={isGeneratingPdf}
                 className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-black rounded-xl text-xs transition shadow-sm"
-                title="Muat turun fail PDF rasmi bersaiz tepat 40x20mm untuk dibuka terus di aplikasi Niimbot"
+                title={pick(
+                  "Download exact 40x20mm PDF file to open directly in the Niimbot app",
+                  "Muat turun fail PDF rasmi bersaiz tepat 40x20mm untuk dibuka terus di aplikasi Niimbot"
+                )}
               >
                 {isGeneratingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Download className="w-4 h-4" />
                 )}
-                {isGeneratingPdf ? (pdfProgress || "Menjana...") : `Download PDF (${assets.length})`}
+                {isGeneratingPdf
+                  ? (pdfProgress || pick("Generating...", "Menjana..."))
+                  : pick(`Download PDF (${assets.length})`, `Muat Turun PDF (${assets.length})`)}
               </button>
             )}
 
@@ -305,7 +349,7 @@ export default function PrintQRPage() {
               className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition shadow-sm"
             >
               <Printer className="w-4 h-4" />
-              Browser Print ({assets.length})
+              {pick(`Browser Print (${assets.length})`, `Cetak Pelayar (${assets.length})`)}
             </button>
           </div>
         </div>
@@ -320,13 +364,19 @@ export default function PrintQRPage() {
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-bold text-emerald-900 text-sm">
-                Syor Terbaik untuk Pengguna Niimbot App:
+                {pick("Best Recommendation for Niimbot App Users:", "Syor Terbaik untuk Pengguna Aplikasi Niimbot:")}
               </div>
               <p className="text-emerald-800">
-                Gunakan butang hijau <strong>"Download PDF"</strong> di atas. Sistem kami telah mengira dimensi tepat <strong>40mm × 20mm</strong> (1 page = 1 sticker) ke dalam fail PDF berkualiti tinggi (384 DPI). Anda tidak perlu risau tentang margin browser yang lari atau terpotong!
+                {pick(
+                  'Use the green "Download PDF" button above. Our system calculates exact 40mm × 20mm dimensions (1 page = 1 sticker) into a high-resolution PDF (384 DPI) so you do not have to worry about misaligned or clipped browser margins.',
+                  'Gunakan butang hijau "Muat Turun PDF" di atas. Sistem kami telah mengira dimensi tepat 40mm × 20mm (1 halaman = 1 pelekat) ke dalam fail PDF berkualiti tinggi (384 DPI) supaya anda tidak perlu risau tentang margin pelayar yang lari atau terpotong.'
+                )}
               </p>
               <p className="text-[11px] text-emerald-700 font-medium">
-                Setelah fail PDF dimuat turun, buka aplikasi Niimbot pada PC atau telefon anda, pilih <em>"Print by PDF"</em>, dan ia akan dicetak dengan saiz yang tepat pada gulungan sticker.
+                {pick(
+                  'Once downloaded, open the Niimbot app on your PC or phone, select "Print by PDF", and it will print cleanly onto your sticker roll.',
+                  'Setelah fail PDF dimuat turun, buka aplikasi Niimbot pada PC atau telefon anda, pilih "Print by PDF", dan ia akan dicetak dengan saiz yang tepat pada gulungan pelekat.'
+                )}
               </p>
             </div>
           </div>
@@ -393,7 +443,10 @@ export default function PrintQRPage() {
                           onClick={() => handleDownloadPdf(asset)}
                           disabled={isGeneratingPdf}
                           className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
-                          title="Muat turun PDF untuk sticker ini sahaja (1 page 40x20mm)"
+                          title={pick(
+                            "Download PDF for this sticker only (1 page 40x20mm)",
+                            "Muat turun PDF untuk pelekat ini sahaja (1 halaman 40x20mm)"
+                          )}
                         >
                           <Download className="w-3.5 h-3.5" />
                           PDF 1x
@@ -404,10 +457,10 @@ export default function PrintQRPage() {
                         type="button"
                         onClick={() => handlePrintSingle(asset.id)}
                         className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
-                        title="Print browser dialog untuk sticker ini"
+                        title={pick("Open browser print dialog for this sticker", "Buka dialog cetakan pelayar untuk pelekat ini")}
                       >
                         <Printer className="w-3.5 h-3.5" />
-                        Print 1x
+                        {pick("Print 1x", "Cetak 1x")}
                       </button>
                     </div>
                   </div>

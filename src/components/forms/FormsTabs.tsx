@@ -4,8 +4,10 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useEffect } from "react"
 import { ClipboardList, LayoutDashboard, History, AlertTriangle } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function FormsTabs({ role }: { role?: string }) {
+  const { pick } = useI18n()
   const pathname = usePathname()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
@@ -34,7 +36,7 @@ export function FormsTabs({ role }: { role?: string }) {
           }`}
         >
           <LayoutDashboard className="w-5 h-5 mr-2" />
-          Dashboard
+          {pick("Dashboard", "Papan Pemuka")}
         </Link>
 
         {/* 2. Forms Home */}
@@ -48,7 +50,7 @@ export function FormsTabs({ role }: { role?: string }) {
           }`}
         >
           <ClipboardList className="w-5 h-5 mr-2" />
-          Forms Home
+          {pick("Forms Home", "Utama Borang")}
         </Link>
 
         {/* 3. Production Stock */}
@@ -62,7 +64,7 @@ export function FormsTabs({ role }: { role?: string }) {
           }`}
         >
           <History className="w-5 h-5 mr-2" />
-          Production Stock
+          {pick("Production Stock", "Stok Pengeluaran")}
         </Link>
 
         {/* 4. Quarantine (Hold) */}
@@ -76,7 +78,7 @@ export function FormsTabs({ role }: { role?: string }) {
           }`}
         >
           <AlertTriangle className="w-5 h-5 mr-2" />
-          Quarantine (Hold)
+          {pick("Quarantine (Hold)", "Kuarantin (Hold)")}
         </Link>
       </div>
     </div>

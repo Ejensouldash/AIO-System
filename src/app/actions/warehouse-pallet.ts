@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   createPalletCustodian,
   createPalletTransfer,
@@ -11,8 +12,10 @@ import {
   type CreatePalletTransferInput,
 } from "@/lib/warehouse/pallet-ledger-service"
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unexpected error occurred."
+async function errorMessage(error: unknown) {
+  if (error instanceof Error) return error.message
+  const { pick } = await getServerI18n()
+  return pick("Unexpected error occurred.", "Ralat tidak dijangka telah berlaku.")
 }
 
 function revalidatePallet(id?: string) {
@@ -29,7 +32,7 @@ export async function createPalletCustodianAction(input: {
     revalidatePallet()
     return { success: true as const, data: custodian }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -39,7 +42,7 @@ export async function createPalletTransferAction(input: CreatePalletTransferInpu
     revalidatePallet(transfer.id)
     return { success: true as const, data: { id: transfer.id, transferNo: transfer.transferNo } }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -49,7 +52,7 @@ export async function postPalletTransferAction(transferId: string) {
     revalidatePallet(transferId)
     return { success: true as const }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -60,7 +63,7 @@ export async function reversePalletTransferAction(transferId: string, reason: st
     revalidatePallet(reversal.reversalId)
     return { success: true as const, data: reversal }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -70,7 +73,7 @@ export async function createPhysicalPalletAction(input: { palletCode: string; pa
     revalidatePallet()
     return { success: true as const, data }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }
 
@@ -80,6 +83,6 @@ export async function movePhysicalPalletsAction(input: { palletCodes: string[]; 
     revalidatePallet()
     return { success: true as const, data }
   } catch (error) {
-    return { success: false as const, error: errorMessage(error) }
+    return { success: false as const, error: await errorMessage(error) }
   }
 }

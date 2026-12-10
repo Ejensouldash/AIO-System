@@ -4,6 +4,7 @@ import { useState } from "react"
 import { X, Plus, Save, Loader2, PackagePlus, AlertCircle, CheckCircle2 } from "lucide-react"
 import { createProductAction, updateProductDetailsAction } from "@/app/actions/pricing"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface ProductModalProps {
   isOpen: boolean
@@ -26,6 +27,7 @@ const COMMON_UOM = ["CTN", "BOX", "PCS", "PACK", "BOTTLE"]
 
 export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModalProps) {
   const router = useRouter()
+  const { pick } = useI18n()
   const isEditing = Boolean(productToEdit)
 
   const [sku, setSku] = useState(productToEdit?.sku || "")
@@ -50,17 +52,17 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
     setSuccessMsg("")
 
     if (!sku.trim()) {
-      setErrorMsg("Please enter SKU Code.")
+      setErrorMsg(pick("Please enter SKU Code.", "Sila masukkan Kod SKU."))
       return
     }
     if (!name.trim()) {
-      setErrorMsg("Please enter Product Name.")
+      setErrorMsg(pick("Please enter Product Name.", "Sila masukkan Nama Produk."))
       return
     }
 
     const priceNum = parseFloat(defaultPrice)
     if (isNaN(priceNum) || priceNum < 0) {
-      setErrorMsg("Please enter a valid base selling price.")
+      setErrorMsg(pick("Please enter a valid base selling price.", "Sila masukkan harga jualan asas yang sah."))
       return
     }
 
@@ -79,7 +81,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
           isActive,
         })
         if (!res.success) throw new Error(res.error)
-        setSuccessMsg("Product updated successfully!")
+        setSuccessMsg(pick("Product updated successfully!", "Produk berjaya dikemas kini!"))
       } else {
         const res = await createProductAction({
           sku: sku.trim(),
@@ -92,7 +94,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
           description: description.trim(),
         })
         if (!res.success) throw new Error(res.error)
-        setSuccessMsg("New product created successfully!")
+        setSuccessMsg(pick("New product created successfully!", "Produk baharu berjaya dicipta!"))
       }
 
       router.refresh()
@@ -100,7 +102,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
         onClose()
       }, 900)
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to save product.")
+      setErrorMsg(err.message || pick("Failed to save product.", "Gagal menyimpan produk."))
     } finally {
       setSaving(false)
     }
@@ -116,12 +118,12 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
             </div>
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                {isEditing ? "Edit Product Details" : "Setup New Product / SKU"}
+                {isEditing ? pick("Edit Product Details", "Sunting Butiran Produk") : pick("Setup New Product / SKU", "Sediakan Produk / SKU Baharu")}
               </h3>
               <p className="text-xs text-slate-500">
                 {isEditing
-                  ? `Updating product ${productToEdit?.sku}`
-                  : "Register a new product variant or bottle size into the catalog"}
+                  ? pick(`Updating product ${productToEdit?.sku}`, `Mengemas kini produk ${productToEdit?.sku}`)
+                  : pick("Register a new product variant or bottle size into the catalog", "Daftar varian produk atau saiz botol baharu ke dalam katalog")}
               </p>
             </div>
           </div>
@@ -149,12 +151,12 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-                SKU Code <span className="text-rose-500">*</span>
+                {pick("SKU Code", "Kod SKU")} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 disabled={isEditing}
-                placeholder="e.g. p500_24, BBL-SPARK-330"
+                placeholder={pick("e.g. p500_24, BBL-SPARK-330", "cth. p500_24, BBL-SPARK-330")}
                 value={sku}
                 onChange={e => setSku(e.target.value)}
                 className={`w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-amber-500 focus:outline-none ${
@@ -162,17 +164,17 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
                 }`}
                 required
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Unique identifier for inventory & DO</span>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">{pick("Unique identifier for inventory & DO", "Pengecam unik untuk inventori & DO")}</span>
             </div>
 
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-                Category
+                {pick("Category", "Kategori")}
               </label>
               <input
                 type="text"
                 list="category-suggestions"
-                placeholder="e.g. Mineral Water"
+                placeholder={pick("e.g. Mineral Water", "cth. Mineral Water")}
                 value={category}
                 onChange={e => setCategory(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
@@ -187,11 +189,11 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
 
           <div>
             <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-              Product Name / Description <span className="text-rose-500">*</span>
+              {pick("Product Name / Description", "Nama / Penerangan Produk")} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              placeholder="e.g. BUBBLES O2 500 ML x 24"
+              placeholder={pick("e.g. BUBBLES O2 500 ML x 24", "cth. BUBBLES O2 500 ML x 24")}
               value={name}
               onChange={e => setName(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
@@ -202,7 +204,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-                Base Price (RM) <span className="text-rose-500">*</span>
+                {pick("Base Price (RM)", "Harga Asas (RM)")} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-2.5 text-xs font-black text-slate-400">RM</span>
@@ -220,7 +222,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
 
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-                Unit (UOM)
+                {pick("Unit (UOM)", "Unit (UOM)")}
               </label>
               <select
                 value={uom}
@@ -237,7 +239,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
 
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-                Units per Carton
+                {pick("Units per Carton", "Unit setiap Karton")}
               </label>
               <input
                 type="number"
@@ -251,11 +253,11 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
 
           <div>
             <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-              Barcode / Serial No. (Optional)
+              {pick("Barcode / Serial No. (Optional)", "Kod Bar / No. Siri (Pilihan)")}
             </label>
             <input
               type="text"
-              placeholder="e.g. 9555123456789"
+              placeholder={pick("e.g. 9555123456789", "cth. 9555123456789")}
               value={barcode}
               onChange={e => setBarcode(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-amber-500 focus:outline-none"
@@ -272,7 +274,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
                 className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
               <label htmlFor="is-product-active" className="text-xs font-bold text-slate-700 cursor-pointer">
-                Active Product Status (Appears in warehouse dispatch & pricing lists)
+                {pick("Active Product Status (Appears in warehouse dispatch & pricing lists)", "Status Produk Aktif (Dipaparkan dalam penghantaran gudang & senarai harga)")}
               </label>
             </div>
           )}
@@ -283,7 +285,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
               onClick={onClose}
               className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-black text-slate-600 hover:bg-slate-50"
             >
-              Cancel
+              {pick("Cancel", "Batal")}
             </button>
             <button
               type="submit"
@@ -291,7 +293,7 @@ export function NewProductModal({ isOpen, onClose, productToEdit }: ProductModal
               className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-6 py-2.5 text-sm font-black text-white hover:bg-amber-700 disabled:opacity-60 shadow-sm"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : isEditing ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Product"}
+              {saving ? pick("Saving...", "Menyimpan...") : isEditing ? pick("Save Changes", "Simpan Perubahan") : pick("Create Product", "Cipta Produk")}
             </button>
           </div>
         </form>

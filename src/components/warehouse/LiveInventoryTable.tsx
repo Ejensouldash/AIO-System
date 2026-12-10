@@ -13,16 +13,17 @@ import {
   QrCode,
   Search,
 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function formatSKU(sku: string) {
   if (!sku) return sku
   return sku.replace("p800_", "800ml × ").replace("p425_", "425ml × ").toUpperCase()
 }
 
-function balanceLabel(balance: number) {
-  if (balance <= 0) return { label: "Depleted", tone: "bg-slate-100 text-slate-600" }
-  if (balance <= 100) return { label: "Low stock", tone: "bg-amber-100 text-amber-800" }
-  return { label: "Available", tone: "bg-emerald-100 text-emerald-800" }
+function balanceLabel(balance: number, pick: (en: string, ms: string) => string) {
+  if (balance <= 0) return { label: pick("Depleted", "Habis"), tone: "bg-slate-100 text-slate-600" }
+  if (balance <= 100) return { label: pick("Low stock", "Stok rendah"), tone: "bg-amber-100 text-amber-800" }
+  return { label: pick("Available", "Tersedia"), tone: "bg-emerald-100 text-emerald-800" }
 }
 
 type InventoryBatchRow = {
@@ -35,6 +36,7 @@ type InventoryBatchRow = {
 }
 
 export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: InventoryBatchRow[] }) {
+  const { pick } = useI18n()
   const [search, setSearch] = useState("")
   const [skuFilter, setSkuFilter] = useState("ALL")
   const [page, setPage] = useState(1)
@@ -80,7 +82,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
-            placeholder="Search batch number or SKU..."
+            placeholder={pick("Search batch number or SKU...", "Cari nombor batch atau SKU...")}
             value={search}
             onChange={event => {
               setSearch(event.target.value)
@@ -100,9 +102,9 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                 setPage(1)
               }}
               className="bg-transparent text-xs font-bold text-slate-700 outline-none"
-              aria-label="Filter inventory by SKU"
+              aria-label={pick("Filter inventory by SKU", "Tapis inventori mengikut SKU")}
             >
-              <option value="ALL">All Products</option>
+              <option value="ALL">{pick("All Products", "Semua Produk")}</option>
               {skuOptions.map(sku => (
                 <option key={sku} value={sku}>{formatSKU(sku)}</option>
               ))}
@@ -110,7 +112,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
           </div>
 
           <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-            {filtered.length} {filtered.length === 1 ? "batch" : "batches"}
+            {filtered.length} {filtered.length === 1 ? pick("batch", "batch") : pick("batches", "batch")}
           </span>
         </div>
       </div>
@@ -120,17 +122,17 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
         <table className="min-w-full text-left text-xs">
           <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <tr>
-              <th scope="col" className="px-5 py-3.5">Product SKU</th>
-              <th scope="col" className="px-5 py-3.5">Batch Number</th>
-              <th scope="col" className="px-5 py-3.5 text-right">Total In</th>
-              <th scope="col" className="px-5 py-3.5 text-right">Total Out</th>
-              <th scope="col" className="px-5 py-3.5 text-right">Available Balance</th>
-              <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
+              <th scope="col" className="px-5 py-3.5">{pick("Product SKU", "SKU Produk")}</th>
+              <th scope="col" className="px-5 py-3.5">{pick("Batch Number", "Nombor Batch")}</th>
+              <th scope="col" className="px-5 py-3.5 text-right">{pick("Total In", "Jumlah Masuk")}</th>
+              <th scope="col" className="px-5 py-3.5 text-right">{pick("Total Out", "Jumlah Keluar")}</th>
+              <th scope="col" className="px-5 py-3.5 text-right">{pick("Available Balance", "Baki Tersedia")}</th>
+              <th scope="col" className="px-5 py-3.5 text-right">{pick("Actions", "Tindakan")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-800">
             {paginated.map(batch => {
-              const status = balanceLabel(batch.availableBalance)
+              const status = balanceLabel(batch.availableBalance, pick)
               const traceHref = `/forms/warehouse/inventory/batch/${encodeURIComponent(batch.batchNumber)}?sku=${encodeURIComponent(batch.sku)}`
               const qrHref = `/forms/warehouse/inventory/qr?batch=${encodeURIComponent(batch.batchNumber)}&sku=${encodeURIComponent(batch.sku)}`
               const isCopied = copied === batch.batchNumber
@@ -149,7 +151,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                         type="button"
                         onClick={() => copyBatch(batch.batchNumber)}
                         className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-indigo-700 transition hover:text-indigo-900"
-                        title="Click to copy batch number"
+                        title={pick("Click to copy batch number", "Klik untuk salin nombor batch")}
                       >
                         {batch.batchNumber}
                         {isCopied ? (
@@ -160,7 +162,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                       </button>
                       {isCopied && (
                         <span className="rounded-sm bg-emerald-50 px-1 py-0.5 text-[10px] font-bold text-emerald-700">
-                          Copied!
+                          {pick("Copied!", "Disalin!")}
                         </span>
                       )}
                     </div>
@@ -180,7 +182,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                         href={traceHref}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
                       >
-                        <Eye className="h-3.5 w-3.5" /> Trace
+                        <Eye className="h-3.5 w-3.5" /> {pick("Trace", "Jejak")}
                       </Link>
                       <Link
                         href={qrHref}
@@ -197,8 +199,8 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
               <tr>
                 <td colSpan={6} className="px-6 py-12 text-center">
                   <PackageSearch className="mx-auto mb-2.5 h-9 w-9 text-slate-300" />
-                  <p className="font-bold text-slate-700">No batches match your search criteria.</p>
-                  <p className="mt-1 text-xs text-slate-400">Try clearing the search query or selecting &quot;All Products&quot;.</p>
+                  <p className="font-bold text-slate-700">{pick("No batches match your search criteria.", "Tiada batch sepadan dengan kriteria carian anda.")}</p>
+                  <p className="mt-1 text-xs text-slate-400">{pick('Try clearing the search query or selecting "All Products".', 'Cuba kosongkan carian atau pilih "Semua Produk".')}</p>
                 </td>
               </tr>
             )}
@@ -209,7 +211,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
       {/* Mobile Card List View */}
       <div className="grid gap-3 p-4 md:hidden">
         {paginated.map(batch => {
-          const status = balanceLabel(batch.availableBalance)
+          const status = balanceLabel(batch.availableBalance, pick)
           const traceHref = `/forms/warehouse/inventory/batch/${encodeURIComponent(batch.batchNumber)}?sku=${encodeURIComponent(batch.sku)}`
           const qrHref = `/forms/warehouse/inventory/qr?batch=${encodeURIComponent(batch.batchNumber)}&sku=${encodeURIComponent(batch.sku)}`
           const isCopied = copied === batch.batchNumber
@@ -230,10 +232,10 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                     {batch.batchNumber}
                     <Copy className="h-3 w-3 text-slate-400" />
                   </button>
-                  {isCopied && <span className="ml-1 text-[10px] font-bold text-emerald-700">Copied!</span>}
+                  {isCopied && <span className="ml-1 text-[10px] font-bold text-emerald-700">{pick("Copied!", "Disalin!")}</span>}
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Available</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{pick("Available", "Tersedia")}</p>
                   <p className="text-xl font-black text-emerald-700 tabular-nums">
                     {batch.availableBalance.toLocaleString()}
                   </p>
@@ -241,8 +243,8 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-xs">
-                <p className="text-slate-500">Total In: <strong className="font-bold text-slate-900 tabular-nums">{batch.totalQtyIn.toLocaleString()}</strong></p>
-                <p className="text-slate-500">Total Out: <strong className="font-bold text-rose-600 tabular-nums">{batch.totalQtyOut.toLocaleString()}</strong></p>
+                <p className="text-slate-500">{pick("Total In:", "Jumlah Masuk:")} <strong className="font-bold text-slate-900 tabular-nums">{batch.totalQtyIn.toLocaleString()}</strong></p>
+                <p className="text-slate-500">{pick("Total Out:", "Jumlah Keluar:")} <strong className="font-bold text-rose-600 tabular-nums">{batch.totalQtyOut.toLocaleString()}</strong></p>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -250,13 +252,13 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
                   href={traceHref}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-700 shadow-2xs"
                 >
-                  <Eye className="h-3.5 w-3.5" /> Trace
+                  <Eye className="h-3.5 w-3.5" /> {pick("Trace", "Jejak")}
                 </Link>
                 <Link
                   href={qrHref}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white shadow-2xs"
                 >
-                  <QrCode className="h-3.5 w-3.5" /> QR Code
+                  <QrCode className="h-3.5 w-3.5" /> {pick("QR Code", "Kod QR")}
                 </Link>
               </div>
             </article>
@@ -266,7 +268,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
         {paginated.length === 0 && (
           <div className="py-8 text-center">
             <PackageSearch className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-            <p className="font-bold text-slate-700 text-xs">No batches found.</p>
+            <p className="font-bold text-slate-700 text-xs">{pick("No batches found.", "Tiada batch ditemui.")}</p>
           </div>
         )}
       </div>
@@ -275,11 +277,11 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
       {filtered.length > 0 && totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-slate-200/80 bg-slate-50/50 px-4 py-3">
           <p className="text-xs font-medium text-slate-500">
-            Showing <span className="font-bold text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
+            {pick("Showing", "Memaparkan")} <span className="font-bold text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> {pick("to", "hingga")}{" "}
             <span className="font-bold text-slate-900">
               {Math.min(currentPage * itemsPerPage, filtered.length)}
             </span>{" "}
-            of <span className="font-bold text-slate-900">{filtered.length}</span> batches
+            {pick("of", "daripada")} <span className="font-bold text-slate-900">{filtered.length}</span> {pick("batches", "batch")}
           </p>
           <div className="flex items-center gap-1.5">
             <button
@@ -287,7 +289,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
               onClick={() => setPage(value => Math.max(1, value - 1))}
               disabled={currentPage === 1}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-white"
-              aria-label="Previous page"
+              aria-label={pick("Previous page", "Halaman sebelumnya")}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -299,7 +301,7 @@ export function LiveInventoryTable({ inventoryBatches }: { inventoryBatches: Inv
               onClick={() => setPage(value => Math.min(totalPages, value + 1))}
               disabled={currentPage === totalPages}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-white"
-              aria-label="Next page"
+              aria-label={pick("Next page", "Halaman seterusnya")}
             >
               <ChevronRight className="h-4 w-4" />
             </button>

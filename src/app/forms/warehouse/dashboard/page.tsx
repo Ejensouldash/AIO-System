@@ -14,8 +14,10 @@ import {
 } from "lucide-react"
 import { LiveInventoryTable } from "@/components/warehouse/LiveInventoryTable"
 import { PendingHandoversSection } from "@/components/warehouse/PendingHandoversSection"
+import { getServerI18n } from "@/lib/i18n/server"
 
 async function AsyncWarehouseContent() {
+  const { pick, formatDateTime, formatDate } = await getServerI18n()
   const [pendingHandovers, inventoryBatches, shippedOrders, quarantineCount, incomingSalesOrders] = await Promise.all([
     prisma.productionHandover.findMany({
       where: { status: "PENDING" },
@@ -52,10 +54,10 @@ async function AsyncWarehouseContent() {
   const availableUnits = inventoryBatches.reduce((sum, batch) => sum + batch.availableBalance, 0)
 
   const cards = [
-    { label: "Active Batches", value: inventoryBatches.length, hint: "With available balance", icon: Boxes, tone: "bg-indigo-50 text-indigo-700" },
-    { label: "Available Units", value: availableUnits.toLocaleString(), hint: "Current inventory balance", icon: PackageCheck, tone: "bg-emerald-50 text-emerald-700" },
-    { label: "In Transit", value: shippedOrders, hint: "DO with shipped status", icon: Truck, tone: "bg-sky-50 text-sky-700" },
-    { label: "Quarantine", value: quarantineCount, hint: "Pending action", icon: ShieldAlert, tone: "bg-rose-50 text-rose-700" },
+    { label: pick("Active Batches", "Batch Aktif"), value: inventoryBatches.length, hint: pick("With available balance", "Dengan baki tersedia"), icon: Boxes, tone: "bg-indigo-50 text-indigo-700" },
+    { label: pick("Available Units", "Unit Tersedia"), value: availableUnits.toLocaleString(), hint: pick("Current inventory balance", "Baki inventori semasa"), icon: PackageCheck, tone: "bg-emerald-50 text-emerald-700" },
+    { label: pick("In Transit", "Dalam Perjalanan"), value: shippedOrders, hint: pick("DO with shipped status", "DO berstatus dihantar keluar"), icon: Truck, tone: "bg-sky-50 text-sky-700" },
+    { label: pick("Quarantine", "Kuarantin"), value: quarantineCount, hint: pick("Pending action", "Menunggu tindakan"), icon: ShieldAlert, tone: "bg-rose-50 text-rose-700" },
   ]
 
   return (
@@ -84,13 +86,16 @@ async function AsyncWarehouseContent() {
               </div>
               <div>
                 <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-                  Pending Sales Orders for DO Dispatch
+                  {pick("Pending Sales Orders for DO Dispatch", "Pesanan Jualan Menunggu Pengeluaran DO")}
                   <span className="rounded-full bg-amber-200/80 text-amber-900 px-2 py-0.5 text-xs font-black">
                     {incomingSalesOrders.length}
                   </span>
                 </h3>
                 <p className="text-xs text-amber-800 font-semibold">
-                  {incomingSalesOrders.length} commercial order{incomingSalesOrders.length > 1 ? "s" : ""} awaiting warehouse DO creation and inventory dispatch.
+                  {pick(
+                    `${incomingSalesOrders.length} commercial order${incomingSalesOrders.length > 1 ? "s" : ""} awaiting warehouse DO creation and inventory dispatch.`,
+                    `${incomingSalesOrders.length} pesanan komersial menunggu penciptaan DO gudang dan penghantaran inventori.`
+                  )}
                 </p>
               </div>
             </div>
@@ -99,13 +104,13 @@ async function AsyncWarehouseContent() {
                 href="/forms/sales-ordering/orders"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white/80 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-white shadow-2xs transition"
               >
-                All Sales Orders &rarr;
+                {pick("All Sales Orders", "Semua Pesanan Jualan")} &rarr;
               </Link>
               <Link
                 href="/forms/warehouse/distribution"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 shadow-2xs transition"
               >
-                All DOs &rarr;
+                {pick("All DOs", "Semua DO")} &rarr;
               </Link>
             </div>
           </div>
@@ -128,10 +133,10 @@ async function AsyncWarehouseContent() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs font-black text-slate-900 truncate">
-                      {so.customer?.legalName || "Unknown Customer"}
+                      {so.customer?.legalName || pick("Unknown Customer", "Pelanggan Tidak Diketahui")}
                     </p>
                     <p className="text-[11px] text-slate-500 font-medium">
-                      {so.poNumber ? `PO: ${so.poNumber}` : "Direct Sales Order"}
+                      {so.poNumber ? `PO: ${so.poNumber}` : pick("Direct Sales Order", "Pesanan Jualan Langsung")}
                       {so.customer?.customerCode && <span className="ml-1 text-slate-400">· {so.customer.customerCode}</span>}
                     </p>
 
@@ -139,13 +144,13 @@ async function AsyncWarehouseContent() {
                     {so.items && so.items.length > 0 && (
                       <div className="mt-2.5 rounded-lg bg-amber-50/80 p-2 border border-amber-200/70 text-xs">
                         <p className="text-[10px] font-black uppercase tracking-wider text-amber-900 mb-1">
-                          Ordered Items ({so.items.length}):
+                          {pick(`Ordered Items (${so.items.length}):`, `Item Dipesan (${so.items.length}):`)}
                         </p>
                         <div className="space-y-1">
                           {so.items.map((it, idx) => (
                             <div key={idx} className="flex items-center justify-between text-[11px] bg-white rounded px-2 py-1 border border-amber-100">
                               <span className="font-bold text-slate-800 truncate pr-2">
-                                {it.descriptionSnapshot || it.sku || "Mineral Water"}
+                                {it.descriptionSnapshot || it.sku || pick("Mineral Water", "Air Mineral")}
                               </span>
                               <span className="shrink-0 font-mono font-black text-amber-900 bg-amber-100/80 px-1.5 py-0.5 rounded text-[10px]">
                                 {Number(it.qtyOrdered).toLocaleString()} {it.uom}
@@ -160,14 +165,14 @@ async function AsyncWarehouseContent() {
                   <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[10px] text-slate-400 font-medium">
                       {so.submittedToWarehouseAt
-                        ? new Date(so.submittedToWarehouseAt).toLocaleDateString("en-MY", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-                        : new Date(so.createdAt).toLocaleDateString("en-MY", { month: "short", day: "numeric" })}
+                        ? formatDateTime(so.submittedToWarehouseAt, false)
+                        : formatDate(so.createdAt, "medium")}
                     </span>
                     <Link
                       href={`/forms/warehouse/distribution/new?soId=${so.id}`}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-black text-white hover:bg-amber-600 shadow-xs transition"
                     >
-                      Generate DO <ArrowRight className="h-3 w-3" />
+                      {pick("Generate DO", "Jana DO")} <ArrowRight className="h-3 w-3" />
                     </Link>
                   </div>
                 </div>
@@ -183,13 +188,13 @@ async function AsyncWarehouseContent() {
             </div>
             <div>
               <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                Pending Sales Orders for DO Dispatch
+                {pick("Pending Sales Orders for DO Dispatch", "Pesanan Jualan Menunggu Pengeluaran DO")}
                 <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
-                  0 Pending
+                  {pick("0 Pending", "0 Menunggu")}
                 </span>
               </h4>
               <p className="text-xs text-slate-500 font-medium">
-                All approved commercial sales orders have been fulfilled with Distribution Orders.
+                {pick("All approved commercial sales orders have been fulfilled with Distribution Orders.", "Semua pesanan jualan komersial yang diluluskan telah dipenuhi dengan Pesanan Penghantaran (DO).")}
               </p>
             </div>
           </div>
@@ -198,13 +203,13 @@ async function AsyncWarehouseContent() {
               href="/forms/sales-ordering/orders"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition"
             >
-              All Sales Orders &rarr;
+              {pick("All Sales Orders", "Semua Pesanan Jualan")} &rarr;
             </Link>
             <Link
               href="/forms/warehouse/distribution/new"
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 hover:bg-emerald-400 shadow-2xs transition"
             >
-              + Create Manual DO
+              {pick("+ Create Manual DO", "+ Cipta DO Manual")}
             </Link>
           </div>
         </section>
@@ -219,12 +224,12 @@ async function AsyncWarehouseContent() {
       <section id="live-inventory" className="scroll-mt-24 space-y-3">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-indigo-600">Traceability Ready</p>
-            <h2 className="mt-0.5 text-2xl font-black text-slate-950">Live Inventory</h2>
-            <p className="text-xs text-slate-500 sm:text-sm">Click Trace to view batch origin, DO movement, driver and location check-in.</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-indigo-600">{pick("Traceability Ready", "Sedia Kebolehkesanan")}</p>
+            <h2 className="mt-0.5 text-2xl font-black text-slate-950">{pick("Live Inventory", "Inventori Semasa")}</h2>
+            <p className="text-xs text-slate-500 sm:text-sm">{pick("Click Trace to view batch origin, DO movement, driver and location check-in.", "Klik Jejak untuk lihat asal batch, pergerakan DO, pemandu dan daftar masuk lokasi.")}</p>
           </div>
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-            <MapPinned className="h-3.5 w-3.5 text-slate-500" /> Location check-in available on DO details page
+            <MapPinned className="h-3.5 w-3.5 text-slate-500" /> {pick("Location check-in available on DO details page", "Daftar masuk lokasi tersedia di halaman butiran DO")}
           </div>
         </div>
         <LiveInventoryTable inventoryBatches={inventoryBatches} />

@@ -5,6 +5,9 @@ import { LogOut, User, PanelLeftClose, PanelLeftOpen, Bell, Truck, ArrowRight, E
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
+import { useI18n } from "@/components/i18n/I18nProvider"
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher"
+import { getIntlLocale } from "@/lib/i18n/config"
 
 export type IncomingSalesOrderSummary = {
   id: string
@@ -29,6 +32,7 @@ export function Topbar({
   initialIncomingOrders?: IncomingSalesOrderSummary[]
 }) {
   const pathname = usePathname()
+  const { t, locale } = useI18n()
   const [orders, setOrders] = useState<IncomingSalesOrderSummary[]>(initialIncomingOrders)
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -83,46 +87,46 @@ export function Topbar({
     }
   }, [isDropdownOpen])
 
-  let title = "Control Tower Dashboard"
-  if (pathname.includes("/forms/warehouse/trace")) title = "DO Traceability & Logistics"
-  else if (pathname.includes("/forms/warehouse/gatepass/security")) title = "Security Gate Scanner"
-  else if (pathname.includes("/forms/warehouse/gatepass")) title = "Gatepass Planning"
-  else if (pathname.includes("/forms/warehouse/distribution")) title = "Distribution Orders"
-  else if (pathname.includes("/forms/warehouse/quarantine")) title = "Quarantine & Returns"
-  else if (pathname.includes("/forms/warehouse/reports/raw-material")) title = "Raw Material Withdrawal"
-  else if (pathname.includes("/forms/warehouse/overview")) title = "Warehouse Overview"
-  else if (pathname.includes("/forms/warehouse/dashboard")) title = "Live Inventory & Transfers"
-  else if (pathname.includes("/forms/warehouse")) title = "Warehouse Management"
-  else if (pathname.includes("/forms/production/daily-report")) title = "Daily KAR Shift Logs"
-  else if (pathname.includes("/forms/production/handover")) title = "Production Handover"
-  else if (pathname.includes("/forms/production/stock")) title = "Production Stock"
-  else if (pathname.includes("/forms/production/hold-items")) title = "Production Quarantine (Hold)"
-  else if (pathname.includes("/forms/production/transfer-in")) title = "Raw Material Transfer-In"
-  else if (pathname.includes("/forms/dashboard")) title = "Production Dashboard"
-  else if (pathname.includes("/forms/production")) title = "Production Operations"
-  else if (pathname.includes("/forms/sales-ordering/customers")) title = "Customer Master Directory"
-  else if (pathname.includes("/forms/sales-ordering/credit-check")) title = "PO-SOA Credit Evaluation"
-  else if (pathname.includes("/forms/sales-ordering/intake")) title = "PO Upload & Intake Queue"
-  else if (pathname.includes("/forms/sales-ordering/orders")) title = "Sales Orders"
-  else if (pathname.includes("/forms/sales-ordering/documents")) title = "Document Control"
-  else if (pathname.includes("/forms/sales-ordering")) title = "Sales Ordering Department"
-  else if (pathname.includes("/forms/maintenance/tickets/service-requests")) title = "Service Requests"
-  else if (pathname.includes("/forms/maintenance/tickets/notifications")) title = "FMS Email Alerts & Outbox"
-  else if (pathname.includes("/forms/maintenance/tickets/qr")) title = "FMS Work Request QR Poster"
-  else if (pathname.includes("/forms/maintenance/tickets/new")) title = "New FMS Work Request"
-  else if (pathname.includes("/forms/maintenance/tickets")) title = "FMS Work Requests"
-  else if (pathname.includes("/forms/maintenance/dashboard")) title = "FMS Inventory Dashboard"
-  else if (pathname.includes("/forms/maintenance/assets")) title = "FMS Asset Ledger"
-  else if (pathname.includes("/forms/maintenance")) title = "Facilities Maintenance (FMS)"
-  else if (pathname.includes("/dashboard/assets/list")) title = "Master Asset List"
-  else if (pathname.includes("/dashboard/assets/new")) title = "Register New Asset"
-  else if (pathname.includes("/dashboard/assets/audit")) title = "Asset Audit & QR Scanner"
-  else if (pathname.includes("/dashboard/assets/qr") || pathname.includes("/dashboard/assets/print-qr")) title = "Asset QR Sticker Printing"
-  else if (pathname.includes("/dashboard/assets/report")) title = "Asset Registry Report"
-  else if (pathname.includes("/dashboard/assets/")) title = "Asset Details"
-  else if (pathname.includes("/dashboard/assets")) title = "Enterprise Assets"
-  else if (pathname.includes("/users")) title = "User Administration"
-  else if (pathname.includes("/settings")) title = "Account & Profile Settings"
+  let title = t("nav.controlTowerDashboard")
+  if (pathname.includes("/forms/warehouse/trace")) title = t("nav.doTraceability")
+  else if (pathname.includes("/forms/warehouse/gatepass/security")) title = t("nav.securityGateScanner")
+  else if (pathname.includes("/forms/warehouse/gatepass")) title = t("nav.gatepassPlanning")
+  else if (pathname.includes("/forms/warehouse/distribution")) title = t("nav.distributionOrders")
+  else if (pathname.includes("/forms/warehouse/quarantine")) title = t("nav.quarantineReturns")
+  else if (pathname.includes("/forms/warehouse/reports/raw-material")) title = t("nav.rawMaterialWithdrawal")
+  else if (pathname.includes("/forms/warehouse/overview")) title = t("nav.warehouseOverview")
+  else if (pathname.includes("/forms/warehouse/dashboard")) title = t("nav.liveInventoryTransfers")
+  else if (pathname.includes("/forms/warehouse")) title = t("nav.warehouseManagement")
+  else if (pathname.includes("/forms/production/daily-report")) title = t("nav.dailyKarShiftLogs")
+  else if (pathname.includes("/forms/production/handover")) title = t("nav.productionHandover")
+  else if (pathname.includes("/forms/production/stock")) title = t("nav.productionStock")
+  else if (pathname.includes("/forms/production/hold-items")) title = t("nav.productionQuarantine")
+  else if (pathname.includes("/forms/production/transfer-in")) title = t("nav.rawMaterialTransferIn")
+  else if (pathname.includes("/forms/dashboard")) title = t("nav.productionDashboard")
+  else if (pathname.includes("/forms/production")) title = t("nav.productionOperations")
+  else if (pathname.includes("/forms/sales-ordering/customers")) title = t("nav.customerMasterDirectory")
+  else if (pathname.includes("/forms/sales-ordering/credit-check")) title = t("nav.poSoaCreditEval")
+  else if (pathname.includes("/forms/sales-ordering/intake")) title = t("nav.poUploadIntakeQueue")
+  else if (pathname.includes("/forms/sales-ordering/orders")) title = t("nav.salesOrders")
+  else if (pathname.includes("/forms/sales-ordering/documents")) title = t("nav.documentControl")
+  else if (pathname.includes("/forms/sales-ordering")) title = t("nav.salesOrderingDept")
+  else if (pathname.includes("/forms/maintenance/tickets/service-requests")) title = t("nav.serviceRequests")
+  else if (pathname.includes("/forms/maintenance/tickets/notifications")) title = t("nav.fmsEmailAlertsOutbox")
+  else if (pathname.includes("/forms/maintenance/tickets/qr")) title = t("nav.fmsQrPoster")
+  else if (pathname.includes("/forms/maintenance/tickets/new")) title = t("nav.newFmsWorkRequest")
+  else if (pathname.includes("/forms/maintenance/tickets")) title = t("nav.fmsWorkRequests")
+  else if (pathname.includes("/forms/maintenance/dashboard")) title = t("nav.fmsInventoryDashboard")
+  else if (pathname.includes("/forms/maintenance/assets")) title = t("nav.fmsAssetLedger")
+  else if (pathname.includes("/forms/maintenance")) title = t("nav.facilitiesMaintenanceFms")
+  else if (pathname.includes("/dashboard/assets/list")) title = t("nav.masterAssetList")
+  else if (pathname.includes("/dashboard/assets/new")) title = t("nav.registerNewAsset")
+  else if (pathname.includes("/dashboard/assets/audit")) title = t("nav.assetAuditQrScanner")
+  else if (pathname.includes("/dashboard/assets/qr") || pathname.includes("/dashboard/assets/print-qr")) title = t("nav.assetQrPrinting")
+  else if (pathname.includes("/dashboard/assets/report")) title = t("nav.assetRegistryReport")
+  else if (pathname.includes("/dashboard/assets/")) title = t("nav.assetDetails")
+  else if (pathname.includes("/dashboard/assets")) title = t("nav.enterpriseAssets")
+  else if (pathname.includes("/users")) title = t("nav.userAdministration")
+  else if (pathname.includes("/settings")) title = t("nav.accountProfileSettings")
 
   return (
     <header className="bg-white/95 backdrop-blur-md md:bg-white border-b border-gray-200 h-14 md:h-16 flex items-center justify-between px-3 md:px-6 shadow-sm sticky top-0 z-30 transition-colors">
@@ -131,8 +135,8 @@ export function Topbar({
           <button
             onClick={onMenuClick}
             className="md:hidden w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center font-black text-white text-sm shadow-sm shrink-0"
-            aria-label="Open Mobile App Menu"
-            title="Open Apps Menu"
+            aria-label={t("nav.openMobileMenu")}
+            title={t("nav.openAppsMenu")}
           >
             A
           </button>
@@ -140,16 +144,16 @@ export function Topbar({
         {onToggleCollapse && (
           <button 
             onClick={onToggleCollapse}
-            title={isCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
+            title={isCollapsed ? t("nav.expandSidebar") : t("nav.minimizeSidebar")}
             className="hidden md:flex mr-3 p-2 -ml-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 rounded-lg transition-colors items-center justify-center"
-            aria-label="Toggle Sidebar Collapse"
+            aria-label={t("nav.toggleSidebar")}
           >
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5 text-cyan-600" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>
         )}
         <div className="min-w-0">
           <p className="md:hidden text-[9px] font-extrabold uppercase tracking-widest text-cyan-600 leading-none mb-0.5">
-            AIO Operations
+            {t("common.brandFull")}
           </p>
           <h2
             key={title}
@@ -160,7 +164,10 @@ export function Topbar({
         </div>
       </div>
       
-      <div className="flex items-center space-x-3 sm:space-x-4">
+      <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4 shrink-0">
+        {/* Global Bilingual EN / BM Switcher */}
+        <LanguageSwitcher variant="topbar" />
+
         {/* Warehouse Incoming Sales Order Notification Bell */}
         {isWarehouseStaff && (
           <div className="relative" ref={dropdownRef}>
@@ -168,8 +175,8 @@ export function Topbar({
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
               className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-              title="Warehouse Notifications: Incoming Sales Orders"
-              aria-label="Incoming Sales Orders"
+              title={t("nav.warehouseNotifTitle")}
+              aria-label={t("nav.incomingSalesOrders")}
             >
               <Bell className="h-5 w-5" />
               {orders.length > 0 && (
@@ -185,17 +192,17 @@ export function Topbar({
                 <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
                     <Truck className="h-4 w-4 text-amber-400" />
-                    <span className="text-sm font-black tracking-tight">Incoming Sales Orders</span>
+                    <span className="text-sm font-black tracking-tight">{t("nav.incomingSalesOrders")}</span>
                   </div>
                   <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-black text-amber-300">
-                    {orders.length} Awaiting DO
+                    {t("nav.awaitingDoCount", { count: orders.length })}
                   </span>
                 </div>
 
                 <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {orders.length === 0 ? (
                     <div className="p-6 text-center text-xs font-semibold text-slate-500">
-                      No pending Sales Orders awaiting DO at this time.
+                      {t("nav.noPendingSalesOrders")}
                     </div>
                   ) : (
                     orders.map((order) => (
@@ -209,7 +216,7 @@ export function Topbar({
                               {order.customerName}
                             </p>
                             <p className="text-[11px] text-slate-500">
-                              {order.poNumber ? `PO: ${order.poNumber}` : "Direct Sales Order"}
+                              {order.poNumber ? `PO: ${order.poNumber}` : t("nav.directSalesOrder")}
                             </p>
                           </div>
                           <span className="shrink-0 rounded-md bg-amber-50 px-2 py-1 text-xs font-black text-amber-700 border border-amber-200">
@@ -219,7 +226,7 @@ export function Topbar({
 
                         <div className="mt-2.5 flex items-center justify-between pt-1 text-[11px]">
                           <span className="text-slate-400">
-                            {new Date(order.submittedAt).toLocaleTimeString("en-MY", {
+                            {new Date(order.submittedAt).toLocaleTimeString(getIntlLocale(locale), {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
@@ -229,7 +236,7 @@ export function Topbar({
                             onClick={() => setIsDropdownOpen(false)}
                             className="inline-flex items-center gap-1 font-black text-cyan-600 hover:text-cyan-700"
                           >
-                            Create DO <ArrowRight className="h-3 w-3" />
+                            {t("nav.createDo")} <ArrowRight className="h-3 w-3" />
                           </Link>
                         </div>
                       </div>
@@ -243,7 +250,7 @@ export function Topbar({
                     onClick={() => setIsDropdownOpen(false)}
                     className="inline-flex items-center gap-1 text-xs font-black text-slate-700 hover:text-slate-950"
                   >
-                    Open Warehouse Overview <ExternalLink className="h-3 w-3" />
+                    {t("nav.openWarehouseOverview")} <ExternalLink className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
@@ -254,7 +261,7 @@ export function Topbar({
         <Link 
           href="/settings"
           className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-gray-100 transition-colors group cursor-pointer"
-          title="Profile & Settings"
+          title={t("nav.profileSettings")}
         >
           <div className="bg-cyan-100 p-1.5 rounded-full group-hover:bg-cyan-200 transition-colors">
             <User className="h-4 w-4 text-cyan-700" />
@@ -267,10 +274,10 @@ export function Topbar({
         <button 
           onClick={() => signOut({ callbackUrl: "/login" })}
           className="hidden md:flex items-center text-sm font-bold text-red-600 hover:text-red-700 transition-colors cursor-pointer"
-          title="Sign Out"
+          title={t("nav.signOutTitle")}
         >
           <LogOut className="h-4 w-4 mr-1.5" />
-          <span>Sign out</span>
+          <span>{t("nav.signOut")}</span>
         </button>
       </div>
     </header>

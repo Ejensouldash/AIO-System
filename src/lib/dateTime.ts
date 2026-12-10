@@ -5,6 +5,12 @@
 
 export const MALAYSIA_TIMEZONE = "Asia/Kuala_Lumpur"
 
+export type DateTimeLocale = "en" | "ms"
+
+function resolveIntlLocale(locale: DateTimeLocale = "en"): string {
+  return locale === "ms" ? "ms-MY" : "en-GB"
+}
+
 /**
  * Parses any date input safely into a valid Date object.
  */
@@ -20,12 +26,13 @@ function toDateObject(date: Date | string | number | null | undefined): Date | n
  */
 export function formatMalaysiaDateTime(
   date: Date | string | number | null | undefined,
-  includeSeconds: boolean = true
+  includeSeconds: boolean = true,
+  locale: DateTimeLocale = "en"
 ): string {
   const d = toDateObject(date)
   if (!d) return "-"
 
-  return d.toLocaleString("en-GB", {
+  return d.toLocaleString(resolveIntlLocale(locale), {
     timeZone: MALAYSIA_TIMEZONE,
     day: "2-digit",
     month: "2-digit",
@@ -39,16 +46,17 @@ export function formatMalaysiaDateTime(
 
 /**
  * Formats a Date/ISO string to Malaysia Date: "DD/MM/YYYY" or "DD Mon YYYY"
- * Example: "23/10/2026" or "23 Oct 2026"
+ * Example: "23/10/2026" or "23 Oct 2026" (EN) / "23 Okt 2026" (BM)
  */
 export function formatMalaysiaDate(
   date: Date | string | number | null | undefined,
-  style: "short" | "medium" = "short"
+  style: "short" | "medium" = "short",
+  locale: DateTimeLocale = "en"
 ): string {
   const d = toDateObject(date)
   if (!d) return "-"
 
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString(resolveIntlLocale(locale), {
     timeZone: MALAYSIA_TIMEZONE,
     day: "2-digit",
     month: style === "medium" ? "short" : "2-digit",
@@ -62,12 +70,13 @@ export function formatMalaysiaDate(
  */
 export function formatMalaysiaTime(
   date: Date | string | number | null | undefined,
-  includeSeconds: boolean = true
+  includeSeconds: boolean = true,
+  locale: DateTimeLocale = "en"
 ): string {
   const d = toDateObject(date)
   if (!d) return "-"
 
-  return d.toLocaleTimeString("en-GB", {
+  return d.toLocaleTimeString(resolveIntlLocale(locale), {
     timeZone: MALAYSIA_TIMEZONE,
     hour: "2-digit",
     minute: "2-digit",

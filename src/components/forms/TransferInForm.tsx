@@ -7,6 +7,7 @@ import { createTransferIn } from "@/app/actions/transferIn"
 import { useRef, useState } from "react"
 import { QRScannerModal } from "@/components/forms/QRScannerModal"
 import { isKbpBatchNo } from "@/lib/kbp/batchNumber"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const MULTIPLIERS = {
   BOTTLE_800: [225],
@@ -62,6 +63,7 @@ const shiftForTime = (time: string) => {
 }
 
 export function TransferInForm({ userName, initialData }: { userName: string, initialData?: any }) {
+  const { pick } = useI18n()
   const isEditing = !!initialData;
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   // Once the clerk picks a shift by hand, stop second-guessing them.
@@ -139,7 +141,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
     }
 
     if (!scannedBatch) {
-      alert("Unable to read Batch Number from this QR Code.")
+      alert(pick("Unable to read Batch Number from this QR Code.", "Tidak dapat membaca Nombor Kelompok daripada Kod QR ini."))
       setIsScannerOpen(false)
       return
     }
@@ -185,7 +187,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
         // Prevent exact duplicate bag scanning
         if (currentScannedBags.includes(scannedBagIndex)) {
-          alert(`⚠️ DUPLICATE WARNING: Bag #${scannedBagIndex} for Batch ${scannedBatch} (${targetCategory}) has ALREADY been scanned!\n\nPlease scan the next bag.`)
+          alert(pick(`⚠️ DUPLICATE WARNING: Bag #${scannedBagIndex} for Batch ${scannedBatch} (${targetCategory}) has ALREADY been scanned!\n\nPlease scan the next bag.`, `⚠️ AMARAN DUPLIKASI: Beg #${scannedBagIndex} bagi Kelompok ${scannedBatch} (${targetCategory}) SUDAH diimbas!\n\nSila imbas beg seterusnya.`))
           setIsScannerOpen(false)
           return
         }
@@ -201,8 +203,8 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
         }
         setValue(`items.${existingRowIndex}.isQrScanned`, true)
 
-        const progressInfo = scannedTotalBags > 0 ? ` (${newBagsCount}/${scannedTotalBags} bags)` : ` (${newBagsCount} bags)`
-        alert(`✅ Bag #${scannedBagIndex} for Batch ${scannedBatch} added successfully!${progressInfo}`)
+        const progressInfo = scannedTotalBags > 0 ? pick(` (${newBagsCount}/${scannedTotalBags} bags)`, ` (${newBagsCount}/${scannedTotalBags} beg)`) : pick(` (${newBagsCount} bags)`, ` (${newBagsCount} beg)`)
+        alert(pick(`✅ Bag #${scannedBagIndex} for Batch ${scannedBatch} added successfully!${progressInfo}`, `✅ Beg #${scannedBagIndex} bagi Kelompok ${scannedBatch} berjaya ditambah!${progressInfo}`))
         setIsScannerOpen(false)
         return
       } else {
@@ -233,8 +235,8 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
           })
         }
 
-        const progressInfo = scannedTotalBags > 0 ? ` (1/${scannedTotalBags} bags)` : ` (1 bag)`
-        alert(`✅ Bag #${scannedBagIndex} for Batch ${scannedBatch} (${targetCategory}) added successfully!${progressInfo}`)
+        const progressInfo = scannedTotalBags > 0 ? pick(` (1/${scannedTotalBags} bags)`, ` (1/${scannedTotalBags} beg)`) : pick(` (1 bag)`, ` (1 beg)`)
+        alert(pick(`✅ Bag #${scannedBagIndex} for Batch ${scannedBatch} (${targetCategory}) added successfully!${progressInfo}`, `✅ Beg #${scannedBagIndex} bagi Kelompok ${scannedBatch} (${targetCategory}) berjaya ditambah!${progressInfo}`))
         setIsScannerOpen(false)
         return
       }
@@ -254,7 +256,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
     )
 
     if (isExactDuplicate) {
-      alert(`⚠️ DUPLICATE DETECTED: Batch ${scannedBatch} with quantity ${finalBags} bags (${targetCategory}) already exists in this form!`)
+      alert(pick(`⚠️ DUPLICATE DETECTED: Batch ${scannedBatch} with quantity ${finalBags} bags (${targetCategory}) already exists in this form!`, `⚠️ DUPLIKASI DIKESAN: Kelompok ${scannedBatch} dengan kuantiti ${finalBags} beg (${targetCategory}) sudah wujud dalam borang ini!`))
       setIsScannerOpen(false)
       return
     }
@@ -278,7 +280,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
       })
     }
 
-    alert(`✅ Batch ${scannedBatch} (${targetCategory} - ${finalBags} Bags) added via QR scan!`)
+    alert(pick(`✅ Batch ${scannedBatch} (${targetCategory} - ${finalBags} Bags) added via QR scan!`, `✅ Kelompok ${scannedBatch} (${targetCategory} - ${finalBags} Beg) ditambah melalui imbasan QR!`))
     setIsScannerOpen(false)
   }
   
@@ -301,13 +303,13 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
   }
 
   const onSubmit = async (data: any) => {
-    if (!data.receiveDate) return showErrorAndScroll('field-receiveDate', 'Please fill in the Receive Date.')
-    if (!data.receiveTime) return showErrorAndScroll('field-receiveTime', 'Please fill in the Receive Time.')
-    if (!data.doNumber) return showErrorAndScroll('field-doNumber', 'Please fill in the DO Number.')
-    if (!data.receiverName) return showErrorAndScroll('field-receiverName', 'Please fill in the Receiver (Staff) name.')
+    if (!data.receiveDate) return showErrorAndScroll('field-receiveDate', pick('Please fill in the Receive Date.', 'Sila isi Tarikh Terima.'))
+    if (!data.receiveTime) return showErrorAndScroll('field-receiveTime', pick('Please fill in the Receive Time.', 'Sila isi Masa Terima.'))
+    if (!data.doNumber) return showErrorAndScroll('field-doNumber', pick('Please fill in the DO Number.', 'Sila isi Nombor DO.'))
+    if (!data.receiverName) return showErrorAndScroll('field-receiverName', pick('Please fill in the Receiver (Staff) name.', 'Sila isi nama Penerima (Staf).'))
     
     if (!data.items || data.items.length === 0) {
-      alert('Please add at least one incoming item.')
+      alert(pick('Please add at least one incoming item.', 'Sila tambah sekurang-kurangnya satu item masuk.'))
       return
     }
     
@@ -317,7 +319,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
     for (let i = 0; i < data.items.length; i++) {
        const cat = data.items[i].category || "";
        if (!data.items[i].batchNo) {
-          return showErrorAndScroll(`item-${i}-batchNo`, `Please fill in the Batch No for item #${i + 1}.`)
+          return showErrorAndScroll(`item-${i}-batchNo`, pick(`Please fill in the Batch No for item #${i + 1}.`, `Sila isi No. Kelompok bagi item #${i + 1}.`))
        }
 
        // The onChange normaliser can be bypassed by pasting or by the QR scanner,
@@ -330,17 +332,17 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
        if (cat === "CAP") {
          if (!BATCH_PATTERN.test(normalised) && !isKbpBatchNo(normalised)) {
-           return showErrorAndScroll(`item-${i}-batchNo`, `CAP Batch No for item #${i + 1} must match format XXXXXX-XX (e.g., 053026-02) or KBP format (e.g., CM1-CAP-053026-02). Current value: "${data.items[i].batchNo}"`)
+           return showErrorAndScroll(`item-${i}-batchNo`, pick(`CAP Batch No for item #${i + 1} must match format XXXXXX-XX (e.g., 053026-02) or KBP format (e.g., CM1-CAP-053026-02). Current value: "${data.items[i].batchNo}"`, `No. Kelompok CAP bagi item #${i + 1} mesti mengikut format XXXXXX-XX (cth., 053026-02) atau format KBP (cth., CM1-CAP-053026-02). Nilai semasa: "${data.items[i].batchNo}"`))
          }
 
          const w = Number(data.items[i].weight) || 0;
          const b = Number(data.items[i].bags) || 0;
          if (w <= 0 && b <= 0) {
-           return showErrorAndScroll(`item-${i}-bags`, `Please fill in either Total Boxes or Gross Weight for CAP item #${i + 1}.`)
+           return showErrorAndScroll(`item-${i}-bags`, pick(`Please fill in either Total Boxes or Gross Weight for CAP item #${i + 1}.`, `Sila isi sama ada Jumlah Kotak atau Berat Kasar bagi item CAP #${i + 1}.`))
          }
        } else {
          if (!data.items[i].bags || Number(data.items[i].bags) <= 0) {
-            return showErrorAndScroll(`item-${i}-bags`, `Please fill in the Quantity (Bags/Box) for item #${i + 1}.`)
+            return showErrorAndScroll(`item-${i}-bags`, pick(`Please fill in the Quantity (Bags/Box) for item #${i + 1}.`, `Sila isi Kuantiti (Beg/Kotak) bagi item #${i + 1}.`))
          }
        }
     }
@@ -399,14 +401,14 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
       }
       
       if (result.success) {
-        alert(isEditing ? 'Transfer In DO updated successfully!' : 'Transfer In DO saved successfully!')
+        alert(isEditing ? pick('Transfer In DO updated successfully!', 'DO Pindahan Masuk berjaya dikemas kini!') : pick('Transfer In DO saved successfully!', 'DO Pindahan Masuk berjaya disimpan!'))
         window.location.href = '/forms/production/transfer-in/history'
       } else {
-        alert(`Failed to save: ${result.error}`)
+        alert(pick(`Failed to save: ${result.error}`, `Gagal menyimpan: ${result.error}`))
         setIsSubmitting(false)
       }
     } catch (err: any) {
-      alert(`Error: ${err.message}`)
+      alert(pick(`Error: ${err.message}`, `Ralat: ${err.message}`))
       setIsSubmitting(false)
     }
   }
@@ -442,13 +444,13 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
       <div className="border-b-[3px] border-black p-6 bg-emerald-50 flex flex-col md:flex-row justify-between items-start md:items-center">
         <div>
           <Link href="/forms" className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-black px-4 py-2 mb-6 hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Forms
+            <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back to Forms", "Kembali ke Borang")}
           </Link>
           <div className="flex items-center">
             <Truck className="h-10 w-10 mr-4 text-emerald-700" />
-            <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">Delivery Order (Transfer In)</h1>
+            <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">{pick("Delivery Order (Transfer In)", "Pesanan Penghantaran (Pindahan Masuk)")}</h1>
           </div>
-          <p className="font-bold text-gray-600 uppercase tracking-widest text-sm mt-2 ml-14">Warehouse Module v1.0</p>
+          <p className="font-bold text-gray-600 uppercase tracking-widest text-sm mt-2 ml-14">{pick("Warehouse Module v1.0", "Modul Gudang v1.0")}</p>
         </div>
       </div>
 
@@ -456,11 +458,11 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div id="field-receiveDate">
-            <label className="block text-xs font-black uppercase tracking-wider mb-2">Receive Date</label>
+            <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Receive Date", "Tarikh Terima")}</label>
             <input type="date" {...register("receiveDate")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white" />
           </div>
           <div id="field-receiveTime">
-            <label className="block text-xs font-black uppercase tracking-wider mb-2">Receive Time</label>
+            <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Receive Time", "Masa Terima")}</label>
             <div className="flex space-x-2">
               <input
                 type="time"
@@ -487,14 +489,16 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
               <p className="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 flex items-start gap-1.5 leading-snug">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
                 <span>
-                  Time {watchReceiveTime} falls under shift {impliedShift}, but shift {watchShift} is selected.
-                  Daily Production Report for shift {impliedShift} will not see this DO.
+                  {pick(
+                    `Time ${watchReceiveTime} falls under shift ${impliedShift}, but shift ${watchShift} is selected. Daily Production Report for shift ${impliedShift} will not see this DO.`,
+                    `Masa ${watchReceiveTime} berada di bawah syif ${impliedShift}, tetapi syif ${watchShift} dipilih. Laporan Pengeluaran Harian bagi syif ${impliedShift} tidak akan melihat DO ini.`
+                  )}
                 </span>
               </p>
             )}
           </div>
           <div id="field-doNumber">
-            <label className="block text-xs font-black uppercase tracking-wider mb-2">DO Number</label>
+            <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("DO Number", "Nombor DO")}</label>
             <div className="flex border-2 border-black bg-white focus-within:ring-2 focus-within:ring-black">
               <div className="px-3 py-3 bg-gray-100 border-r-2 border-black font-black flex items-center text-gray-800 whitespace-nowrap">
                 DO -
@@ -528,7 +532,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
             </div>
           </div>
           <div id="field-receiverName">
-            <label className="block text-xs font-black uppercase tracking-wider mb-2">Receiver (Staff)</label>
+            <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Receiver (Staff)", "Penerima (Staf)")}</label>
             <input
               type="text"
               {...register("receiverName")}
@@ -540,18 +544,18 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
         <div className="border-[3px] border-black bg-white">
           <div className="bg-gray-100 border-b-[3px] border-black p-4 font-black uppercase tracking-widest text-lg">
-            Incoming Items
+            {pick("Incoming Items", "Item Masuk")}
           </div>
           
           <div className="flex flex-col">
             {/* Desktop Header */}
             <div className="hidden md:flex border-b-[3px] border-black bg-white">
-              <div className="w-[20%] p-4 font-black uppercase text-xs text-gray-500">Category</div>
-              <div className="w-[25%] p-4 font-black uppercase text-xs text-gray-500">Batch No</div>
-              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-500 text-center">Qty (Bags/Box)</div>
-              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-500 text-center">Multiplier</div>
-              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-800 bg-yellow-50/50 text-center">Total PCs</div>
-              <div className="w-[10%] font-black uppercase text-xs text-gray-600 text-center flex items-center justify-center">Act</div>
+              <div className="w-[20%] p-4 font-black uppercase text-xs text-gray-500">{pick("Category", "Kategori")}</div>
+              <div className="w-[25%] p-4 font-black uppercase text-xs text-gray-500">{pick("Batch No", "No. Kelompok")}</div>
+              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-500 text-center">{pick("Qty (Bags/Box)", "Kuantiti (Beg/Kotak)")}</div>
+              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-500 text-center">{pick("Multiplier", "Pengganda")}</div>
+              <div className="w-[15%] p-4 font-black uppercase text-xs text-gray-800 bg-yellow-50/50 text-center">{pick("Total PCs", "Jumlah Unit")}</div>
+              <div className="w-[10%] font-black uppercase text-xs text-gray-600 text-center flex items-center justify-center">{pick("Act", "Tind.")}</div>
             </div>
 
             {/* Items List */}
@@ -578,7 +582,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
                     capFormulaText = `${b} Boxes × 4000 = ${totalPcs} Pcs`;
                   } else {
                     totalPcs = 0;
-                    capFormulaText = `Please enter Boxes or Gross Wt`;
+                    capFormulaText = pick(`Please enter Boxes or Gross Wt`, `Sila masukkan Kotak atau Berat Kasar`);
                   }
                 }
                 
@@ -608,7 +612,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
                     </button>
 
                     <div className="w-full md:w-[20%] pr-14 md:pr-0">
-                      <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">Category</label>
+                      <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{pick("Category", "Kategori")}</label>
                       <select 
                         {...categoryReg} 
                         onChange={(e) => {
@@ -647,16 +651,16 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
                     <div className="w-full md:w-[25%]" id={`item-${index}-batchNo`}>
                       <div className="flex justify-between items-center mb-1.5">
-                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500">Batch No</label>
+                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500">{pick("Batch No", "No. Kelompok")}</label>
                         {watchItems[index]?.isQrScanned && (
                           <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-1.5 py-0.5 rounded border border-emerald-300 inline-flex items-center">
-                            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" /> QR Scanned
+                            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" /> {pick("QR Scanned", "QR Diimbas")}
                           </span>
                         )}
                       </div>
                       <input
                         type="text"
-                        placeholder={needsBatchMask(cat) ? "xxxxxx-xx / BM1-425-xxxxxx-xx" : "Batch No"}
+                        placeholder={needsBatchMask(cat) ? "xxxxxx-xx / BM1-425-xxxxxx-xx" : pick("Batch No", "No. Kelompok")}
                         {...register(`items.${index}.batchNo`)}
                         onChange={(e) => {
                           const val = normaliseBatchNo(e.target.value, cat);
@@ -671,11 +675,11 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
                       {Array.isArray(watchItems[index]?.scannedBags) && watchItems[index].scannedBags.length > 0 && (
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                           <span className="text-[10px] font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
-                            🏷️ {watchItems[index].scannedBags.length} Bags Scanned
+                            🏷️ {watchItems[index].scannedBags.length} {pick("Bags Scanned", "Beg Diimbas")}
                             {watchItems[index].totalBagsInBatch ? ` / ${watchItems[index].totalBagsInBatch}` : ""}
                           </span>
                           <span className="text-[9px] text-gray-500 font-bold truncate max-w-[180px]" title={watchItems[index].scannedBags.map((n: number) => `#${n}`).join(", ")}>
-                            Bags: {watchItems[index].scannedBags.map((n: number) => `#${n}`).join(", ")}
+                            {pick("Bags:", "Beg:")} {watchItems[index].scannedBags.map((n: number) => `#${n}`).join(", ")}
                           </span>
                         </div>
                       )}
@@ -683,11 +687,11 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
                     <div className="flex w-full md:w-[30%] gap-3 md:gap-2">
                       <div className="w-1/2" id={`item-${index}-bags`}>
-                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{cat === "CAP" ? "Total Boxes" : "Qty (Bags/Box/Roll)"}</label>
+                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{cat === "CAP" ? pick("Total Boxes", "Jumlah Kotak") : pick("Qty (Bags/Box/Roll)", "Kuantiti (Beg/Kotak/Gulung)")}</label>
                         <input type="number" step="1" min="0" placeholder="0" {...register(`items.${index}.bags`)} className="w-full text-center p-3 md:p-2 border-2 border-gray-300 font-bold outline-none focus:border-black text-sm" />
                       </div>
                       <div className="w-1/2" id={`item-${index}-weight`}>
-                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{cat === "CAP" ? "Gross Wt (kg)" : "Multiplier"}</label>
+                        <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{cat === "CAP" ? pick("Gross Wt (kg)", "Berat Kasar (kg)") : pick("Multiplier", "Pengganda")}</label>
                         {cat === "CAP" ? (
                           <input type="number" step="0.01" min="0" placeholder="kg" {...register(`items.${index}.weight`)} className="w-full text-center p-3 md:p-2 border-2 border-blue-400 bg-blue-50 font-bold outline-none focus:border-blue-600 text-sm text-blue-800" />
                         ) : isNoMult ? (
@@ -703,7 +707,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
                     </div>
 
                     <div className="w-full md:w-[15%]">
-                      <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">Total PCs</label>
+                      <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1.5">{pick("Total PCs", "Jumlah Unit")}</label>
                       <div className="w-full p-3 md:p-2 text-center font-black text-2xl md:text-lg text-emerald-700 bg-emerald-50/50 border-2 border-emerald-100 md:border-transparent flex flex-col justify-center items-center">
                         <span>{(isNoMult && cat !== "CAP") ? "-" : totalPcs}</span>
                       </div>
@@ -715,7 +719,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
 
                     {cat === "CAP" && (
                       <div className="w-full bg-blue-50 text-blue-800 text-[10px] font-bold p-2 mt-2 md:mt-0 border border-blue-200">
-                        *Formula Cap: Net Weight = Gross Weight - (Total Boxes × 0.88kg). 1 Cap ≈ 2.125g. <br/>
+                        {pick("*Formula Cap: Net Weight = Gross Weight - (Total Boxes × 0.88kg). 1 Cap ≈ 2.125g.", "*Formula Penutup: Berat Bersih = Berat Kasar - (Jumlah Kotak × 0.88kg). 1 Penutup ≈ 2.125g.")} <br/>
                         {capFormulaText}
                       </div>
                     )}
@@ -726,25 +730,25 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
           </div>
           <div className="bg-emerald-50 p-4 sm:p-6 border-t-2 border-emerald-200 flex flex-col sm:flex-row justify-end items-center gap-4 sm:gap-6">
             <div className="text-emerald-900 font-bold uppercase tracking-widest text-sm text-center sm:text-right w-full sm:w-auto">
-              Total Incoming:
+              {pick("Total Incoming:", "Jumlah Masuk:")}
             </div>
             <div className="flex gap-3 w-full sm:w-auto justify-between sm:justify-start">
               <div className="bg-white px-4 py-2 border-2 border-emerald-200 shadow-sm flex-1 sm:flex-none text-center">
-                <span className="font-black text-xl text-emerald-800">{totalBags}</span> <span className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest block sm:inline">Bags/Box</span>
+                <span className="font-black text-xl text-emerald-800">{totalBags}</span> <span className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest block sm:inline">{pick("Bags/Box", "Beg/Kotak")}</span>
               </div>
               <div className="bg-white px-4 py-2 border-2 border-emerald-200 shadow-sm flex-1 sm:flex-none text-center">
-                <span className="font-black text-xl text-emerald-800">{totalPcs}</span> <span className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest block sm:inline">Total Pcs</span>
+                <span className="font-black text-xl text-emerald-800">{totalPcs}</span> <span className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest block sm:inline">{pick("Total Pcs", "Jumlah Unit")}</span>
               </div>
             </div>
           </div>
           
           <div className="bg-gray-50 p-3 border-t border-gray-300 flex flex-wrap gap-3">
             <button type="button" onClick={() => append({ category: "BOTTLE 800ml", batchNo: "", bags: 0, mult: 225, weight: 0 })} className="text-xs font-black uppercase tracking-wider flex items-center text-black border-2 border-black px-4 py-2 bg-white hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-              <Plus className="h-4 w-4 mr-2" /> Add Item Row
+              <Plus className="h-4 w-4 mr-2" /> {pick("Add Item Row", "Tambah Baris Item")}
             </button>
 
             <button type="button" onClick={() => setIsScannerOpen(true)} className="text-xs font-black uppercase tracking-wider flex items-center text-black border-2 border-black px-4 py-2 bg-yellow-400 hover:bg-yellow-500 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-              <QrCode className="h-4 w-4 mr-2" /> 📷 Scan QR Item
+              <QrCode className="h-4 w-4 mr-2" /> {pick("📷 Scan QR Item", "📷 Imbas QR Item")}
             </button>
           </div>
         </div>
@@ -752,7 +756,7 @@ export function TransferInForm({ userName, initialData }: { userName: string, in
         <div className="pt-8 border-t-[3px] border-black flex justify-center md:justify-end">
           <button disabled={isSubmitting} type="submit" className="w-full md:w-auto bg-emerald-600 text-white px-12 py-5 font-black uppercase tracking-widest text-lg hover:bg-emerald-800 transition-colors shadow-[6px_6px_0px_0px_rgba(100,100,100,1)] hover:shadow-none hover:translate-y-[6px] hover:translate-x-[6px] flex items-center justify-center border-[3px] border-emerald-900 disabled:opacity-50">
             {isSubmitting ? <Loader2 className="h-6 w-6 mr-3 animate-spin" /> : <Save className="h-6 w-6 mr-3" />} 
-            Save to Database
+            {pick("Save to Database", "Simpan ke Pangkalan Data")}
           </button>
         </div>
 

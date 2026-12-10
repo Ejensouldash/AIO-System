@@ -3,24 +3,26 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, FileText, Loader2, ShieldCheck, Sparkles, UploadCloud } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Stage = "IDLE" | "PREPARING" | "UPLOADING" | "EXTRACTING" | "VERIFYING" | "VALIDATING"
 
-const steps: { stage: Exclude<Stage, "IDLE">; label: string; threshold: number }[] = [
-  { stage: "PREPARING", label: "Preparing secure upload", threshold: 8 },
-  { stage: "UPLOADING", label: "Uploading PDF to secure storage", threshold: 62 },
-  { stage: "EXTRACTING", label: "AI reading PDF layout and tables", threshold: 78 },
-  { stage: "VERIFYING", label: "AI verifying spelling, codes, and totals", threshold: 92 },
-  { stage: "VALIDATING", label: "Matching customer and validating data", threshold: 98 },
-]
-
 export function IntakeUploader() {
   const router = useRouter()
+  const { pick } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [stage, setStage] = useState<Stage>("IDLE")
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState("")
+
+  const steps: { stage: Exclude<Stage, "IDLE">; label: string; threshold: number }[] = [
+    { stage: "PREPARING", label: pick("Preparing secure upload", "Menyediakan muat naik selamat"), threshold: 8 },
+    { stage: "UPLOADING", label: pick("Uploading PDF to secure storage", "Memuat naik PDF ke storan selamat"), threshold: 62 },
+    { stage: "EXTRACTING", label: pick("AI reading PDF layout and tables", "AI membaca susun atur dan jadual PDF"), threshold: 78 },
+    { stage: "VERIFYING", label: pick("AI verifying spelling, codes, and totals", "AI mengesahkan ejaan, kod dan jumlah"), threshold: 92 },
+    { stage: "VALIDATING", label: pick("Matching customer and validating data", "Memadankan pelanggan dan mengesahkan data"), threshold: 98 },
+  ]
 
   const busy = stage !== "IDLE"
   const activeStep = steps.findIndex(step => step.stage === stage)
@@ -60,18 +62,18 @@ export function IntakeUploader() {
             try {
               resolve(JSON.parse(xhr.responseText))
             } catch {
-              reject(new Error("Invalid response received from server."))
+              reject(new Error(pick("Invalid response received from server.", "Respons tidak sah diterima daripada pelayan.")))
             }
           } else {
             try {
               const err = JSON.parse(xhr.responseText)
-              reject(new Error(err.error || `Upload failed (${xhr.status}).`))
+              reject(new Error(err.error || pick(`Upload failed (${xhr.status}).`, `Muat naik gagal (${xhr.status}).`)))
             } catch {
-              reject(new Error(`Upload failed (${xhr.status}).`))
+              reject(new Error(pick(`Upload failed (${xhr.status}).`, `Muat naik gagal (${xhr.status}).`)))
             }
           }
         }
-        xhr.onerror = () => reject(new Error("Upload connection was interrupted. Please try again."))
+        xhr.onerror = () => reject(new Error(pick("Upload connection was interrupted. Please try again.", "Sambungan muat naik terganggu. Sila cuba lagi.")))
         xhr.send(formData)
       })
 
@@ -93,14 +95,14 @@ export function IntakeUploader() {
       window.clearTimeout(validationTimer)
 
       const processed = await process.json()
-      if (!process.ok) throw new Error(processed.error || "Gemini processing failed.")
+      if (!process.ok) throw new Error(processed.error || pick("Gemini processing failed.", "Pemprosesan Gemini gagal."))
 
       setStage("VALIDATING")
       setProgress(100)
       router.push(`/forms/sales-ordering/intake/${uploadResult.intakeId}`)
       router.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Upload process failed.")
+      setError(cause instanceof Error ? cause.message : pick("Upload process failed.", "Proses muat naik gagal."))
       setStage("IDLE")
       setProgress(0)
     }
@@ -124,7 +126,7 @@ export function IntakeUploader() {
               const selected = event.target.files?.[0] || null
               setError("")
               if (selected && selected.size > 20 * 1024 * 1024) {
-                setError("PDF exceeds 20 MB limit.")
+                setError(pick("PDF exceeds 20 MB limit.", "PDF melebihi had 20 MB."))
                 setFile(null)
                 return
               }
@@ -137,9 +139,9 @@ export function IntakeUploader() {
             <UploadCloud className="mb-3 h-10 w-10 text-cyan-700 transition group-hover:-translate-y-1" />
           )}
           <p className="font-black text-slate-950">
-            {file ? file.name : "Select customer PO / invoice PDF"}
+            {file ? file.name : pick("Select customer PO / invoice PDF", "Pilih PDF PO / invois pelanggan")}
           </p>
-          <p className="mt-1 text-xs font-semibold text-slate-500">PDF only, maximum 20 MB</p>
+          <p className="mt-1 text-xs font-semibold text-slate-500">{pick("PDF only, maximum 20 MB", "PDF sahaja, maksimum 20 MB")}</p>
           {file && (
             <p className="mt-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-cyan-700">
               {(file.size / 1024 / 1024).toFixed(2)} MB
@@ -150,13 +152,13 @@ export function IntakeUploader() {
         <div className="flex-1">
           <div className="space-y-3 text-sm text-slate-600">
             <p className="flex items-start gap-2">
-              <UploadCloud className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" /> Stored securely in Cloudflare R2 private bucket.
+              <UploadCloud className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" /> {pick("Stored securely in Cloudflare R2 private bucket.", "Disimpan dengan selamat dalam storan peribadi Cloudflare R2.")}
             </p>
             <p className="flex items-start gap-2">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600" /> AI performs dual-pass extraction: reads document, then verifies spelling, codes, and totals.
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600" /> {pick("AI performs dual-pass extraction: reads document, then verifies spelling, codes, and totals.", "AI melakukan pengekstrakan dua peringkat: membaca dokumen, kemudian mengesahkan ejaan, kod dan jumlah.")}
             </p>
             <p className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> SOD must review before system creates draft SO.
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {pick("SOD must review before system creates draft SO.", "SOD mesti menyemak sebelum sistem mencipta draf SO.")}
             </p>
           </div>
 
@@ -168,11 +170,11 @@ export function IntakeUploader() {
           >
             {busy ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Processing document... {progress}%
+                <Loader2 className="h-4 w-4 animate-spin" /> {pick(`Processing document... ${progress}%`, `Memproses dokumen... ${progress}%`)}
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" /> Upload &amp; Extract with AI
+                <Sparkles className="h-4 w-4" /> {pick("Upload & Extract with AI", "Muat Naik & Ekstrak dengan AI")}
               </>
             )}
           </button>
@@ -211,7 +213,7 @@ export function IntakeUploader() {
                 ))}
               </div>
               <p className="mt-3 text-xs font-semibold text-cyan-800">
-                Do not close this page until processing is complete.
+                {pick("Do not close this page until processing is complete.", "Jangan tutup halaman ini sehingga pemprosesan selesai.")}
               </p>
             </div>
           )}

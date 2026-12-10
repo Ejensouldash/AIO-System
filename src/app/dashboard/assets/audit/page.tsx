@@ -4,9 +4,11 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ScanLine, Search, Package, AlertCircle, Camera } from "lucide-react"
 import { QRScannerModal } from "@/components/forms/QRScannerModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export default function AuditScanPage() {
   const router = useRouter()
+  const { pick } = useI18n()
   const [assetTag, setAssetTag] = useState("")
   const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState("")
@@ -25,13 +27,13 @@ export default function AuditScanPage() {
         if (data.id) {
           router.push(`/dashboard/assets/${data.id}`)
         } else {
-          setError("Asset not found in the database.")
+          setError(pick("Asset not found in the database.", "Aset tidak ditemui dalam pangkalan data."))
         }
       } else {
-        setError("Error connecting to database. Please try again.")
+        setError(pick("Error connecting to database. Please try again.", "Ralat menyambung ke pangkalan data. Sila cuba lagi."))
       }
     } catch (err) {
-      setError("Failed to search. Please check your connection.")
+      setError(pick("Failed to search. Please check your connection.", "Gagal membuat carian. Sila semak sambungan anda."))
     } finally {
       setIsSearching(false)
     }
@@ -66,8 +68,12 @@ export default function AuditScanPage() {
           <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
             <ScanLine className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Audit & Scan</h1>
-          <p className="text-teal-100 font-medium mt-2">Scan QR code or enter asset tag manually</p>
+          <h1 className="text-2xl font-black text-white tracking-tight">
+            {pick("Audit & Scan", "Audit Aset & Pengimbas QR")}
+          </h1>
+          <p className="text-teal-100 font-medium mt-2">
+            {pick("Scan QR code or enter asset tag manually", "Imbas kod QR atau masukkan tag aset secara manual")}
+          </p>
         </div>
 
             <div className="p-8">
@@ -77,12 +83,14 @@ export default function AuditScanPage() {
                 className="w-full flex items-center justify-center gap-3 py-4 px-4 mb-6 border-2 border-dashed border-teal-300 rounded-xl text-teal-700 font-bold hover:bg-teal-50 hover:border-teal-400 transition-all group"
               >
                 <Camera className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                <span className="text-lg">Open Camera Scanner</span>
+                <span className="text-lg">{pick("Open Camera Scanner", "Buka Pengimbas Kamera")}</span>
               </button>
 
               <div className="flex items-center gap-4 mb-6">
                 <div className="flex-1 h-px bg-slate-200" />
-                <span className="text-xs text-slate-400 font-bold uppercase">or enter manually</span>
+                <span className="text-xs text-slate-400 font-bold uppercase">
+                  {pick("or enter manually", "atau masukkan secara manual")}
+                </span>
                 <div className="flex-1 h-px bg-slate-200" />
               </div>
 
@@ -96,7 +104,9 @@ export default function AuditScanPage() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2 text-center uppercase tracking-wider">Barcode / Serial Number</label>
+                  <label className="block text-sm font-bold text-slate-700 mb-2 text-center uppercase tracking-wider">
+                    {pick("Barcode / Serial Number", "Kod Bar / Nombor Siri")}
+                  </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                       <Package className="h-5 w-5 text-slate-400" />
@@ -107,11 +117,14 @@ export default function AuditScanPage() {
                       value={assetTag}
                       onChange={(e) => setAssetTag(e.target.value.toUpperCase())}
                       className="block w-full pl-12 pr-4 py-4 text-center text-xl font-black text-slate-900 border-2 border-slate-200 rounded-xl focus:ring-teal-500 focus:border-teal-500 placeholder-slate-300 transition-colors"
-                      placeholder="e.g. GRN 3591..., MJ-001"
+                      placeholder={pick("e.g. GRN 3591..., MJ-001", "cth. GRN 3591..., MJ-001")}
                     />
                   </div>
                   <p className="text-xs text-center text-slate-400 font-medium mt-3">
-                    Tip: If you are using a USB barcode scanner, simply scan the barcode. It will automatically submit.
+                    {pick(
+                      "Tip: If you are using a USB barcode scanner, simply scan the barcode. It will automatically submit.",
+                      "Tip: Jika anda menggunakan pengimbas kod bar USB, imbas sahaja kod bar tersebut. Ia akan dihantar secara automatik."
+                    )}
                   </p>
                 </div>
 
@@ -120,9 +133,9 @@ export default function AuditScanPage() {
                   disabled={isSearching || !assetTag.trim()}
                   className="w-full flex items-center justify-center py-4 px-4 border border-transparent rounded-xl shadow-sm text-lg font-black text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSearching ? "Searching..." : (
+                  {isSearching ? pick("Searching...", "Mencari...") : (
                     <>
-                      <Search className="w-5 h-5 mr-2" /> Lookup Asset
+                      <Search className="w-5 h-5 mr-2" /> {pick("Lookup Asset", "Cari Aset")}
                     </>
                   )}
                 </button>

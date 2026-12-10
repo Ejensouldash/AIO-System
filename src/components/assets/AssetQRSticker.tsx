@@ -2,6 +2,7 @@
 
 import { QRCodeSVG } from "qrcode.react"
 import { DEFAULT_COMPANY_PROFILE } from "@/lib/company-profile"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export interface AssetQRStickerProps {
   id?: string
@@ -35,6 +36,7 @@ export function AssetQRSticker({
   theme = "thermal",
   className = "",
 }: AssetQRStickerProps) {
+  const { pick } = useI18n()
   // -------------------------------------------------------------
   // Format 1: 40x20mm Thermal Sticker (Optimized for Niimbot)
   // Dimensions 39x19mm with 0.5mm safe breathing room prevents
@@ -191,7 +193,7 @@ export function AssetQRSticker({
             }}
             title={assetName}
           >
-            {isBlank ? "[READY TO REGISTER]" : (assetName || "Physical Asset")}
+            {isBlank ? pick("[READY TO REGISTER]", "[SEDIA DIDAFTARKAN]") : (assetName || pick("Physical Asset", "Aset Fizikal"))}
           </div>
 
           {/* Footer: Serial Number or Tagline */}
@@ -206,7 +208,12 @@ export function AssetQRSticker({
               textOverflow: "ellipsis",
             }}
           >
-            {serialNumber ? `S/N: ${serialNumber}` : `PROPERTY OF ${DEFAULT_COMPANY_PROFILE.brandName}`}
+            {serialNumber
+              ? `S/N: ${serialNumber}`
+              : pick(
+                  `PROPERTY OF ${DEFAULT_COMPANY_PROFILE.brandName}`,
+                  `HAK MILIK ${DEFAULT_COMPANY_PROFILE.brandName}`
+                )}
           </div>
         </div>
       </div>
@@ -260,7 +267,7 @@ export function AssetQRSticker({
               textTransform: "uppercase",
             }}
           >
-            PROPERTY OF
+            {pick("PROPERTY OF", "HAK MILIK")}
           </div>
           {departmentCode && (
             <div
@@ -352,7 +359,7 @@ export function AssetQRSticker({
                 textTransform: "uppercase",
               }}
             >
-              [Ready To Register]
+              {pick("[Ready To Register]", "[Sedia Didaftarkan]")}
             </div>
           )}
           <div style={{ display: "flex", alignItems: "center", gap: "1.5mm" }}>

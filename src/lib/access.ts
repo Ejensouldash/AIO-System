@@ -82,6 +82,7 @@ export type AccessInfo = {
   unitName: string | null
   name: string | null
   signatureUrl: string | null
+  preferredLocale: string
 }
 
 export const getAccessInfo = cache(async (): Promise<AccessInfo | null> => {
@@ -96,6 +97,7 @@ export const getAccessInfo = cache(async (): Promise<AccessInfo | null> => {
       modules: true,
       unitId: true,
       signatureUrl: true,
+      preferredLocale: true,
       branch: { select: { name: true } },
       unit: { select: { name: true } },
     },
@@ -116,6 +118,7 @@ export const getAccessInfo = cache(async (): Promise<AccessInfo | null> => {
     unitName: dbUser?.unit?.name || (session.user as any).unitName || null,
     name: dbUser?.name || session.user.name || null,
     signatureUrl: dbUser?.signatureUrl || null,
+    preferredLocale: dbUser?.preferredLocale === "ms" ? "ms" : "en",
   }
 })
 

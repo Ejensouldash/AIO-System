@@ -22,6 +22,7 @@ import { updateMasterPriceAction, importCustomerPricesExcelAction, deleteProduct
 import { CustomerPricingModal } from "./CustomerPricingModal"
 import { NewProductModal } from "./NewProductModal"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface SkuPricingSectionProps {
   masterPrices: Array<{
@@ -50,6 +51,7 @@ export function SkuPricingSection({
   customers,
 }: SkuPricingSectionProps) {
   const router = useRouter()
+  const { pick } = useI18n()
   const [editingCustomer, setEditingCustomer] = useState<string | null>(null)
   const [isProductModalOpen, setIsProductModalOpen] = useState(false)
   const [selectedProductToEdit, setSelectedProductToEdit] = useState<any>(null)
@@ -89,7 +91,7 @@ export function SkuPricingSection({
     const price = basePrices[sku]
     const res = await updateMasterPriceAction(sku, price)
     if (res.success) {
-      setBaseMsg(`Base price for ${sku} updated!`)
+      setBaseMsg(pick(`Base price for ${sku} updated!`, `Harga asas untuk ${sku} dikemas kini!`))
       router.refresh()
       setTimeout(() => setBaseMsg(""), 3000)
     }
@@ -97,16 +99,19 @@ export function SkuPricingSection({
   }
 
   const handleDeleteOrDeactivate = async (sku: string, name: string) => {
-    if (!confirm(`Are you sure you want to deactivate or delete product "${name}" (${sku})?`)) {
+    if (!confirm(pick(
+      `Are you sure you want to deactivate or delete product "${name}" (${sku})?`,
+      `Adakah anda pasti mahu menyahaktifkan atau memadam produk "${name}" (${sku})?`
+    ))) {
       return
     }
 
     const res = await deleteProductAction(sku)
     if (res.success) {
-      alert(res.message || "Product updated successfully.")
+      alert(res.message || pick("Product updated successfully.", "Produk berjaya dikemas kini."))
       router.refresh()
     } else {
-      alert("Error: " + res.error)
+      alert(pick("Error: ", "Ralat: ") + res.error)
     }
   }
 
@@ -121,11 +126,11 @@ export function SkuPricingSection({
 
     const res = await importCustomerPricesExcelAction(formData)
     if (res.success) {
-      setImportMsg(res.message || "Excel pricing imported successfully!")
+      setImportMsg(res.message || pick("Excel pricing imported successfully!", "Harga Excel berjaya diimport!"))
       setImportFile(null)
       router.refresh()
     } else {
-      setImportError(res.error || "Import failed.")
+      setImportError(res.error || pick("Import failed.", "Import gagal."))
     }
     setImporting(false)
   }
@@ -137,10 +142,10 @@ export function SkuPricingSection({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <Coins className="h-5 w-5 text-amber-500" /> Product Catalog & Company Base Pricing
+              <Coins className="h-5 w-5 text-amber-500" /> {pick("Product Catalog & Company Base Pricing", "Katalog Produk & Harga Asas Syarikat")}
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Catalog of all active SKUs. You can add new products or set default base prices.
+              {pick("Catalog of all active SKUs. You can add new products or set default base prices.", "Katalog semua SKU aktif. Anda boleh menambah produk baharu atau menetapkan harga asas lalai.")}
             </p>
           </div>
 
@@ -158,7 +163,7 @@ export function SkuPricingSection({
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-xs font-black text-white transition shadow-sm"
             >
-              <PackagePlus className="h-4 w-4" /> Add New Product
+              <PackagePlus className="h-4 w-4" /> {pick("Add New Product", "Tambah Produk Baharu")}
             </button>
           </div>
         </div>
@@ -177,7 +182,7 @@ export function SkuPricingSection({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      title="Edit product details"
+                      title={pick("Edit product details", "Sunting butiran produk")}
                       onClick={() => {
                         setSelectedProductToEdit(sku)
                         setIsProductModalOpen(true)
@@ -188,7 +193,7 @@ export function SkuPricingSection({
                     </button>
                     <button
                       type="button"
-                      title="Delete / Deactivate product"
+                      title={pick("Delete / Deactivate product", "Padam / Nyahaktifkan produk")}
                       onClick={() => handleDeleteOrDeactivate(sku.sku, sku.name)}
                       className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white"
                     >
@@ -202,11 +207,11 @@ export function SkuPricingSection({
                 </p>
 
                 <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
-                  <span>{sku.category || "Finished Goods"}</span>
+                  <span>{sku.category || pick("Finished Goods", "Barang Siap")}</span>
                   {sku.unitsPerPack && sku.unitsPerPack > 1 && (
                     <>
                       <span>·</span>
-                      <span>{sku.unitsPerPack} units/{sku.uom}</span>
+                      <span>{sku.unitsPerPack} {pick("units", "unit")}/{sku.uom}</span>
                     </>
                   )}
                 </div>
@@ -233,11 +238,11 @@ export function SkuPricingSection({
                     onClick={() => handleSaveBasePrice(sku.sku)}
                     className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-black text-white hover:bg-slate-800 disabled:opacity-50"
                   >
-                    {savingBaseSku === sku.sku ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                    {savingBaseSku === sku.sku ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : pick("Save", "Simpan")}
                   </button>
                 </div>
                 <span className="mt-1 block text-[10px] font-semibold text-slate-400 text-right">
-                  per {sku.uom}
+                  {pick("per", "setiap")} {sku.uom}
                 </span>
               </div>
             </div>
@@ -250,10 +255,10 @@ export function SkuPricingSection({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 font-black text-cyan-950">
-              <FileSpreadsheet className="h-5 w-5 text-cyan-700" /> Import Customer Price List (Excel)
+              <FileSpreadsheet className="h-5 w-5 text-cyan-700" /> {pick("Import Customer Price List (Excel)", "Import Senarai Harga Pelanggan (Excel)")}
             </div>
             <p className="mt-1 text-sm text-cyan-800">
-              Upload an Excel file to update customer contract prices in bulk.
+              {pick("Upload an Excel file to update customer contract prices in bulk.", "Muat naik fail Excel untuk mengemas kini harga kontrak pelanggan secara pukal.")}
             </p>
           </div>
 
@@ -269,7 +274,7 @@ export function SkuPricingSection({
               htmlFor="excel-price-upload"
               className="cursor-pointer rounded-xl border border-cyan-300 bg-white px-4 py-2.5 text-center text-sm font-black text-cyan-900 hover:bg-cyan-50"
             >
-              {importFile ? importFile.name : "Choose Excel File"}
+              {importFile ? importFile.name : pick("Choose Excel File", "Pilih Fail Excel")}
             </label>
             <button
               type="button"
@@ -278,7 +283,7 @@ export function SkuPricingSection({
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-700 px-5 py-2.5 text-sm font-black text-white hover:bg-cyan-800 disabled:bg-cyan-300 shadow-sm"
             >
               {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {importing ? "Importing..." : "Upload Prices"}
+              {importing ? pick("Importing...", "Mengimport...") : pick("Upload Prices", "Muat Naik Harga")}
             </button>
           </div>
         </div>
@@ -299,9 +304,12 @@ export function SkuPricingSection({
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xl font-black text-slate-900">Customer SKU Pricing Matrix</h3>
+            <h3 className="text-xl font-black text-slate-900">{pick("Customer SKU Pricing Matrix", "Matriks Harga SKU Pelanggan")}</h3>
             <p className="text-xs text-slate-500">
-              Showing {filteredCustomers.length} of {customers.length} customers. Contract prices override base prices.
+              {pick(
+                `Showing ${filteredCustomers.length} of ${customers.length} customers. Contract prices override base prices.`,
+                `Menunjukkan ${filteredCustomers.length} daripada ${customers.length} pelanggan. Harga kontrak menggantikan harga asas.`
+              )}
             </p>
           </div>
 
@@ -309,7 +317,7 @@ export function SkuPricingSection({
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search customer name or ID..."
+              placeholder={pick("Search customer name or ID...", "Cari nama atau ID pelanggan...")}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm font-semibold outline-none focus:border-cyan-500"
@@ -322,16 +330,16 @@ export function SkuPricingSection({
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="px-5 py-3.5">Customer</th>
+                  <th className="px-5 py-3.5">{pick("Customer", "Pelanggan")}</th>
                   {activeMasterPrices.map(mp => (
                     <th key={mp.sku} className="px-4 py-3.5 text-center">
                       <span className="font-mono text-slate-900">{mp.sku}</span>
                       <span className="block text-[10px] font-normal text-slate-400 lowercase">
-                        base: RM {mp.defaultPrice.toFixed(2)}
+                        {pick("base:", "asas:")} RM {mp.defaultPrice.toFixed(2)}
                       </span>
                     </th>
                   ))}
-                  <th className="px-5 py-3.5 text-right">Action</th>
+                  <th className="px-5 py-3.5 text-right">{pick("Action", "Tindakan")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -360,7 +368,7 @@ export function SkuPricingSection({
                           </span>
                           {hasCustom && (
                             <span className="block text-[9px] font-black text-emerald-600 uppercase tracking-tighter">
-                              Contract
+                              {pick("Contract", "Kontrak")}
                             </span>
                           )}
                         </td>
@@ -373,7 +381,7 @@ export function SkuPricingSection({
                         onClick={() => setEditingCustomer(cust.id)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-700 hover:border-cyan-500 hover:text-cyan-700 transition shadow-xs"
                       >
-                        <Edit3 className="h-3.5 w-3.5" /> Set Prices
+                        <Edit3 className="h-3.5 w-3.5" /> {pick("Set Prices", "Tetapkan Harga")}
                       </button>
                     </td>
                   </tr>
@@ -385,7 +393,7 @@ export function SkuPricingSection({
                       colSpan={activeMasterPrices.length + 2}
                       className="py-10 text-center text-sm font-semibold text-slate-400"
                     >
-                      No matching customer records found.
+                      {pick("No matching customer records found.", "Tiada rekod pelanggan sepadan ditemui.")}
                     </td>
                   </tr>
                 )}

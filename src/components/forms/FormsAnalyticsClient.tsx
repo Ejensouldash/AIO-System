@@ -9,6 +9,7 @@ import {
   ArrowUpRight, ArrowDownRight, AlertTriangle, CalendarX2, Boxes, Wrench
 } from "lucide-react"
 import { SKU_COLORS, type AnalyticsPayload, type StoreroomReport } from "@/lib/analytics/types"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const REJECT_COLORS = ["#ef4444", "#f97316", "#f59e0b", "#8b5cf6", "#ec4899", "#64748b"]
 
@@ -23,6 +24,7 @@ const dmyFull = (iso: string) => {
 }
 
 export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPayload; storeroom: StoreroomReport }) {
+  const { pick, tStatus } = useI18n()
   const { kpi, bySku, byDay, byShift, byLine, extremes, problems, rates, coverage, trends, dataQuality } = data
 
   const hasProduction = kpi.totalBoxes > 0
@@ -38,42 +40,42 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
       {/* ---------------------------------------------------------------- 1. KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <KPICard
-          title="Total Production"
+          title={pick("Total Production", "Jumlah Pengeluaran")}
           value={fmt(kpi.totalBoxes)}
-          subtitle={`${fmt(kpi.totalPcs)} Botol`}
+          subtitle={`${fmt(kpi.totalPcs)} ${pick("Bottles", "Botol")}`}
           icon={<TrendingUp className="h-5 w-5 text-indigo-500" />}
           tone="indigo"
         />
         <KPICard
-          title="Purata / Hari"
+          title={pick("Avg / Day", "Purata / Hari")}
           value={fmt(kpi.avgBoxesPerWorkingDay)}
-          subtitle={`${kpi.reportsExpected > 0 ? data.range.workingDays : 0} hari bekerja`}
+          subtitle={`${kpi.reportsExpected > 0 ? data.range.workingDays : 0} ${pick("working days", "hari bekerja")}`}
           icon={<Boxes className="h-5 w-5 text-sky-500" />}
           tone="sky"
         />
         <KPICard
-          title="Total Rejects"
+          title={pick("Total Rejects", "Jumlah Tolakan")}
           value={fmt(kpi.totalRejects)}
-          subtitle="Unit Defektif"
+          subtitle={pick("Defective Units", "Unit Defektif")}
           icon={<AlertOctagon className="h-5 w-5 text-red-500" />}
           tone="red"
         />
         <KPICard
-          title="Reject Rate"
+          title={pick("Reject Rate", "Kadar Tolakan")}
           value={`${kpi.rejectRate}%`}
-          subtitle="Reject / Jumlah Input"
+          subtitle={pick("Reject / Total Input", "Tolakan / Jumlah Input")}
           icon={<Activity className="h-5 w-5 text-amber-500" />}
           tone="amber"
         />
         <KPICard
-          title="Total Downtime"
+          title={pick("Total Downtime", "Jumlah Masa Henti")}
           value={`${fmt(kpi.totalDowntime)}m`}
-          subtitle={`${kpi.downtimeIncidents} insiden`}
+          subtitle={`${kpi.downtimeIncidents} ${pick("incidents", "insiden")}`}
           icon={<Timer className="h-5 w-5 text-orange-500" />}
           tone="orange"
         />
         <KPICard
-          title="Form Compliance"
+          title={pick("Form Compliance", "Pematuhan Borang")}
           value={`${kpi.compliancePct}%`}
           subtitle={`${kpi.reportsSubmitted} / ${kpi.reportsExpected} slot`}
           icon={<ClipboardCheck className="h-5 w-5 text-emerald-500" />}
@@ -83,7 +85,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
 
       {/* ---------------------------------------------------------------- 2. Output by SKU */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Panel className="lg:col-span-2" title="Output Harian Ikut SKU (Kotak)">
+        <Panel className="lg:col-span-2" title={pick("Daily Output by SKU (Boxes)", "Output Harian Ikut SKU (Kotak)")}>
           {hasProduction ? (
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -93,7 +95,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                   <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <RechartsTooltip
                     contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }}
-                    formatter={(v: any, n: any) => [`${fmt(Number(v))} kotak`, labelForSku(n, data)]}
+                    formatter={(v: any, n: any) => [`${fmt(Number(v))} ${pick("boxes", "kotak")}`, labelForSku(n, data)]}
                   />
                   <Legend
                     wrapperStyle={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}
@@ -106,11 +108,11 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState message="Tiada data pengeluaran dalam julat ini." />
+            <EmptyState message={pick("No production data in this range.", "Tiada data pengeluaran dalam julat ini.")} />
           )}
         </Panel>
 
-        <Panel title="Pecahan SKU">
+        <Panel title={pick("SKU Breakdown", "Pecahan SKU")}>
           {hasProduction ? (
             <div className="space-y-3">
               {bySku.map(s => (
@@ -126,21 +128,21 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                     <div className="h-1.5 rounded-full transition-all duration-500" style={{ width: `${s.share}%`, background: SKU_COLORS[s.key] }} />
                   </div>
                   <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide text-gray-400">
-                    <span>{s.share}% share</span>
-                    <span>{fmt(s.pcs)} botol</span>
+                    <span>{s.share}% {pick("share", "bahagian")}</span>
+                    <span>{fmt(s.pcs)} {pick("bottles", "botol")}</span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <EmptyState message="Tiada data SKU." />
+            <EmptyState message={pick("No SKU data.", "Tiada data SKU.")} />
           )}
         </Panel>
       </div>
 
       {/* ---------------------------------------------------------------- 3. AM vs PM + Line */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Panel className="lg:col-span-2" title="Perbandingan Shift AM vs PM (Kotak)">
+        <Panel className="lg:col-span-2" title={pick("AM vs PM Shift Comparison (Boxes)", "Perbandingan Syif AM lwn PM (Kotak)")}>
           {hasProduction ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -148,7 +150,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <RechartsTooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} formatter={(v: any) => `${fmt(Number(v))} kotak`} />
+                  <RechartsTooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} formatter={(v: any) => `${fmt(Number(v))} ${pick("boxes", "kotak")}`} />
                   <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
                   <Bar dataKey="AM" fill="#6366f1" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="PM" fill="#f59e0b" radius={[4, 4, 0, 0]} />
@@ -156,35 +158,35 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState message="Tiada data shift." />
+            <EmptyState message={pick("No shift data.", "Tiada data syif.")} />
           )}
         </Panel>
 
-        <Panel title="Ringkasan Shift & Line">
+        <Panel title={pick("Shift & Line Summary", "Ringkasan Syif & Barisan")}>
           <div className="space-y-4">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Ikut Shift</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">{pick("By Shift", "Ikut Syif")}</p>
               <div className="space-y-2">
                 {byShift.map(s => (
                   <StatRow
                     key={s.shift}
-                    label={`Shift ${s.shift}`}
-                    primary={`${fmt(s.boxes)} kotak`}
-                    secondary={`${s.reports} report · ${fmt(s.rejects)} reject · ${s.downtime}m`}
+                    label={`${pick("Shift", "Syif")} ${s.shift}`}
+                    primary={`${fmt(s.boxes)} ${pick("boxes", "kotak")}`}
+                    secondary={`${s.reports} ${pick("reports", "laporan")} · ${fmt(s.rejects)} ${pick("reject", "tolakan")} · ${s.downtime}m`}
                     highlight={s.shift === extremes.bestShiftLabel}
                   />
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Ikut Line</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">{pick("By Line", "Ikut Barisan")}</p>
               <div className="space-y-2">
                 {byLine.map(l => (
                   <StatRow
                     key={l.line}
                     label={l.line}
-                    primary={`${fmt(l.boxes)} kotak`}
-                    secondary={`${l.reports} report · ${fmt(l.rejects)} reject`}
+                    primary={`${fmt(l.boxes)} ${pick("boxes", "kotak")}`}
+                    secondary={`${l.reports} ${pick("reports", "laporan")} · ${fmt(l.rejects)} ${pick("reject", "tolakan")}`}
                   />
                 ))}
               </div>
@@ -200,13 +202,13 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
             <ExtremeCard
               tone="emerald"
               icon={<ArrowUpRight className="w-5 h-5" />}
-              caption="Hari Pengeluaran Tertinggi"
+              caption={pick("Highest Production Day", "Hari Pengeluaran Tertinggi")}
               date={`${extremes.bestDay.dayName}, ${dmyFull(extremes.bestDay.date)}`}
-              value={`${fmt(extremes.bestDay.boxes)} kotak`}
+              value={`${fmt(extremes.bestDay.boxes)} ${pick("boxes", "kotak")}`}
               details={[
-                `${fmt(extremes.bestDay.pcs)} botol`,
+                `${fmt(extremes.bestDay.pcs)} ${pick("bottles", "botol")}`,
                 `AM ${fmt(extremes.bestDay.byShift.AM || 0)} · PM ${fmt(extremes.bestDay.byShift.PM || 0)}`,
-                `${fmt(extremes.bestDay.rejects)} reject · ${extremes.bestDay.downtime}m downtime`,
+                `${fmt(extremes.bestDay.rejects)} ${pick("reject", "tolakan")} · ${extremes.bestDay.downtime}m ${pick("downtime", "masa henti")}`,
               ]}
             />
           )}
@@ -214,13 +216,13 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
             <ExtremeCard
               tone="rose"
               icon={<ArrowDownRight className="w-5 h-5" />}
-              caption="Hari Pengeluaran Terendah"
+              caption={pick("Lowest Production Day", "Hari Pengeluaran Terendah")}
               date={`${extremes.worstDay.dayName}, ${dmyFull(extremes.worstDay.date)}`}
-              value={`${fmt(extremes.worstDay.boxes)} kotak`}
+              value={`${fmt(extremes.worstDay.boxes)} ${pick("boxes", "kotak")}`}
               details={[
-                `${fmt(extremes.worstDay.pcs)} botol`,
-                `${extremes.worstDay.reports}/${extremes.worstDay.expectedReports} report diterima`,
-                `${fmt(extremes.worstDay.rejects)} reject · ${extremes.worstDay.downtime}m downtime`,
+                `${fmt(extremes.worstDay.pcs)} ${pick("bottles", "botol")}`,
+                `${extremes.worstDay.reports}/${extremes.worstDay.expectedReports} ${pick("reports received", "laporan diterima")}`,
+                `${fmt(extremes.worstDay.rejects)} ${pick("reject", "tolakan")} · ${extremes.worstDay.downtime}m ${pick("downtime", "masa henti")}`,
               ]}
             />
           )}
@@ -229,7 +231,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
 
       {/* ---------------------------------------------------------------- 5. Problems */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Panel className="lg:col-span-2" title="Downtime Ikut Seksyen (Minit)" icon={<Wrench className="w-4 h-4 text-orange-500" />}>
+        <Panel className="lg:col-span-2" title={pick("Downtime by Section (Minutes)", "Masa Henti Ikut Seksyen (Minit)")} icon={<Wrench className="w-4 h-4 text-orange-500" />}>
           {problems.downtimeBySection.length > 0 ? (
             <div className="space-y-2.5">
               {problems.downtimeBySection.map(s => {
@@ -251,11 +253,11 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
               })}
             </div>
           ) : (
-            <EmptyState message="Tiada downtime direkodkan." />
+            <EmptyState message={pick("No downtime recorded.", "Tiada masa henti direkodkan.")} />
           )}
         </Panel>
 
-        <Panel title="Punca Downtime Utama">
+        <Panel title={pick("Top Downtime Causes", "Punca Masa Henti Utama")}>
           {problems.topReasons.length > 0 ? (
             <div className="divide-y divide-gray-100">
               {problems.topReasons.map(r => (
@@ -266,16 +268,16 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
               ))}
             </div>
           ) : (
-            <EmptyState message="Tiada sebab direkodkan." />
+            <EmptyState message={pick("No causes recorded.", "Tiada sebab direkodkan.")} />
           )}
           {problems.longestIncident && (
             <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg">
-              <p className="text-[10px] font-black uppercase tracking-wider text-orange-700">Insiden Terpanjang</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-orange-700">{pick("Longest Incident", "Insiden Terpanjang")}</p>
               <p className="text-sm font-black text-orange-900 mt-1">
-                {problems.longestIncident.minutes} minit — {problems.longestIncident.section}
+                {problems.longestIncident.minutes} {pick("minutes", "minit")} — {problems.longestIncident.section}
               </p>
               <p className="text-[11px] font-medium text-orange-700 mt-0.5">
-                {dmyFull(problems.longestIncident.date)} · Shift {problems.longestIncident.shift}
+                {dmyFull(problems.longestIncident.date)} · {pick("Shift", "Syif")} {problems.longestIncident.shift}
               </p>
             </div>
           )}
@@ -284,7 +286,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
 
       {/* ---------------------------------------------------------------- 6. Reject analysis */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Panel className="lg:col-span-2" title="Analisis Pareto Reject">
+        <Panel className="lg:col-span-2" title={pick("Reject Pareto Analysis", "Analisis Pareto Tolakan")}>
           {problems.paretoRejects.length > 0 ? (
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -294,21 +296,21 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                   <YAxis yAxisId="left" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <YAxis yAxisId="right" orientation="right" domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <RechartsTooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} />
-                  <Bar yAxisId="left" dataKey="value" name="Reject" radius={[4, 4, 0, 0]}>
+                  <Bar yAxisId="left" dataKey="value" name={pick("Reject", "Tolakan")} radius={[4, 4, 0, 0]}>
                     {problems.paretoRejects.map((_, i) => (
                       <Cell key={i} fill={REJECT_COLORS[i % REJECT_COLORS.length]} />
                     ))}
                   </Bar>
-                  <Line yAxisId="right" type="monotone" dataKey="cumulative" name="Kumulatif %" stroke="#0f172a" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line yAxisId="right" type="monotone" dataKey="cumulative" name={pick("Cumulative %", "Kumulatif %")} stroke="#0f172a" strokeWidth={2} dot={{ r: 3 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState message="Tiada reject direkodkan." />
+            <EmptyState message={pick("No rejects recorded.", "Tiada tolakan direkodkan.")} />
           )}
         </Panel>
 
-        <Panel title="Kadar Reject Ikut Kategori">
+        <Panel title={pick("Reject Rate by Category", "Kadar Tolakan Ikut Kategori")}>
           <div className="space-y-2">
             {Object.entries(rates.categoryStats).map(([cat, s]) => (
               <div key={cat} className="p-3 rounded-lg border border-gray-100 bg-gray-50/60">
@@ -323,11 +325,11 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                   )}
                 </div>
                 <p className="text-[10px] font-bold text-gray-400 mt-1">
-                  {fmt(s.usage)} guna · {fmt(s.rejects)} reject
+                  {fmt(s.usage)} {pick("used", "guna")} · {fmt(s.rejects)} {pick("reject", "tolakan")}
                 </p>
                 {!s.comparable && (
                   <p className="text-[10px] font-medium text-amber-700 mt-1 leading-snug">
-                    Unit tak sepadan ({s.unit}) — kadar tidak boleh dibanding.
+                    {pick(`Unit mismatch (${s.unit}) — rate cannot be compared.`, `Unit tak sepadan (${s.unit}) — kadar tidak boleh dibanding.`)}
                   </p>
                 )}
               </div>
@@ -337,7 +339,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
       </div>
 
       {/* ---------------------------------------------------------------- 7. Coverage */}
-      <Panel title="Kepatuhan Pengisian Borang" icon={<CalendarX2 className="w-4 h-4 text-rose-500" />}>
+      <Panel title={pick("Form Submission Compliance", "Kepatuhan Pengisian Borang")} icon={<CalendarX2 className="w-4 h-4 text-rose-500" />}>
         <div className="flex flex-wrap gap-1.5 mb-4">
           {coverage.calendar.map(c => {
             const tone = !c.isWorkingDay
@@ -350,7 +352,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
             return (
               <div
                 key={c.date}
-                title={`${c.dayName} ${dmyFull(c.date)} — ${c.isWorkingDay ? `${c.submitted}/${c.expected} report` : "Bukan hari bekerja"}`}
+                title={`${c.dayName} ${dmyFull(c.date)} — ${c.isWorkingDay ? `${c.submitted}/${c.expected} ${pick("reports", "laporan")}` : pick("Non-working day", "Bukan hari bekerja")}`}
                 className={`w-14 h-14 rounded-lg border flex flex-col items-center justify-center ${tone}`}
               >
                 <span className="text-[10px] font-bold uppercase leading-none">{c.dayName.slice(0, 3)}</span>
@@ -364,16 +366,16 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
         </div>
 
         <div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-wide text-gray-500 mb-4">
-          <LegendDot className="bg-emerald-400" label="Lengkap" />
-          <LegendDot className="bg-amber-400" label="Separa" />
-          <LegendDot className="bg-red-400" label="Tiada" />
-          <LegendDot className="bg-gray-300" label="Bukan hari bekerja" />
+          <LegendDot className="bg-emerald-400" label={pick("Complete", "Lengkap")} />
+          <LegendDot className="bg-amber-400" label={pick("Partial", "Separa")} />
+          <LegendDot className="bg-red-400" label={pick("Missing", "Tiada")} />
+          <LegendDot className="bg-gray-300" label={pick("Non-working day", "Bukan hari bekerja")} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-[10px] font-black uppercase tracking-wider text-red-600 mb-2">
-              Borang Tidak Diisi ({coverage.missing.length})
+              {pick("Missing Forms", "Borang Tidak Diisi")} ({coverage.missing.length})
             </p>
             {coverage.missing.length > 0 ? (
               <div className="border border-red-100 rounded-lg divide-y divide-red-50 max-h-48 overflow-y-auto">
@@ -385,27 +387,27 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-gray-400 font-medium">Semua slot lengkap.</p>
+              <p className="text-xs text-gray-400 font-medium">{pick("All slots complete.", "Semua slot lengkap.")}</p>
             )}
           </div>
           <div>
             <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 mb-2">
-              Belum Diluluskan ({coverage.notApproved.length})
+              {pick("Not Yet Approved", "Belum Diluluskan")} ({coverage.notApproved.length})
             </p>
             {coverage.notApproved.length > 0 ? (
               <div className="border border-amber-100 rounded-lg divide-y divide-amber-50 max-h-48 overflow-y-auto">
                 {coverage.notApproved.map(n => (
                   <div key={n.id} className="px-3 py-2 flex items-center justify-between bg-amber-50/40">
                     <span className="text-xs font-bold text-gray-800">{dmyFull(n.date)} · {n.shift}</span>
-                    <span className="text-[10px] font-black uppercase text-amber-700">{n.status}</span>
+                    <span className="text-[10px] font-black uppercase text-amber-700">{tStatus(n.status)}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-gray-400 font-medium">Semua borang telah diluluskan.</p>
+              <p className="text-xs text-gray-400 font-medium">{pick("All forms approved.", "Semua borang telah diluluskan.")}</p>
             )}
             <p className="text-[10px] text-gray-400 font-medium mt-2 leading-snug">
-              Borang belum diluluskan tidak dikira dalam metrik pengeluaran di atas.
+              {pick("Unapproved forms are excluded from production metrics above.", "Borang belum diluluskan tidak dikira dalam metrik pengeluaran di atas.")}
             </p>
           </div>
         </div>
@@ -413,7 +415,7 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
 
       {/* ---------------------------------------------------------------- 8. Incoming + storeroom */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Panel className="lg:col-span-2" title="Trend Terimaan Bahan (Bags/Boxes)">
+        <Panel className="lg:col-span-2" title={pick("Incoming Material Trend (Bags/Boxes)", "Trend Terimaan Bahan (Beg/Kotak)")}>
           {kpi.totalTransferBags > 0 ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -427,17 +429,17 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <RechartsTooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} formatter={(v: any) => `${fmt(Number(v))} bags`} />
+                  <RechartsTooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} formatter={(v: any) => `${fmt(Number(v))} ${pick("bags", "beg")}`} />
                   <Area type="monotone" dataKey="bags" stroke="#10b981" strokeWidth={2} fill="url(#colorBags)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState message="Tiada terimaan bahan dalam julat ini." />
+            <EmptyState message={pick("No incoming materials in this range.", "Tiada terimaan bahan dalam julat ini.")} />
           )}
         </Panel>
 
-        <Panel title="Baki Storeroom Ikut SKU" icon={<Archive className="w-4 h-4 text-emerald-600" />}>
+        <Panel title={pick("Storeroom Balance by SKU", "Baki Stor Ikut SKU")} icon={<Archive className="w-4 h-4 text-emerald-600" />}>
           {storeroom.groups.some(g => g.batches > 0 || g.heldBatches > 0) ? (
             <div className="space-y-1.5">
               {storeroom.groups.map(g => (
@@ -452,8 +454,8 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
                       {g.sku}
                     </p>
                     <p className="text-[9px] font-bold text-gray-400">
-                      {g.batches} batch
-                      {g.heldBalance > 0 && <span className="text-amber-700"> · {fmt(g.heldBalance)} {g.unit} ditahan</span>}
+                      {g.batches} {pick("batch", "kelompok")}
+                      {g.heldBalance > 0 && <span className="text-amber-700"> · {fmt(g.heldBalance)} {g.unit} {pick("on hold", "ditahan")}</span>}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -466,28 +468,30 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
               ))}
             </div>
           ) : (
-            <EmptyState message="Tiada baki storeroom." />
+            <EmptyState message={pick("No storeroom balance.", "Tiada baki stor.")} />
           )}
           <p className="text-[10px] text-gray-400 font-medium mt-3 leading-snug">
-            Baki carry forward setakat {dmyFull(storeroom.asOf)}, sumber sama dengan tab Production Stock.
-            Stok ditahan tidak dikira dalam baki tersedia.
+            {pick(
+              `Carry-forward balance as of ${dmyFull(storeroom.asOf)}, same source as the Production Stock tab. Held stock is excluded from available balance.`,
+              `Baki bawa hadapan setakat ${dmyFull(storeroom.asOf)}, sumber sama dengan tab Stok Pengeluaran. Stok ditahan tidak dikira dalam baki tersedia.`
+            )}
           </p>
         </Panel>
       </div>
 
       {/* ---------------------------------------------------------------- 9. Data quality */}
       {hasDataIssue && (
-        <Panel title="Amaran Kualiti Data" icon={<AlertTriangle className="w-4 h-4 text-amber-500" />}>
+        <Panel title={pick("Data Quality Alerts", "Amaran Kualiti Data")} icon={<AlertTriangle className="w-4 h-4 text-amber-500" />}>
           <div className="space-y-2 text-xs">
             {dataQuality.batchMismatch.length > 0 && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
                 <p className="font-black text-amber-900 uppercase text-[10px] tracking-wider mb-1">
-                  Jumlah kotak tak sepadan dengan pecahan batch ({dataQuality.batchMismatch.length})
+                  {pick("Total boxes mismatch with batch breakdown", "Jumlah kotak tak sepadan dengan pecahan kelompok")} ({dataQuality.batchMismatch.length})
                 </p>
                 <div className="space-y-0.5 max-h-32 overflow-y-auto">
                   {dataQuality.batchMismatch.map((b, i) => (
                     <p key={i} className="text-[11px] text-amber-800 font-medium">
-                      {dmyFull(b.date)} {b.shift} · {b.sku}: total {fmt(b.totalBox)} vs batch {fmt(b.batchSum)}
+                      {dmyFull(b.date)} {b.shift} · {b.sku}: {pick("total", "jumlah")} {fmt(b.totalBox)} vs {pick("batch", "kelompok")} {fmt(b.batchSum)}
                     </p>
                   ))}
                 </div>
@@ -496,18 +500,18 @@ export function FormsAnalyticsClient({ data, storeroom }: { data: AnalyticsPaylo
             {dataQuality.duplicateSlots.length > 0 && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                 <p className="font-black text-red-900 uppercase text-[10px] tracking-wider mb-1">
-                  Report berganda untuk slot yang sama ({dataQuality.duplicateSlots.length})
+                  {pick("Duplicate reports for the same slot", "Laporan berganda untuk slot yang sama")} ({dataQuality.duplicateSlots.length})
                 </p>
                 {dataQuality.duplicateSlots.map((d, i) => (
                   <p key={i} className="text-[11px] text-red-800 font-medium">
-                    {dmyFull(d.date)} {d.shift} {d.line} — {d.count} report
+                    {dmyFull(d.date)} {d.shift} {d.line} — {d.count} {pick("reports", "laporan")}
                   </p>
                 ))}
               </div>
             )}
             {dataQuality.emptyBatches > 0 && (
               <p className="text-[11px] text-gray-500 font-medium">
-                {dataQuality.emptyBatches} baris batch kosong diabaikan dalam pengiraan.
+                {dataQuality.emptyBatches} {pick("empty batch rows ignored in calculation.", "baris kelompok kosong diabaikan dalam pengiraan.")}
               </p>
             )}
           </div>

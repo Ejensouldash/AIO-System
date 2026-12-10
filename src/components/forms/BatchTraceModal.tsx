@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { getISOWeeksForYear, getCurrentISOWeek } from "@/lib/analytics/isoWeek"
 import type { BatchCategory, BatchFilterCriteria } from "@/lib/analytics/batchTraceability"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface BatchTraceModalProps {
   isOpen: boolean
@@ -62,6 +63,18 @@ const CATEGORY_CONFIG: Record<
 }
 
 export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
+  const { pick } = useI18n()
+  const getCategoryLabel = (cat: BatchCategory) => {
+    switch (cat) {
+      case "ALL": return pick("All Categories (Any)", "Semua Kategori (Mana-mana)")
+      case "OUTPUT": return pick("Production Output (FG Box)", "Hasil Pengeluaran (Kotak FG)")
+      case "BOTTLE": return pick("Bottle (Botol)", "Botol")
+      case "CAP": return pick("Cap (Penutup)", "Penutup")
+      case "CARTON": return pick("Carton / Box (Kotak)", "Karton / Kotak")
+      case "LABEL": return pick("Label", "Label")
+      default: return String(cat)
+    }
+  }
   const current = useMemo(() => getCurrentISOWeek(), [])
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], [])
 
@@ -266,7 +279,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
           }
         }
         if (allBatches.length === 0) {
-          throw new Error("Please enter or add at least one batch number to trace.")
+          throw new Error(pick("Please enter or add at least one batch number to trace.", "Sila masukkan atau tambah sekurang-kurangnya satu nombor kelompok untuk dijejak."))
         }
         payload.batchFilters = allBatches.map(b => ({
           category: b.category,
@@ -275,14 +288,14 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
 
         if (enableDateRange) {
           if (!batchFrom || !batchTo) {
-            throw new Error("Please specify both From and To dates.")
+            throw new Error(pick("Please specify both From and To dates.", "Sila nyatakan kedua-dua tarikh Dari dan Hingga."))
           }
           payload.from = batchFrom
           payload.to = batchTo
         }
       } else if (dateMode === "CUSTOM") {
         if (!customFrom || !customTo) {
-          throw new Error("Please specify both From and To dates.")
+          throw new Error(pick("Please specify both From and To dates.", "Sila nyatakan kedua-dua tarikh Dari dan Hingga."))
         }
         payload.from = customFrom
         payload.to = customTo
@@ -301,7 +314,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || `Failed to export Excel (${res.status})`)
+        throw new Error(data.error || pick(`Failed to export Excel (${res.status})`, `Gagal mengeksport Excel (${res.status})`))
       }
 
       const blob = await res.blob()
@@ -324,14 +337,14 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
 
       const successMsg =
         dateMode === "BATCH_LIST"
-          ? "Multi-Batch Traceability Excel downloaded successfully (4 Sheets)."
-          : "Batch Traceability Excel downloaded successfully (3 Sheets)."
+          ? pick("Multi-Batch Traceability Excel downloaded successfully (4 Sheets).", "Excel Kebolehkesanan Berbilang Kelompok berjaya dimuat turun (4 Helaian).")
+          : pick("Batch Traceability Excel downloaded successfully (3 Sheets).", "Excel Kebolehkesanan Kelompok berjaya dimuat turun (3 Helaian).")
       setSuccess(successMsg)
       setTimeout(() => {
         onClose()
       }, 1500)
     } catch (err: any) {
-      setError(err?.message || "Failed to download Excel Traceability report.")
+      setError(err?.message || pick("Failed to download Excel Traceability report.", "Gagal memuat turun laporan Excel Kebolehkesanan."))
     } finally {
       setIsExportingExcel(false)
     }
@@ -355,7 +368,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
         }
       }
       if (allBatches.length === 0) {
-        setError("Please enter or add at least one batch number before printing DPR.")
+        setError(pick("Please enter or add at least one batch number before printing DPR.", "Sila masukkan atau tambah sekurang-kurangnya satu nombor kelompok sebelum mencetak DPR."))
         return
       }
       params.set("dateMode", "BATCH_LIST")
@@ -402,10 +415,10 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
             </div>
             <div>
               <h2 id="batch-trace-title" className="text-base font-black uppercase tracking-tight">
-                Batch Traceability &amp; DPR Export
+                {pick("Batch Traceability & DPR Export", "Kebolehkesanan Kelompok & Eksport DPR")}
               </h2>
               <p className="text-[11px] text-emerald-200 font-medium">
-                Bottle-to-box Excel &amp; batch print Daily Production Reports
+                {pick("Bottle-to-box Excel & batch print Daily Production Reports", "Excel botol-ke-kotak & cetak berkelompok Laporan Pengeluaran Harian")}
               </p>
             </div>
           </div>
@@ -432,7 +445,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
             }`}
           >
             <Clock className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="truncate">By ISO Week</span>
+            <span className="truncate">{pick("By ISO Week", "Mengikut Minggu ISO")}</span>
           </button>
 
           <button
@@ -446,7 +459,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="truncate">By Custom Date</span>
+            <span className="truncate">{pick("By Custom Date", "Mengikut Tarikh Tersuai")}</span>
           </button>
 
           <button
@@ -460,7 +473,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
             }`}
           >
             <Search className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="truncate">By Batch No</span>
+            <span className="truncate">{pick("By Batch No", "Mengikut No. Kelompok")}</span>
           </button>
         </div>
 
@@ -487,7 +500,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Year
+                    {pick("Year", "Tahun")}
                   </label>
                   <select
                     value={selectedYear}
@@ -497,7 +510,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                   >
                     {[2024, 2025, 2026, 2027, 2028].map(y => (
                       <option key={y} value={y}>
-                        {y} {y === current.year ? "(Current Year)" : ""}
+                        {y} {y === current.year ? pick("(Current Year)", "(Tahun Semasa)") : ""}
                       </option>
                     ))}
                   </select>
@@ -510,7 +523,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     disabled={isExportingExcel}
                     className="flex-1 text-[11px] font-bold uppercase py-2 px-2.5 rounded-lg border border-slate-300 hover:bg-emerald-50 hover:border-emerald-500 hover:text-emerald-800 transition-colors text-center text-slate-700 cursor-pointer"
                   >
-                    This Week
+                    {pick("This Week", "Minggu Ini")}
                   </button>
                   <button
                     type="button"
@@ -518,7 +531,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     disabled={isExportingExcel}
                     className="flex-1 text-[11px] font-bold uppercase py-2 px-2.5 rounded-lg border border-slate-300 hover:bg-emerald-50 hover:border-emerald-500 hover:text-emerald-800 transition-colors text-center text-slate-700 cursor-pointer"
                   >
-                    Last Week
+                    {pick("Last Week", "Minggu Lepas")}
                   </button>
                 </div>
               </div>
@@ -528,7 +541,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>ISO 8601 Week</span>
+                    <span>{pick("ISO 8601 Week", "Minggu ISO 8601")}</span>
                   </label>
                   {selectedWeekObj && (
                     <span className="text-[11px] font-semibold text-emerald-700">
@@ -544,7 +557,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 >
                   {availableWeeks.map(w => (
                     <option key={w.week} value={w.week}>
-                      {w.label} ({w.rangeLabel}) {w.isCurrent ? "★ This Week" : ""}
+                      {w.label} ({w.rangeLabel}) {w.isCurrent ? pick("★ This Week", "★ Minggu Ini") : ""}
                     </option>
                   ))}
                 </select>
@@ -556,7 +569,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    From Date
+                    {pick("From Date", "Tarikh Dari")}
                   </label>
                   <input
                     type="date"
@@ -568,7 +581,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    To Date
+                    {pick("To Date", "Tarikh Hingga")}
                   </label>
                   <input
                     type="date"
@@ -583,14 +596,14 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               {/* Quick Presets */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Quick Presets
+                  {pick("Quick Presets", "Pratetap Pantas")}
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {[
-                    { id: "TODAY", label: "Today" },
-                    { id: "LAST_7", label: "Last 7D" },
-                    { id: "THIS_MONTH", label: "This Month" },
-                    { id: "LAST_30", label: "Last 30D" },
+                    { id: "TODAY", label: pick("Today", "Hari Ini") },
+                    { id: "LAST_7", label: pick("Last 7D", "7 Hari Lepas") },
+                    { id: "THIS_MONTH", label: pick("This Month", "Bulan Ini") },
+                    { id: "LAST_30", label: pick("Last 30D", "30 Hari Lepas") },
                   ].map(p => (
                     <button
                       key={p.id}
@@ -613,7 +626,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Add Batches to Trace</span>
+                    <span>{pick("Add Batches to Trace", "Tambah Kelompok untuk Dijejak")}</span>
                   </label>
                   <button
                     type="button"
@@ -621,7 +634,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5" />
-                    <span>{isPasteOpen ? "Close Paste" : "Paste Multiple"}</span>
+                    <span>{isPasteOpen ? pick("Close Paste", "Tutup Tampal") : pick("Paste Multiple", "Tampal Berbilang")}</span>
                   </button>
                 </div>
 
@@ -629,9 +642,9 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 {isPasteOpen && (
                   <div className="p-3 bg-white border border-emerald-200 rounded-lg space-y-2.5 animate-in fade-in duration-150">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-700">Paste Multiple Batches</span>
+                      <span className="text-[11px] font-bold text-slate-700">{pick("Paste Multiple Batches", "Tampal Berbilang Kelompok")}</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-slate-500 font-medium">Category:</span>
+                        <span className="text-[10px] text-slate-500 font-medium">{pick("Category:", "Kategori:")}</span>
                         <select
                           value={pasteCategory}
                           onChange={e => setPasteCategory(e.target.value as BatchCategory)}
@@ -639,7 +652,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                         >
                           {(Object.keys(CATEGORY_CONFIG) as BatchCategory[]).map(cat => (
                             <option key={cat} value={cat}>
-                              {CATEGORY_CONFIG[cat].label}
+                              {getCategoryLabel(cat)}
                             </option>
                           ))}
                         </select>
@@ -650,7 +663,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                       rows={3}
                       value={pasteText}
                       onChange={e => setPasteText(e.target.value)}
-                      placeholder="Paste batch numbers here, separated by newlines or commas (e.g. 034025-01, BM1-2601, CAP-9912)..."
+                      placeholder={pick("Paste batch numbers here, separated by newlines or commas (e.g. 034025-01, BM1-2601, CAP-9912)...", "Tampal nombor kelompok di sini, dipisahkan dengan baris baharu atau koma (cth. 034025-01, BM1-2601, CAP-9912)...")}
                       className="w-full text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 uppercase"
                     />
 
@@ -660,7 +673,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                         onClick={() => setIsPasteOpen(false)}
                         className="text-[11px] font-bold text-slate-600 hover:text-slate-800 px-3 py-1.5 rounded"
                       >
-                        Cancel
+                        {pick("Cancel", "Batal")}
                       </button>
                       <button
                         type="button"
@@ -668,7 +681,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                         disabled={!pasteText.trim()}
                         className="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white px-3 py-1.5 rounded-lg shadow-xs cursor-pointer"
                       >
-                        Add Pasted Batches
+                        {pick("Add Pasted Batches", "Tambah Kelompok Ditampal")}
                       </button>
                     </div>
                   </div>
@@ -685,7 +698,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     >
                       {(Object.keys(CATEGORY_CONFIG) as BatchCategory[]).map(cat => (
                         <option key={cat} value={cat}>
-                          {CATEGORY_CONFIG[cat].label}
+                          {getCategoryLabel(cat)}
                         </option>
                       ))}
                     </select>
@@ -703,7 +716,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                         }
                       }}
                       disabled={isExportingExcel}
-                      placeholder="e.g. 034025-01, BM1..."
+                      placeholder={pick("e.g. 034025-01, BM1...", "cth. 034025-01, BM1...")}
                       className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 uppercase"
                     />
                   </div>
@@ -716,7 +729,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                       className="w-full text-xs font-bold uppercase py-2 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white rounded-lg shadow-xs flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Add</span>
+                      <span>{pick("Add", "Tambah")}</span>
                     </button>
                   </div>
                 </div>
@@ -726,7 +739,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    Selected Batches ({batchList.length})
+                    {pick("Selected Batches", "Kelompok Dipilih")} ({batchList.length})
                   </label>
                   {batchList.length > 0 && (
                     <button
@@ -735,14 +748,14 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                       className="text-[10px] font-bold text-red-600 hover:text-red-800 flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>Clear All</span>
+                      <span>{pick("Clear All", "Kosongkan Semua")}</span>
                     </button>
                   )}
                 </div>
 
                 {batchList.length === 0 ? (
                   <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center text-xs text-slate-500">
-                    No batch numbers added yet. Add batches above or use &apos;Paste Multiple&apos;.
+                    {pick("No batch numbers added yet. Add batches above or use 'Paste Multiple'.", "Tiada nombor kelompok ditambah lagi. Tambah kelompok di atas atau guna 'Tampal Berbilang'.")}
                   </div>
                 ) : (
                   <div className="max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap gap-1.5">
@@ -761,7 +774,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                             type="button"
                             onClick={() => handleRemoveBatch(item.id)}
                             className="hover:opacity-70 p-0.5 ml-0.5 cursor-pointer"
-                            title="Remove batch"
+                            title={pick("Remove batch", "Buang kelompok")}
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -782,8 +795,8 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
                   />
                   <span className="text-xs font-bold text-slate-700">
-                    Filter by Date Range{" "}
-                    <span className="text-[10px] font-normal text-slate-500">(Optional — Default is All Time)</span>
+                    {pick("Filter by Date Range", "Tapis mengikut Julat Tarikh")}{" "}
+                    <span className="text-[10px] font-normal text-slate-500">{pick("(Optional — Default is All Time)", "(Pilihan — Lalai ialah Sepanjang Masa)")}</span>
                   </span>
                 </label>
 
@@ -792,7 +805,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                          From Date
+                          {pick("From Date", "Tarikh Dari")}
                         </label>
                         <input
                           type="date"
@@ -803,7 +816,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                          To Date
+                          {pick("To Date", "Tarikh Hingga")}
                         </label>
                         <input
                           type="date"
@@ -816,10 +829,10 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
 
                     <div className="grid grid-cols-4 gap-1">
                       {[
-                        { id: "TODAY", label: "Today" },
-                        { id: "LAST_7", label: "Last 7D" },
-                        { id: "THIS_MONTH", label: "This Month" },
-                        { id: "LAST_30", label: "Last 30D" },
+                        { id: "TODAY", label: pick("Today", "Hari Ini") },
+                        { id: "LAST_7", label: pick("Last 7D", "7 Hari Lepas") },
+                        { id: "THIS_MONTH", label: pick("This Month", "Bulan Ini") },
+                        { id: "LAST_30", label: pick("Last 30D", "30 Hari Lepas") },
                       ].map(p => (
                         <button
                           key={p.id}
@@ -840,11 +853,11 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
           {/* 2. Production Line Selector */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Production Line
+              {pick("Production Line", "Barisan Pengeluaran")}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { id: "ALL", label: "All Lines" },
+                { id: "ALL", label: pick("All Lines", "Semua Barisan") },
                 { id: "LINE 1", label: "LINE 1 (800ml)" },
                 { id: "LINE 2", label: "LINE 2 (425ml)" },
               ].map(opt => (
@@ -869,8 +882,8 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
           {dateMode !== "BATCH_LIST" && (
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Batch Number Filter{" "}
-                <span className="text-[10px] font-normal text-slate-400 normal-case">(Optional)</span>
+                {pick("Batch Number Filter", "Tapis Nombor Kelompok")}{" "}
+                <span className="text-[10px] font-normal text-slate-400 normal-case">{pick("(Optional)", "(Pilihan)")}</span>
               </label>
               <div className="relative">
                 <input
@@ -878,7 +891,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                   value={batchNoFilter}
                   onChange={e => setBatchNoFilter(e.target.value)}
                   disabled={isExportingExcel}
-                  placeholder="e.g. 123456-01 (Leave empty for all)"
+                  placeholder={pick("e.g. 123456-01 (Leave empty for all)", "cth. 123456-01 (Biarkan kosong untuk semua)")}
                   className="w-full text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 uppercase"
                 />
                 {batchNoFilter && (
@@ -892,7 +905,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
                 )}
               </div>
               <p className="text-[10px] text-slate-400 mt-1">
-                Filters either Bottle Usage Batch or Box Production Output Batch.
+                {pick("Filters either Bottle Usage Batch or Box Production Output Batch.", "Menapis sama ada Kelompok Penggunaan Botol atau Kelompok Hasil Pengeluaran Kotak.")}
               </p>
             </div>
           )}
@@ -906,7 +919,7 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
             disabled={isExportingExcel}
             className="w-full sm:w-auto text-xs font-bold uppercase tracking-wider px-4 py-2.5 text-slate-600 hover:text-slate-900 rounded-lg transition-colors cursor-pointer text-center"
           >
-            Cancel
+            {pick("Cancel", "Batal")}
           </button>
 
           <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -915,11 +928,11 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               type="button"
               onClick={handleBatchPrintPDF}
               disabled={isExportingExcel}
-              title="Open all Daily Production Reports for this selection in a printable view with page breaks"
+              title={pick("Open all Daily Production Reports for this selection in a printable view with page breaks", "Buka semua Laporan Pengeluaran Harian bagi pilihan ini dalam paparan boleh cetak dengan pemisah halaman")}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-black uppercase tracking-wider rounded-lg shadow-sm transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4 shrink-0" />
-              <span>Print DPR (PDF)</span>
+              <span>{pick("Print DPR (PDF)", "Cetak DPR (PDF)")}</span>
             </button>
 
             {/* Export Excel Button */}
@@ -932,12 +945,12 @@ export function BatchTraceModal({ isOpen, onClose }: BatchTraceModalProps) {
               {isExportingExcel ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Generating…</span>
+                  <span>{pick("Generating…", "Menjana…")}</span>
                 </>
               ) : (
                 <>
                   <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                  <span>Export Excel</span>
+                  <span>{pick("Export Excel", "Eksport Excel")}</span>
                 </>
               )}
             </button>

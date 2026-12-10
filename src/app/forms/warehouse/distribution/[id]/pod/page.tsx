@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { QRCodeSVG } from "qrcode.react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type PODItem = {
   id: string
@@ -36,6 +37,7 @@ type PODOrder = {
 }
 
 export default function PrintPODPage({ params }: { params: Promise<{ id: string }> }) {
+  const { pick, formatDate, formatDateTime } = useI18n()
   const [doOrder, setDoOrder] = useState<PODOrder | "not_found" | null>(null)
   const [showPricing, setShowPricing] = useState(true)
   const origin = useSyncExternalStore(
@@ -57,12 +59,12 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
 
   if (doOrder === 'not_found') return (
     <div className="flex items-center justify-center h-screen text-gray-500 text-xl font-bold">
-      Distribution Order Not Found.
+      {pick("Distribution Order Not Found.", "Pesanan Penghantaran (DO) Tidak Ditemui.")}
     </div>
   )
   if (!doOrder) return (
     <div className="flex items-center justify-center h-screen text-gray-400 text-lg animate-pulse">
-      Loading document...
+      {pick("Loading document...", "Memuatkan dokumen...")}
     </div>
   )
 
@@ -92,9 +94,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
   const totalAmount = Object.values(aggregatedItems).reduce((a, item) => a + item.lineTotal, 0)
   const linkedGatePass = doOrder.gatePassLinks?.[0]?.gatePass
   const gatePassCode = linkedGatePass?.verificationTokens?.[0]?.publicCode
-  const dateStr = new Date(doOrder.distributionDate).toLocaleDateString('en-GB', {
-    day: '2-digit', month: 'long', year: 'numeric'
-  })
+  const dateStr = formatDate(doOrder.distributionDate, "medium")
 
   return (
     <>
@@ -427,7 +427,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
         <div className="toolbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: '#003366' }}>
-              Distribution Order
+              {pick("Distribution Order", "Pesanan Penghantaran (DO)")}
             </span>
             <span style={{
               background: '#003366', color: 'white',
@@ -446,7 +446,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                 borderRadius: 4, cursor: 'pointer', fontSize: 12
               }}
             >
-              ← Back
+              {pick("← Back", "← Kembali")}
             </button>
             <label
               style={{
@@ -469,7 +469,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                 onChange={e => setShowPricing(e.target.checked)}
                 style={{ cursor: 'pointer', accentColor: '#003366' }}
               />
-              💰 Show Pricing / Delivery Value
+              💰 {pick("Show Pricing / Delivery Value", "Papar Harga / Nilai Penghantaran")}
             </label>
             <button
               onClick={() => window.print()}
@@ -480,7 +480,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                 letterSpacing: 1, border: 'none'
               }}
             >
-              🖨️ Print / Save PDF
+              🖨️ {pick("Print / Save PDF", "Cetak / Simpan PDF")}
             </button>
           </div>
         </div>
@@ -552,8 +552,8 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
 
           {/* DOCUMENT TITLE BAND */}
           <div className="doc-title-band">
-            <h1>Stock Transfer Form</h1>
-            <p>Bubbles O2 Marketing Sdn Bhd (BOMSB) &mdash; Warehouse & Distribution</p>
+            <h1>{pick("Stock Transfer Form", "Borang Pindahan Stok")}</h1>
+            <p>Bubbles O2 Marketing Sdn Bhd (BOMSB) &mdash; {pick("Warehouse & Distribution", "Gudang & Pengedaran")}</p>
           </div>
 
           {/* DOCUMENT BODY */}
@@ -561,31 +561,31 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
 
             {/* DO Info Card */}
             <div className="info-card">
-              <div className="info-card-header">Distribution Order Details</div>
+              <div className="info-card-header">{pick("Distribution Order Details", "Butiran Pesanan Penghantaran (DO)")}</div>
               <div className="info-card-body">
                 <div>
                   <div className="info-row">
-                    <span className="info-label">DO Number</span>
+                    <span className="info-label">{pick("DO Number", "Nombor DO")}</span>
                     <span className="info-value" style={{ color: '#003366', fontWeight: 800 }}>{doOrder.doNumber}</span>
                   </div>
                   <div className="info-row">
-                    <span className="info-label">Transfer Date</span>
+                    <span className="info-label">{pick("Transfer Date", "Tarikh Pindahan")}</span>
                     <span className="info-value">{dateStr}</span>
                   </div>
                   <div className="info-row">
-                    <span className="info-label">Method</span>
+                    <span className="info-label">{pick("Method", "Kaedah")}</span>
                     <span className="method-badge">{doOrder.distributionMethod}</span>
                   </div>
                   {doOrder.distributionMethod === 'Sponsorship' && doOrder.sponsorshipDetails && (
                     <div className="info-row">
-                      <span className="info-label">Sponsor To</span>
+                      <span className="info-label">{pick("Sponsor To", "Tajaan Kepada")}</span>
                       <span className="info-value">{doOrder.sponsorshipDetails}</span>
                     </div>
                   )}
                 </div>
                 <div>
                   <div className="info-row" style={{ alignItems: 'flex-start' }}>
-                    <span className="info-label" style={{ paddingTop: '2px' }}>Transfer To</span>
+                    <span className="info-label" style={{ paddingTop: '2px' }}>{pick("Transfer To", "Pindah Ke")}</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                       {doOrder.customer ? (
                         <>
@@ -598,7 +598,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                             )}
                           </div>
                           <div style={{ fontSize: '9.5px', color: '#334155', lineHeight: 1.35 }}>
-                            <span style={{ fontWeight: 700, color: '#003366', fontSize: '8.5px', textTransform: 'uppercase' }}>Address: </span>
+                            <span style={{ fontWeight: 700, color: '#003366', fontSize: '8.5px', textTransform: 'uppercase' }}>{pick("Address: ", "Alamat: ")}</span>
                             {doOrder.destination}
                           </div>
                         </>
@@ -608,15 +608,15 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                     </div>
                   </div>
                   <div className="info-row">
-                    <span className="info-label">Vehicle No</span>
+                    <span className="info-label">{pick("Vehicle No", "No. Kenderaan")}</span>
                     <span className="info-value">{doOrder.vehicleNo || '—'}</span>
                   </div>
                   <div className="info-row">
-                    <span className="info-label">Driver</span>
+                    <span className="info-label">{pick("Driver", "Pemandu")}</span>
                     <span className="info-value">{doOrder.driverName || '—'}</span>
                   </div>
                   <div className="info-row">
-                    <span className="info-label">Prepared By</span>
+                    <span className="info-label">{pick("Prepared By", "Disediakan Oleh")}</span>
                     <span className="info-value">{doOrder.createdBy?.name}</span>
                   </div>
                 </div>
@@ -636,7 +636,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                         includeMargin={false}
                       />
                       <span style={{ marginTop: 5, fontSize: 7, fontWeight: 900, letterSpacing: 0.5, color: '#003366', textTransform: 'uppercase' }}>
-                        {gatePassCode ? 'Gatepass Verification' : 'DO Tracking'}
+                        {gatePassCode ? pick("Gatepass Verification", "Pengesahan Gatepass") : pick("DO Tracking", "Jejak DO")}
                       </span>
                       {linkedGatePass && (
                         <span style={{ fontSize: 6.5, fontWeight: 800, color: '#8a4b00', letterSpacing: 0.3, marginTop: 1 }}>
@@ -655,14 +655,14 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
             <table className="items-table">
               <thead>
                 <tr>
-                  <th style={{ width: 40, textAlign: 'center' }}>No.</th>
-                  <th>Item Description</th>
-                  <th style={{ width: 140, textAlign: 'center' }}>Batch Number</th>
-                  <th style={{ width: 110, textAlign: 'center' }}>Quantity (Box)</th>
+                  <th style={{ width: 40, textAlign: 'center' }}>{pick("No.", "Bil.")}</th>
+                  <th>{pick("Item Description", "Keterangan Item")}</th>
+                  <th style={{ width: 140, textAlign: 'center' }}>{pick("Batch Number", "Nombor Batch")}</th>
+                  <th style={{ width: 110, textAlign: 'center' }}>{pick("Quantity (Box)", "Kuantiti (Kotak)")}</th>
                   {showPricing && (
                     <>
-                      <th style={{ width: 110, textAlign: 'right' }}>Price (RM)</th>
-                      <th style={{ width: 120, textAlign: 'right' }}>Total (RM)</th>
+                      <th style={{ width: 110, textAlign: 'right' }}>{pick("Price (RM)", "Harga (RM)")}</th>
+                      <th style={{ width: 120, textAlign: 'right' }}>{pick("Total (RM)", "Jumlah (RM)")}</th>
                     </>
                   )}
                 </tr>
@@ -700,15 +700,15 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
                 {Object.entries(aggregatedItems).length === 0 && (
                   <tr>
                     <td colSpan={showPricing ? 6 : 4} style={{ textAlign: 'center', padding: 20, color: '#9aaabb', fontStyle: 'italic', fontSize: 11 }}>
-                      No items recorded.
+                      {pick("No items recorded.", "Tiada item direkodkan.")}
                     </td>
                   </tr>
                 )}
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={3} style={{ textAlign: 'right', paddingRight: 20, fontWeight: 700 }}>Total</td>
-                  <td className="total-qty">{totalBoxes} Box</td>
+                  <td colSpan={3} style={{ textAlign: 'right', paddingRight: 20, fontWeight: 700 }}>{pick("Total", "Jumlah")}</td>
+                  <td className="total-qty">{totalBoxes} {pick("Box", "Kotak")}</td>
                   {showPricing && (
                     <td colSpan={2} style={{ textAlign: 'right', paddingRight: 12, fontWeight: 900, color: '#003366', fontFamily: 'monospace', fontSize: 13 }}>
                       RM {totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -724,39 +724,39 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
               background: '#f9fbfd', border: '1px dashed #d1dbe8',
               borderRadius: 4, fontSize: 9, color: '#4a6080'
             }}>
-              <strong>REMARKS / NOTES:</strong>&nbsp;&nbsp;
+              <strong>{pick("REMARKS / NOTES:", "CATATAN / NOTA:")}</strong>&nbsp;&nbsp;
               <span style={{ borderBottom: '1px solid #d1dbe8', display: 'inline-block', minWidth: 400 }}>&nbsp;</span>
             </div>
 
             {/* Signature Section */}
             <div className="sig-section">
               <div className="sig-box">
-                <span className="sig-box-label">Sender Information</span>
+                <span className="sig-box-label">{pick("Sender Information", "Maklumat Penghantar")}</span>
                 <div className="sig-stamp-circle">
                   <span>LWI BLUE<br/>SDN BHD<br/>STAMP</span>
                 </div>
                 <div>
-                  <div className="sig-name-line">Name &amp; Signature</div>
+                  <div className="sig-name-line">{pick("Name & Signature", "Nama & Tandatangan")}</div>
                   <div className="sig-name-sub">{doOrder.createdBy?.name}</div>
                 </div>
               </div>
 
               <div className="sig-box">
-                <span className="sig-box-label">Transporter / Driver</span>
+                <span className="sig-box-label">{pick("Transporter / Driver", "Pengangkut / Pemandu")}</span>
                 <div style={{ flex: 1, minHeight: 60 }} />
                 <div>
-                  <div className="sig-name-line">Name &amp; Signature / Lorry No</div>
+                  <div className="sig-name-line">{pick("Name & Signature / Lorry No", "Nama & Tandatangan / No. Lori")}</div>
                   <div className="sig-name-sub">{doOrder.driverName || '\u00A0'} / {doOrder.vehicleNo || '\u00A0'}</div>
                 </div>
               </div>
 
               <div className="sig-box">
-                <span className="sig-box-label">Recipient Information</span>
+                <span className="sig-box-label">{pick("Recipient Information", "Maklumat Penerima")}</span>
                 <div className="sig-stamp-circle">
-                  <span>COMPANY<br/>STAMP</span>
+                  <span>{pick("COMPANY", "COP")}<br/>{pick("STAMP", "SYARIKAT")}</span>
                 </div>
                 <div>
-                  <div className="sig-name-line">Name &amp; Signature / Cop</div>
+                  <div className="sig-name-line">{pick("Name & Signature / Cop", "Nama & Tandatangan / Cop")}</div>
                   <div className="sig-name-sub">&nbsp;</div>
                 </div>
               </div>
@@ -765,7 +765,7 @@ export default function PrintPODPage({ params }: { params: Promise<{ id: string 
             {/* Footer */}
             <div className="doc-footer">
               <span>LWI-LNW-850-001-QR01 | Issue 01 | Date: 20/11/2026</span>
-              <span>Generated: {new Date().toLocaleString('en-GB')}</span>
+              <span>{pick("Generated:", "Dijana:")} {formatDateTime(new Date())}</span>
             </div>
 
           </div>

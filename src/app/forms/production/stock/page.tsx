@@ -6,6 +6,7 @@ import { getActiveInventory } from "@/app/actions/dailyReport"
 import { ProductionStockClient } from "@/components/forms/ProductionStockClient"
 import { Package } from "lucide-react"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const metadata = {
   title: "Production Stock",
@@ -20,6 +21,7 @@ export default async function ProductionStockPage() {
     redirect("/forms")
   }
 
+  const { pick } = await getServerI18n()
   const role = access.isSuperAdmin ? "SUPERADMIN" : access.role
   const modules = access.modules
 
@@ -42,9 +44,9 @@ export default async function ProductionStockPage() {
         <div>
           <h1 className="text-2xl font-black uppercase tracking-tight text-gray-900 flex items-center">
             <Package className="w-6 h-6 mr-3 text-amber-600" />
-            Production Stock
+            {pick("Production Stock", "Stok Pengeluaran")}
           </h1>
-          <p className="text-sm text-gray-500 mt-1 font-medium">Live inventory balances for raw materials inside Production.</p>
+          <p className="text-sm text-gray-500 mt-1 font-medium">{pick("Live inventory balances for raw materials inside Production.", "Baki inventori langsung bagi bahan mentah di bahagian Pengeluaran.")}</p>
         </div>
       </div>
 

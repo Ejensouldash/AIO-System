@@ -15,8 +15,9 @@ import {
   Info,
 } from "lucide-react"
 import type { DailyFlow, WarehouseDashboardData } from "@/lib/warehouse/dashboard-data"
-import { CARD, EYEBROW, PERIOD_SUFFIX, type Period, compact, fmt, sumDaily } from "./shared"
+import { CARD, EYEBROW, PERIOD_SUFFIX, PERIOD_SUFFIX_MS, type Period, compact, fmt, sumDaily } from "./shared"
 import { StageModal, type StageData, type StageStatus } from "./StageModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const STATUS_STYLE: Record<StageStatus, { dot: string; pill: string; border: string; icon: typeof CheckCircle2 }> = {
   ok: {
@@ -54,9 +55,11 @@ function Connector({ status }: { status: StageStatus }) {
 function StageStep({
   stage,
   onClick,
+  stageLabel,
 }: {
   stage: StageData
   onClick: () => void
+  stageLabel: string
 }) {
   const style = STATUS_STYLE[stage.status]
   const StatusIcon = style.icon
@@ -74,7 +77,7 @@ function StageStep({
             <Icon className="h-3.5 w-3.5" />
           </span>
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Stage {stage.step}
+            {stageLabel} {stage.step}
           </span>
         </div>
         <span className="relative flex h-2 w-2 shrink-0">
@@ -117,10 +120,11 @@ export function FlowPipeline({
   days: DailyFlow[]
   period: Period
 }) {
+  const { locale, pick } = useI18n()
   const [selectedStage, setSelectedStage] = useState<StageData | null>(null)
 
   const totals = sumDaily(days)
-  const suffix = PERIOD_SUFFIX[period]
+  const suffix = locale === "ms" ? PERIOD_SUFFIX_MS[period] : PERIOD_SUFFIX[period]
   const units = data.batches.reduce((sum, batch) => sum + batch.available, 0)
   const agedBatches = data.batches.filter(batch => batch.ageDays > 60).length
   const oldest = data.batches.reduce((max, batch) => Math.max(max, batch.ageDays), 0)
@@ -131,74 +135,101 @@ export function FlowPipeline({
     {
       key: "handover",
       step: 1,
-      title: "Production Handover",
+      title: pick("Production Handover", "Serahan Pengeluaran"),
       icon: Factory,
       href: "/forms/warehouse/dashboard#pending-handovers",
       status: data.pendingHandovers > 0 ? "attention" : "ok",
-      statusLabel: data.pendingHandovers > 0 ? `${data.pendingHandovers} awaiting` : "All received",
-      primary: `${fmt(totals.batchesReceived)} batches`,
-      secondary: `${fmt(totals.handoversReceived)} handovers · ${compact(totals.inflowUnits)} units ${suffix}`,
-      tooltip: "Production handovers (and legacy transfers) received by warehouse, and the net pieces they added to stock.",
+      statusLabel: data.pendingHandovers > 0 ? pick(`${data.pendingHandovers} awaiting`, `${data.pendingHandovers} menunggu`) : pick("All received", "Semua diterima"),
+      primary: `${fmt(totals.batchesReceived)} ${pick("batches", "batch")}`,
+      secondary: pick(
+        `${fmt(totals.handoversReceived)} handovers · ${compact(totals.inflowUnits)} units ${suffix}`,
+        `${fmt(totals.handoversReceived)} serahan · ${compact(totals.inflowUnits)} unit ${suffix}`
+      ),
+      tooltip: pick(
+        "Production handovers (and legacy transfers) received by warehouse, and the net pieces they added to stock.",
+        "Serahan pengeluaran (dan pindahan lama) yang diterima oleh gudang, serta unit bersih yang ditambah ke stok."
+      ),
     },
     {
       key: "quality",
       step: 2,
-      title: "Quality & Quarantine",
+      title: pick("Quality & Quarantine", "Kualiti & Kuarantin"),
       icon: ShieldCheck,
       href: "/forms/warehouse/quarantine",
       status: data.quarantine.count > 0 ? "attention" : "ok",
-      statusLabel: data.quarantine.count > 0 ? `${data.quarantine.count} held` : "0 held",
-      primary: `${clearance.toFixed(0)}% cleared`,
-      secondary: `${fmt(totals.returnsLogged)} returns logged ${suffix}`,
-      tooltip: "Goods return notes still in QUARANTINE, and the share of the last 30 days' returns already scrapped, repacked or restocked.",
+      statusLabel: data.quarantine.count > 0 ? pick(`${data.quarantine.count} held`, `${data.quarantine.count} ditahan`) : pick("0 held", "0 ditahan"),
+      primary: pick(`${clearance.toFixed(0)}% cleared`, `${clearance.toFixed(0)}% selesai`),
+      secondary: pick(`${fmt(totals.returnsLogged)} returns logged ${suffix}`, `${fmt(totals.returnsLogged)} pulangan direkod ${suffix}`),
+      tooltip: pick(
+        "Goods return notes still in QUARANTINE, and the share of the last 30 days' returns already scrapped, repacked or restocked.",
+        "Nota pulangan barangan yang masih dalam KUARANTIN, serta peratusan pulangan 30 hari lepas yang telah diskrap, dibungkus semula atau dimasukkan semula."
+      ),
     },
     {
       key: "storage",
       step: 3,
-      title: "Active Storage",
+      title: pick("Active Storage", "Simpanan Aktif"),
       icon: Warehouse,
       href: "/forms/warehouse/dashboard#live-inventory",
       status: agedBatches > 0 ? "attention" : "ok",
-      statusLabel: agedBatches > 0 ? `${agedBatches} aged >60d` : "FEFO ready",
-      primary: `${fmt(data.batches.length)} batches`,
-      secondary: `${compact(units)} units stored · oldest ${oldest}d`,
-      tooltip: "Batches with available balance. Batches older than 60 days should be picked first (FEFO).",
+      statusLabel: agedBatches > 0 ? pick(`${agedBatches} aged >60d`, `${agedBatches} usia >60h`) : pick("FEFO ready", "Sedia FEFO"),
+      primary: `${fmt(data.batches.length)} ${pick("batches", "batch")}`,
+      secondary: pick(
+        `${compact(units)} units stored · oldest ${oldest}d`,
+        `${compact(units)} unit disimpan · tertua ${oldest}h`
+      ),
+      tooltip: pick(
+        "Batches with available balance. Batches older than 60 days should be picked first (FEFO).",
+        "Batch yang mempunyai baki tersedia. Batch berusia melebihi 60 hari perlu diambil dahulu (FEFO)."
+      ),
     },
     {
       key: "gatepass",
       step: 4,
-      title: "Gatepass Planning",
+      title: pick("Gatepass Planning", "Perancangan Gatepass"),
       icon: ClipboardList,
       href: "/forms/warehouse/gatepass",
       status: data.gatepass.loadingNow > 0 ? "active" : "ok",
-      statusLabel: data.gatepass.loadingNow > 0 ? `${data.gatepass.loadingNow} loading` : `${data.gatepass.activeNow} open`,
-      primary: `${fmt(totals.gatepassesScheduled)} scheduled`,
-      secondary: `pickups ${suffix} · ${data.gatepass.activeNow} in progress`,
-      tooltip: "Gatepasses with a requested pickup in this period (cancelled, rejected, expired and no-show excluded).",
+      statusLabel: data.gatepass.loadingNow > 0 ? pick(`${data.gatepass.loadingNow} loading`, `${data.gatepass.loadingNow} dimuat`) : pick(`${data.gatepass.activeNow} open`, `${data.gatepass.activeNow} terbuka`),
+      primary: pick(`${fmt(totals.gatepassesScheduled)} scheduled`, `${fmt(totals.gatepassesScheduled)} dijadualkan`),
+      secondary: pick(
+        `pickups ${suffix} · ${data.gatepass.activeNow} in progress`,
+        `pengambilan ${suffix} · ${data.gatepass.activeNow} dalam proses`
+      ),
+      tooltip: pick(
+        "Gatepasses with a requested pickup in this period (cancelled, rejected, expired and no-show excluded).",
+        "Gatepass dengan pengambilan diminta dalam tempoh ini (tidak termasuk dibatalkan, ditolak, tamat tempoh dan tidak hadir)."
+      ),
     },
     {
       key: "security",
       step: 5,
-      title: "Security Gate",
+      title: pick("Security Gate", "Pintu Keselamatan"),
       icon: ScanLine,
       href: "/forms/warehouse/gatepass/security",
       status: "ok",
-      statusLabel: totals.avgTurnaroundMinutes === null ? "No turnaround" : `Avg ${Math.round(totals.avgTurnaroundMinutes)}m`,
-      primary: `${fmt(totals.gateCheckouts)} verified`,
-      secondary: `vehicle check-outs ${suffix}`,
-      tooltip: "Gatepasses checked out at the security gate. Turnaround is time from check-in to check-out.",
+      statusLabel: totals.avgTurnaroundMinutes === null ? pick("No turnaround", "Tiada pusingan") : pick(`Avg ${Math.round(totals.avgTurnaroundMinutes)}m`, `Purata ${Math.round(totals.avgTurnaroundMinutes)}m`),
+      primary: pick(`${fmt(totals.gateCheckouts)} verified`, `${fmt(totals.gateCheckouts)} disahkan`),
+      secondary: pick(`vehicle check-outs ${suffix}`, `daftar keluar kenderaan ${suffix}`),
+      tooltip: pick(
+        "Gatepasses checked out at the security gate. Turnaround is time from check-in to check-out.",
+        "Gatepass yang didaftar keluar di pintu keselamatan. Masa pusingan ialah tempoh dari daftar masuk ke daftar keluar."
+      ),
     },
     {
       key: "distribution",
       step: 6,
-      title: "Distribution",
+      title: pick("Distribution", "Pengedaran"),
       icon: Truck,
       href: "/forms/warehouse/distribution",
       status: longTransit > 0 ? "attention" : data.inTransit.length > 0 ? "active" : "ok",
-      statusLabel: longTransit > 0 ? `${longTransit} in transit >3d` : `${data.inTransit.length} in transit`,
-      primary: `${fmt(totals.dosDispatched)} DOs`,
-      secondary: `${compact(totals.outflowUnits)} units dispatched ${suffix}`,
-      tooltip: "Delivery orders dispatched in this period, and DOs still marked SHIPPED.",
+      statusLabel: longTransit > 0 ? pick(`${longTransit} in transit >3d`, `${longTransit} dalam perjalanan >3h`) : pick(`${data.inTransit.length} in transit`, `${data.inTransit.length} dalam perjalanan`),
+      primary: `${fmt(totals.dosDispatched)} DO`,
+      secondary: pick(`${compact(totals.outflowUnits)} units dispatched ${suffix}`, `${compact(totals.outflowUnits)} unit dihantar ${suffix}`),
+      tooltip: pick(
+        "Delivery orders dispatched in this period, and DOs still marked SHIPPED.",
+        "Pesanan penghantaran (DO) yang dihantar dalam tempoh ini, dan DO yang masih berstatus DIHANTAR KELUAR."
+      ),
     },
   ]
 
@@ -213,21 +244,23 @@ export function FlowPipeline({
               <Info className="h-3.5 w-3.5" />
             </span>
             <div>
-              <p className={EYEBROW}>End-to-end flow</p>
+              <p className={EYEBROW}>{pick("End-to-end flow", "Aliran hujung ke hujung")}</p>
               <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                Live warehouse pipeline
+                {pick("Live warehouse pipeline", "Aliran operasi gudang semasa")}
               </h3>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden text-[11px] text-slate-400 sm:inline">
-              Click stage to view breakdown & actions
+              {pick("Click stage to view breakdown & actions", "Klik peringkat untuk lihat pecahan & tindakan")}
             </span>
             <p className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
               bottlenecks > 0 ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20" : "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
             }`}>
               {bottlenecks > 0 ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-              {bottlenecks > 0 ? `${bottlenecks} stage${bottlenecks > 1 ? "s" : ""} need attention` : "Flowing normally"}
+              {bottlenecks > 0
+                ? pick(`${bottlenecks} stage${bottlenecks > 1 ? "s" : ""} need attention`, `${bottlenecks} peringkat perlukan perhatian`)
+                : pick("Flowing normally", "Berjalan lancar")}
             </p>
           </div>
         </div>
@@ -237,7 +270,7 @@ export function FlowPipeline({
           {stages.map((stage, index) => (
             <div key={stage.key} className="contents lg:flex lg:flex-1 lg:items-center">
               {index > 0 && <Connector status={stages[index - 1].status} />}
-              <StageStep stage={stage} onClick={() => setSelectedStage(stage)} />
+              <StageStep stage={stage} stageLabel={pick("Stage", "Peringkat")} onClick={() => setSelectedStage(stage)} />
             </div>
           ))}
         </div>

@@ -7,6 +7,7 @@ import { logUserAction } from "./audit"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { isSystemDo, isSystemTransfer, systemTransferSource, systemDoLockMessage } from "@/lib/warehouse/systemDo"
 import { isOtherLineLabel } from "@/lib/production/lineScope"
+import { getServerI18n } from "@/lib/i18n/server"
 
 // Module access must come from the DB, never from session.user.modules: the JWT
 // snapshots modules at login, so a freshly granted module stays invisible to the
@@ -165,17 +166,19 @@ function sameTransferItems(left: any[], right: any[]) {
 }
 
 export async function createTransferIn(data: any) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   // Reserve the generated shapes. A hand-typed `DO - WD260804-002` would look like the withdrawal's
   // own document to every reconciliation while having no record behind it.
   if (isSystemDo(data.doNumber)) {
     return {
       success: false,
-      error:
-        `DO number ${String(data.doNumber).trim()} uses a system-generated format and cannot be manually typed. ` +
-        `Use another number, or record via Material Withdrawal / Daily Raw Material form.`,
+      error: pick(
+        `DO number ${String(data.doNumber).trim()} uses a system-generated format and cannot be manually typed. Use another number, or record via Material Withdrawal / Daily Raw Material form.`,
+        `Nombor DO ${String(data.doNumber).trim()} menggunakan format janaan sistem dan tidak boleh ditaip secara manual. Gunakan nombor lain, atau rekod melalui borang Pengeluaran Bahan / Bahan Mentah Harian.`
+      ),
     }
   }
 
@@ -193,9 +196,10 @@ export async function createTransferIn(data: any) {
     if (exactDuplicate) {
       return {
         success: false,
-        error:
-          `Exact duplicate dikesan untuk ${exactDuplicate.doNumber} pada ${data.receiveDate} shift ${shift}. ` +
-          `Rekod sedia ada: ${exactDuplicate.id.split("-")[0]}. Split delivery dengan item atau kuantiti berbeza masih dibenarkan.`,
+        error: pick(
+          `Exact duplicate detected for ${exactDuplicate.doNumber} on ${data.receiveDate} shift ${shift}. Existing record: ${exactDuplicate.id.split("-")[0]}. Split deliveries with different items or quantities are still allowed.`,
+          `Duplikasi tepat dikesan untuk ${exactDuplicate.doNumber} pada ${data.receiveDate} syif ${shift}. Rekod sedia ada: ${exactDuplicate.id.split("-")[0]}. Penghantaran berpecah dengan item atau kuantiti berbeza masih dibenarkan.`
+        ),
       }
     }
 
@@ -237,15 +241,16 @@ export async function createTransferIn(data: any) {
 }
 
 export async function updateTransferIn(id: string, data: any) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   try {
     const existing = await prisma.transferIn.findUnique({
       where: { id }
     })
     
-    if (!existing) return { success: false, error: "Not found" }
+    if (!existing) return { success: false, error: pick("Not found", "Tidak ditemui") }
 
     // Judge the DO stored in the database, never data.doNumber: rewriting the number is exactly how
     // a system DO used to escape this check and lose its link to the record behind it.
@@ -259,7 +264,7 @@ export async function updateTransferIn(id: string, data: any) {
     if (!hasAccess) {
       const thirtyMinutes = 30 * 60 * 1000
       if (Date.now() - existing.createdAt.getTime() > thirtyMinutes) {
-        return { success: false, error: "Time limit exceeded. You can only edit within 30 minutes of submission." }
+        return { success: false, error: pick("Time limit exceeded. You can only edit within 30 minutes of submission.", "Had masa tamat. Anda hanya boleh menyunting dalam tempoh 30 minit selepas penghantaran.") }
       }
     }
 
@@ -318,16 +323,17 @@ export async function updateTransferIn(id: string, data: any) {
 }
 
 export async function deleteTransferIn(id: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   if (!(await hasTransferInHistoryAccess())) {
-    return { success: false, error: "Unauthorized. You do not have permission to delete Transfer In records." }
+    return { success: false, error: pick("Unauthorized. You do not have permission to delete Transfer In records.", "Tidak dibenarkan. Anda tidak mempunyai kebenaran untuk memadam rekod Pindahan Masuk.") }
   }
 
   try {
     const existing = await prisma.transferIn.findUnique({ where: { id } })
-    if (!existing) return { success: false, error: "Not found" }
+    if (!existing) return { success: false, error: pick("Not found", "Tidak ditemui") }
 
     if (isSystemDo(existing.doNumber) || isSystemTransfer(existing)) {
       return { success: false, error: systemDoLockMessage(existing.doNumber, systemTransferSource(existing)) }
@@ -379,11 +385,12 @@ export async function getTodayTransferIn() {
 }
 
 export async function bulkDeleteTransferIn(ids: string[]) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   if (!(await hasTransferInHistoryAccess())) {
-    return { success: false, error: "Unauthorized. You do not have permission to delete Transfer In records." }
+    return { success: false, error: pick("Unauthorized. You do not have permission to delete Transfer In records.", "Tidak dibenarkan. Anda tidak mempunyai kebenaran untuk memadam rekod Pindahan Masuk.") }
   }
 
   try {
@@ -392,17 +399,17 @@ export async function bulkDeleteTransferIn(ids: string[]) {
       select: { doNumber: true, receiverName: true, receiveDate: true, shift: true }
     })
 
-    if (existing.length === 0) return { success: false, error: "No records found" }
+    if (existing.length === 0) return { success: false, error: pick("No records found", "Tiada rekod ditemui") }
 
     // All-or-nothing: a partial delete would leave the caller believing the whole selection went.
     const locked = existing.filter(e => isSystemDo(e.doNumber) || isSystemTransfer(e))
     if (locked.length > 0) {
       return {
         success: false,
-        error:
-          `${locked.length} DO(s) in this selection are system-generated and cannot be deleted: ` +
-          `${locked.map(e => e.doNumber.trim()).join(", ")}. Deselect them or update the source record ` +
-          `(Material Withdrawal / Daily Raw Material form).`,
+        error: pick(
+          `${locked.length} DO(s) in this selection are system-generated and cannot be deleted: ${locked.map(e => e.doNumber.trim()).join(", ")}. Deselect them or update the source record (Material Withdrawal / Daily Raw Material form).`,
+          `${locked.length} DO dalam pilihan ini dijana sistem dan tidak boleh dipadam: ${locked.map(e => e.doNumber.trim()).join(", ")}. Nyahpilihnya atau kemas kini rekod asal (borang Pengeluaran Bahan / Bahan Mentah Harian).`
+        ),
       }
     }
 
@@ -474,20 +481,21 @@ export async function getTransferInById(id: string) {
 }
 
 export async function deleteTransferInItem(batchNo: string, doNumber: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   const role = user.trueRole || user.role
   const modules = user.modules || []
   
   if (role !== "SUPERADMIN" && !modules.includes("PRODUCTION_STOCK")) {
-    return { success: false, error: "Unauthorized. You do not have permission to delete stock items." }
+    return { success: false, error: pick("Unauthorized. You do not have permission to delete stock items.", "Tidak dibenarkan. Anda tidak mempunyai kebenaran untuk memadam item stok.") }
   }
 
   try {
     const transferIn = await prisma.transferIn.findFirst({ where: { doNumber } })
-    if (!transferIn) return { success: false, error: "DO Not found" }
+    if (!transferIn) return { success: false, error: pick("DO Not found", "DO tidak ditemui") }
 
     if (isSystemDo(transferIn.doNumber) || isSystemTransfer(transferIn)) {
       return { success: false, error: systemDoLockMessage(transferIn.doNumber, systemTransferSource(transferIn)) }
@@ -497,7 +505,7 @@ export async function deleteTransferInItem(batchNo: string, doNumber: string) {
       where: { transferInId: transferIn.id, batchNo }
     })
     
-    if (!item) return { success: false, error: "Item not found in DO" }
+    if (!item) return { success: false, error: pick("Item not found in DO", "Item tidak ditemui dalam DO") }
 
     // Find all reports that might be affected by this deletion (reports on or after the Transfer In date)
     const affectedReports = await prisma.dailyReport.findMany({
@@ -533,15 +541,16 @@ export async function deleteTransferInItem(batchNo: string, doNumber: string) {
 }
 
 export async function bulkDeleteTransferInItems(items: { batchNo: string, doNumber: string }[]) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized" }
+  if (!session) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const user = session.user as any
   const role = user.trueRole || user.role
   const modules = user.modules || []
   
   if (role !== "SUPERADMIN" && !modules.includes("PRODUCTION_STOCK")) {
-    return { success: false, error: "Unauthorized. You do not have permission to delete stock items." }
+    return { success: false, error: pick("Unauthorized. You do not have permission to delete stock items.", "Tidak dibenarkan. Anda tidak mempunyai kebenaran untuk memadam item stok.") }
   }
 
   const transferIns = await prisma.transferIn.findMany({
@@ -553,10 +562,10 @@ export async function bulkDeleteTransferInItems(items: { batchNo: string, doNumb
   if (lockedDos.length > 0) {
     return {
       success: false,
-      error:
-        `${lockedDos.length} DO(s) in this selection are system-generated and cannot be deleted: ` +
-        `${lockedDos.map(d => d.trim()).join(", ")}. Deselect them or update the source record ` +
-        `(Material Withdrawal / Daily Raw Material form).`,
+      error: pick(
+        `${lockedDos.length} DO(s) in this selection are system-generated and cannot be deleted: ${lockedDos.map(d => d.trim()).join(", ")}. Deselect them or update the source record (Material Withdrawal / Daily Raw Material form).`,
+        `${lockedDos.length} DO dalam pilihan ini dijana sistem dan tidak boleh dipadam: ${lockedDos.map(d => d.trim()).join(", ")}. Nyahpilihnya atau kemas kini rekod asal (borang Pengeluaran Bahan / Bahan Mentah Harian).`
+      ),
     }
   }
 

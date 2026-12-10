@@ -18,8 +18,10 @@ import {
   Search,
 } from "lucide-react"
 import type { StockOverviewData, SkuStockSummary } from "@/lib/sales-ordering/stock-service"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function LiveStockOverview({ stockData }: { stockData: StockOverviewData }) {
+  const { pick } = useI18n()
   const [expandedSku, setExpandedSku] = useState<string | null>(null)
   const [filterLocation, setFilterLocation] = useState<"ALL" | "WAREHOUSE" | "PRODUCTION">("ALL")
   const [searchBatch, setSearchBatch] = useState("")
@@ -38,13 +40,16 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-600"></span>
             </span>
-            Real-Time Finished Goods Stock
+            {pick("Real-Time Finished Goods Stock", "Stok Barang Siap Masa Nyata")}
           </div>
           <h3 className="mt-2 text-xl font-black text-slate-900 tracking-tight sm:text-2xl">
-            Live Stock by SKU — Production & Warehouse
+            {pick("Live Stock by SKU — Production & Warehouse", "Stok Semasa mengikut SKU — Pengeluaran & Gudang")}
           </h3>
           <p className="mt-0.5 text-xs text-slate-500 font-medium">
-            Synchronized with Daily Production Reports & Warehouse Inventory · Updated {stockData.lastUpdated}
+            {pick(
+              `Synchronized with Daily Production Reports & Warehouse Inventory · Updated ${stockData.lastUpdated}`,
+              `Disegerakkan dengan Laporan Pengeluaran Harian & Inventori Gudang · Dikemas kini ${stockData.lastUpdated}`
+            )}
           </p>
         </div>
 
@@ -55,9 +60,9 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
               <Warehouse className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">Warehouse (Ready)</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">{pick("Warehouse (Ready)", "Gudang (Sedia)")}</p>
               <p className="text-lg font-black text-emerald-950 leading-tight">
-                {stockData.totalWarehouseBoxes.toLocaleString()} <span className="text-xs font-bold text-emerald-700">Boxes</span>
+                {stockData.totalWarehouseBoxes.toLocaleString()} <span className="text-xs font-bold text-emerald-700">{pick("Boxes", "Kotak")}</span>
               </p>
             </div>
           </div>
@@ -67,9 +72,9 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
               <Factory className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">Production (Floor)</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">{pick("Production (Floor)", "Pengeluaran (Lantai)")}</p>
               <p className="text-lg font-black text-amber-950 leading-tight">
-                {stockData.totalProductionBoxes.toLocaleString()} <span className="text-xs font-bold text-amber-700">Boxes</span>
+                {stockData.totalProductionBoxes.toLocaleString()} <span className="text-xs font-bold text-amber-700">{pick("Boxes", "Kotak")}</span>
               </p>
             </div>
           </div>
@@ -79,9 +84,9 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
               <Boxes className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-cyan-300">Total Available</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-cyan-300">{pick("Total Available", "Jumlah Tersedia")}</p>
               <p className="text-lg font-black text-white leading-tight">
-                {stockData.grandTotalBoxes.toLocaleString()} <span className="text-xs font-bold text-cyan-200">Boxes</span>
+                {stockData.grandTotalBoxes.toLocaleString()} <span className="text-xs font-bold text-cyan-200">{pick("Boxes", "Kotak")}</span>
               </p>
             </div>
           </div>
@@ -120,17 +125,17 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                   <div>
                     {sku.status === "HEALTHY" && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
-                        <CheckCircle2 className="h-3 w-3" /> In Stock
+                        <CheckCircle2 className="h-3 w-3" /> {pick("In Stock", "Ada Stok")}
                       </span>
                     )}
                     {sku.status === "MODERATE" && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">
-                        <AlertTriangle className="h-3 w-3" /> Moderate
+                        <AlertTriangle className="h-3 w-3" /> {pick("Moderate", "Sederhana")}
                       </span>
                     )}
                     {sku.status === "OUT_OF_STOCK" && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-600">
-                        <XCircle className="h-3 w-3" /> Standby / 0
+                        <XCircle className="h-3 w-3" /> {pick("Standby / 0", "Sedia / 0")}
                       </span>
                     )}
                   </div>
@@ -141,34 +146,34 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
               <div className="p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-bold text-slate-600">
-                    <Warehouse className="h-3.5 w-3.5 text-emerald-600" /> Warehouse:
+                    <Warehouse className="h-3.5 w-3.5 text-emerald-600" /> {pick("Warehouse:", "Gudang:")}
                   </span>
                   <span className="font-black text-slate-900">
                     {sku.warehouseBoxes.toLocaleString()}{" "}
-                    <span className="text-[10px] font-bold text-slate-500">boxes</span>
+                    <span className="text-[10px] font-bold text-slate-500">{pick("boxes", "kotak")}</span>
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-bold text-slate-600">
-                    <Factory className="h-3.5 w-3.5 text-amber-600" /> Production:
+                    <Factory className="h-3.5 w-3.5 text-amber-600" /> {pick("Production:", "Pengeluaran:")}
                   </span>
                   <span className="font-black text-slate-900">
                     {sku.productionBoxes.toLocaleString()}{" "}
-                    <span className="text-[10px] font-bold text-slate-500">boxes</span>
+                    <span className="text-[10px] font-bold text-slate-500">{pick("boxes", "kotak")}</span>
                   </span>
                 </div>
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-500">Total Available:</span>
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-500">{pick("Total Available:", "Jumlah Tersedia:")}</span>
                   <div className="text-right">
                     <span className="text-base font-black text-slate-950">
                       {sku.totalBoxes.toLocaleString()}
                     </span>
-                    <span className="ml-1 text-[11px] font-bold text-slate-500">ctns</span>
+                    <span className="ml-1 text-[11px] font-bold text-slate-500">{pick("ctns", "CTN")}</span>
                     {sku.totalBottles > 0 && (
                       <p className="text-[10px] font-semibold text-slate-400">
-                        ({sku.totalBottles.toLocaleString()} btls)
+                        ({sku.totalBottles.toLocaleString()} {pick("btls", "botol")})
                       </p>
                     )}
                   </div>
@@ -180,7 +185,7 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                     onClick={() => toggleExpand(sku.skuKey)}
                     className="w-full mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-black text-slate-700 hover:bg-slate-100 transition"
                   >
-                    <span>{isExpanded ? "Hide Batches" : `View ${sku.batches.length} Batches`}</span>
+                    <span>{isExpanded ? pick("Hide Batches", "Sembunyikan Kelompok") : pick(`View ${sku.batches.length} Batches`, `Lihat ${sku.batches.length} Kelompok`)}</span>
                     {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                   </button>
                 )}
@@ -209,10 +214,13 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                   <div>
                     <h4 className="font-black text-slate-900 text-base flex items-center gap-2">
                       <Boxes className="h-4 w-4 text-cyan-600" />
-                      Active Batches for {activeSku.name}
+                      {pick(`Active Batches for ${activeSku.name}`, `Kelompok Aktif untuk ${activeSku.name}`)}
                     </h4>
                     <p className="text-xs text-slate-500 font-medium">
-                      Showing {filteredBatches.length} of {activeSku.batches.length} batches recorded across Warehouse and Production
+                      {pick(
+                        `Showing ${filteredBatches.length} of ${activeSku.batches.length} batches recorded across Warehouse and Production`,
+                        `Menunjukkan ${filteredBatches.length} daripada ${activeSku.batches.length} kelompok yang direkodkan di Gudang dan Pengeluaran`
+                      )}
                     </p>
                   </div>
 
@@ -225,7 +233,7 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                           filterLocation === "ALL" ? "bg-slate-900 text-white font-black" : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        All ({activeSku.batches.length})
+                        {pick("All", "Semua")} ({activeSku.batches.length})
                       </button>
                       <button
                         onClick={() => setFilterLocation("WAREHOUSE")}
@@ -235,7 +243,7 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                             : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        Warehouse ({activeSku.warehouseBatchesCount})
+                        {pick("Warehouse", "Gudang")} ({activeSku.warehouseBatchesCount})
                       </button>
                       <button
                         onClick={() => setFilterLocation("PRODUCTION")}
@@ -245,7 +253,7 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                             : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        Production ({activeSku.productionBatchesCount})
+                        {pick("Production", "Pengeluaran")} ({activeSku.productionBatchesCount})
                       </button>
                     </div>
 
@@ -254,7 +262,7 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                       <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Search batch..."
+                        placeholder={pick("Search batch...", "Cari kelompok...")}
                         value={searchBatch}
                         onChange={(e) => setSearchBatch(e.target.value)}
                         className="h-9 w-36 sm:w-44 rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none"
@@ -268,18 +276,18 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-slate-100/90 backdrop-blur border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
                       <tr>
-                        <th className="py-2.5 px-4">Batch Number</th>
-                        <th className="py-2.5 px-4">Location</th>
-                        <th className="py-2.5 px-4 text-right">Quantity (Boxes)</th>
-                        <th className="py-2.5 px-4 text-right">Equivalent Bottles</th>
-                        <th className="py-2.5 px-4 text-center">Status</th>
+                        <th className="py-2.5 px-4">{pick("Batch Number", "Nombor Kelompok")}</th>
+                        <th className="py-2.5 px-4">{pick("Location", "Lokasi")}</th>
+                        <th className="py-2.5 px-4 text-right">{pick("Quantity (Boxes)", "Kuantiti (Kotak)")}</th>
+                        <th className="py-2.5 px-4 text-right">{pick("Equivalent Bottles", "Setara Botol")}</th>
+                        <th className="py-2.5 px-4 text-center">{pick("Status", "Status")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium">
                       {filteredBatches.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-6 text-center text-xs text-slate-400">
-                            No batches match your filter criteria.
+                            {pick("No batches match your filter criteria.", "Tiada kelompok sepadan dengan kriteria penapis anda.")}
                           </td>
                         </tr>
                       ) : (
@@ -291,28 +299,28 @@ export function LiveStockOverview({ stockData }: { stockData: StockOverviewData 
                             <td className="py-2 px-4">
                               {b.location === "WAREHOUSE" ? (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-black text-emerald-800">
-                                  <Warehouse className="h-3 w-3" /> Warehouse Racking
+                                  <Warehouse className="h-3 w-3" /> {pick("Warehouse Racking", "Rak Gudang")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-800">
-                                  <Factory className="h-3 w-3" /> Production Floor
+                                  <Factory className="h-3 w-3" /> {pick("Production Floor", "Lantai Pengeluaran")}
                                 </span>
                               )}
                             </td>
                             <td className="py-2 px-4 text-right font-black text-slate-900">
-                              {b.qty.toLocaleString()} <span className="text-[10px] font-normal text-slate-500">ctns</span>
+                              {b.qty.toLocaleString()} <span className="text-[10px] font-normal text-slate-500">{pick("ctns", "CTN")}</span>
                             </td>
                             <td className="py-2 px-4 text-right font-semibold text-slate-600">
-                              {(b.qty * activeSku.bottlesPerBox).toLocaleString()} btls
+                              {(b.qty * activeSku.bottlesPerBox).toLocaleString()} {pick("btls", "botol")}
                             </td>
                             <td className="py-2 px-4 text-center">
                               {b.location === "WAREHOUSE" ? (
                                 <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700">
-                                  <PackageCheck className="h-3 w-3" /> Ready to Dispatch
+                                  <PackageCheck className="h-3 w-3" /> {pick("Ready to Dispatch", "Sedia Dihantar")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700">
-                                  <Clock className="h-3 w-3" /> Handover Standby
+                                  <Clock className="h-3 w-3" /> {pick("Handover Standby", "Sedia Serahan")}
                                 </span>
                               )}
                             </td>

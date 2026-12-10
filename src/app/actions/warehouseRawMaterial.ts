@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { logUserAction } from "./audit"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   loadCarryForwardPrefill,
   saveRawMaterialReport,
@@ -35,7 +36,8 @@ function revalidateAll() {
 
 export async function getCarryForwardPrefill() {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
 
   try {
     return { success: true as const, data: await loadCarryForwardPrefill() }
@@ -51,7 +53,8 @@ export async function getCarryForwardPrefill() {
  */
 export async function getWithdrawnSplit(reportId: string) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
 
   try {
     const split = await getWithdrawnSplitForReport(reportId)
@@ -64,7 +67,8 @@ export async function getWithdrawnSplit(reportId: string) {
 
 export async function listRawMaterialReports(limit = 60) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
 
   try {
     const reports = await prisma.warehouseRawMaterialReport.findMany({
@@ -81,14 +85,15 @@ export async function listRawMaterialReports(limit = 60) {
 
 export async function getRawMaterialReport(id: string) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
 
   try {
     const report = await prisma.warehouseRawMaterialReport.findUnique({
       where: { id },
       include: { items: true },
     })
-    if (!report) return { success: false as const, error: "Report tidak dijumpai" }
+    if (!report) return { success: false as const, error: pick("Report not found", "Laporan tidak dijumpai") }
     return { success: true as const, data: report }
   } catch (error: any) {
     console.error("Failed to load raw material report:", error)
@@ -105,13 +110,14 @@ export async function getRawMaterialReport(id: string) {
  */
 export async function getReportEditability(reportId: string) {
   const session = await auth()
+  const { pick } = await getServerI18n()
   if (!session) {
     return {
       success: false as const,
-      error: "Unauthorized",
+      error: pick("Unauthorized", "Tiada kebenaran"),
       editable: false,
       reason: null,
-      detail: "Session expired. Please log in again to check form status.",
+      detail: pick("Session expired. Please log in again to check form status.", "Sesi telah tamat. Sila log masuk semula untuk menyemak status borang."),
       isLatest: false,
       blockedBy: [] as string[],
     }
@@ -126,9 +132,10 @@ export async function getReportEditability(reportId: string) {
       error: error.message,
       editable: false,
       reason: null,
-      detail:
-        `Unable to verify form status: ${error.message}. ` +
-        `Action buttons hidden as precaution. Please refresh the page.`,
+      detail: pick(
+        `Unable to verify form status: ${error.message}. Action buttons hidden as precaution. Please refresh the page.`,
+        `Tidak dapat mengesahkan status borang: ${error.message}. Butang tindakan disembunyikan sebagai langkah berjaga-jaga. Sila muat semula halaman.`
+      ),
       isLatest: false,
       blockedBy: [] as string[],
     }
@@ -137,7 +144,8 @@ export async function getReportEditability(reportId: string) {
 
 export async function createRawMaterialReport(input: Omit<RawMaterialReportInput, "createdById">) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
   const user = session.user as any
 
   try {
@@ -162,7 +170,8 @@ export async function updateRawMaterialReport(
   input: Omit<RawMaterialReportInput, "date" | "createdById">
 ) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
 
   try {
     const updated = await updateReport(id, input)
@@ -185,7 +194,8 @@ export async function updateRawMaterialReport(
 /** Void keeps the record for the audit trail and removes only the generated DO. */
 export async function voidRawMaterialReport(id: string, reason: string) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
   const user = session.user as any
 
   try {
@@ -209,9 +219,10 @@ export async function voidRawMaterialReport(id: string, reason: string) {
 /** Hard delete, for test and demo data. Same gate as edit and void. */
 export async function deleteRawMaterialReport(id: string) {
   const session = await auth()
-  if (!session) return { success: false as const, error: "Unauthorized" }
+  const { pick } = await getServerI18n()
+  if (!session) return { success: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
   const user = session.user as any
-  if (user?.trueRole !== "SUPERADMIN") return { success: false as const, error: "Hanya SUPERADMIN boleh padam kekal" }
+  if (user?.trueRole !== "SUPERADMIN") return { success: false as const, error: pick("Only SUPERADMIN can delete permanently", "Hanya SUPERADMIN boleh padam kekal") }
 
   try {
     const removed = await deleteReportAndLinkedDo(id)

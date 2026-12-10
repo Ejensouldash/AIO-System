@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { logUserAction } from "./audit"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   KBP_MACHINES,
   buildKbpBatchNo,
@@ -18,10 +19,11 @@ import {
 const KBP_MODULES = ["KBP"]
 
 async function requireKbpAccess() {
+  const { pick } = await getServerI18n()
   const access = await getAccessInfo()
-  if (!access) return { ok: false as const, error: "Unauthorized" }
+  if (!access) return { ok: false as const, error: pick("Unauthorized", "Tidak dibenarkan") }
   if (!hasAnyModule(access, KBP_MODULES)) {
-    return { ok: false as const, error: "You do not have access to the KBP module." }
+    return { ok: false as const, error: pick("You do not have access to the KBP module.", "Anda tidak mempunyai akses ke modul KBP.") }
   }
   return { ok: true as const, access }
 }
@@ -47,33 +49,37 @@ export async function createKbpBatch(data: {
   qtyPerBag: number
   totalBags: number
 }) {
+  const { pick } = await getServerI18n()
   const gate = await requireKbpAccess()
   if (!gate.ok) return { success: false, error: gate.error }
 
   const machine = getMachine(data.machine)
   if (!machine) {
-    return { success: false, error: `Invalid machine: ${data.machine}` }
+    return { success: false, error: pick(`Invalid machine: ${data.machine}`, `Mesin tidak sah: ${data.machine}`) }
   }
 
   const shift = String(data.shift).padStart(2, "0")
   if (shift !== "01" && shift !== "02") {
-    return { success: false, error: "Please select a shift (01 = Morning, 02 = Night)." }
+    return { success: false, error: pick("Please select a shift (01 = Morning, 02 = Night).", "Sila pilih syif (01 = Pagi, 02 = Malam).") }
   }
 
   const productionDate = parseProductionDate(data.productionDate)
   if (!productionDate) {
-    return { success: false, error: "Invalid production date." }
+    return { success: false, error: pick("Invalid production date.", "Tarikh pengeluaran tidak sah.") }
   }
 
   const qtyPerBag = Number(data.qtyPerBag) || 0
   const totalBags = Number(data.totalBags) || 1
-  if (qtyPerBag <= 0) return { success: false, error: "Qty per bag must be greater than 0." }
-  if (totalBags <= 0) return { success: false, error: "Total bags must be greater than 0." }
+  if (qtyPerBag <= 0) return { success: false, error: pick("Qty per bag must be greater than 0.", "Kuantiti setiap beg mesti melebihi 0.") }
+  if (totalBags <= 0) return { success: false, error: pick("Total bags must be greater than 0.", "Jumlah beg mesti melebihi 0.") }
 
   if (!machine.allowedQtyPerBag.includes(qtyPerBag)) {
     return {
       success: false,
-      error: `Qty per bag (${qtyPerBag}) is invalid for ${machine.sku}. Valid choices: ${machine.allowedQtyPerBag.join(", ")} pcs.`,
+      error: pick(
+        `Qty per bag (${qtyPerBag}) is invalid for ${machine.sku}. Valid choices: ${machine.allowedQtyPerBag.join(", ")} pcs.`,
+        `Kuantiti setiap beg (${qtyPerBag}) tidak sah bagi ${machine.sku}. Pilihan sah: ${machine.allowedQtyPerBag.join(", ")} unit.`
+      ),
     }
   }
 
@@ -86,9 +92,10 @@ export async function createKbpBatch(data: {
     if (existing) {
       return {
         success: false,
-        error:
-          `Batch ${batchNo} already exists — Machine ${machine.id} Shift ${getShiftLabel(shift)} ` +
-          `on ${formatMy(productionDate)} already has a registered batch. Please select another machine, date, or shift.`,
+        error: pick(
+          `Batch ${batchNo} already exists — Machine ${machine.id} Shift ${getShiftLabel(shift)} on ${formatMy(productionDate)} already has a registered batch. Please select another machine, date, or shift.`,
+          `Kelompok ${batchNo} sudah wujud — Mesin ${machine.id} Syif ${getShiftLabel(shift)} pada ${formatMy(productionDate)} sudah mempunyai kelompok berdaftar. Sila pilih mesin, tarikh atau syif lain.`
+        ),
       }
     }
 

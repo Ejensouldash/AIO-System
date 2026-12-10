@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Pencil, Ban, Trash2, Loader2, X, AlertTriangle } from "lucide-react"
 import { voidRawMaterialReport, deleteRawMaterialReport } from "@/app/actions/warehouseRawMaterial"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 /**
  * Edit / Void / Hard delete for a raw material report.
@@ -24,6 +25,7 @@ export function RawMaterialActions({
   linkedDoNumber: string | null
 }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const [mode, setMode] = useState<null | "void" | "delete">(null)
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
@@ -47,13 +49,13 @@ export function RawMaterialActions({
           ? await voidRawMaterialReport(reportId, reason)
           : await deleteRawMaterialReport(reportId)
 
-      if (!res.success) throw new Error(res.error || "Gagal")
+      if (!res.success) throw new Error(res.error || pick("Failed", "Gagal"))
 
       if (mode === "delete") router.push("/forms/warehouse/reports/raw-material")
       else router.refresh()
       setMode(null)
     } catch (e: any) {
-      setError(e.message || "Gagal")
+      setError(e.message || pick("Failed", "Gagal"))
     } finally {
       setBusy(false)
     }
@@ -66,7 +68,7 @@ export function RawMaterialActions({
           href={`/forms/warehouse/reports/raw-material/${reportId}/edit`}
           className="inline-flex items-center gap-1.5 px-3 py-2 border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white text-[11px] font-black uppercase tracking-wide rounded-lg transition-colors"
         >
-          <Pencil className="w-3.5 h-3.5" /> Betulkan
+          <Pencil className="w-3.5 h-3.5" /> {pick("Edit / Correct", "Betulkan")}
         </Link>
 
         <button
@@ -74,7 +76,7 @@ export function RawMaterialActions({
           onClick={() => setMode("void")}
           className="inline-flex items-center gap-1.5 px-3 py-2 border-2 border-amber-600 text-amber-700 hover:bg-amber-600 hover:text-white text-[11px] font-black uppercase tracking-wide rounded-lg transition-colors"
         >
-          <Ban className="w-3.5 h-3.5" /> Batalkan (Void)
+          <Ban className="w-3.5 h-3.5" /> {pick("Void Form", "Batalkan (Void)")}
         </button>
 
         {isSuperAdmin && (
@@ -83,7 +85,7 @@ export function RawMaterialActions({
             onClick={() => setMode("delete")}
             className="inline-flex items-center gap-1.5 px-3 py-2 border-2 border-red-600 text-red-700 hover:bg-red-600 hover:text-white text-[11px] font-black uppercase tracking-wide rounded-lg transition-colors"
           >
-            <Trash2 className="w-3.5 h-3.5" /> Delete Permanently
+            <Trash2 className="w-3.5 h-3.5" /> {pick("Delete Permanently", "Padam Kekal")}
           </button>
         )}
       </div>
@@ -94,9 +96,9 @@ export function RawMaterialActions({
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
               <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 flex items-center gap-2">
                 {mode === "void" ? (
-                  <><Ban className="w-4 h-4 text-amber-600" /> Void Form</>
+                  <><Ban className="w-4 h-4 text-amber-600" /> {pick("Void Form", "Batal Borang (Void)")}</>
                 ) : (
-                  <><Trash2 className="w-4 h-4 text-red-600" /> Delete Permanently</>
+                  <><Trash2 className="w-4 h-4 text-red-600" /> {pick("Delete Permanently", "Padam Kekal")}</>
                 )}
               </h3>
               <button type="button" onClick={close} disabled={busy} className="text-gray-400 hover:text-gray-700 disabled:opacity-40">
@@ -114,15 +116,19 @@ export function RawMaterialActions({
                 <p className={`text-[11px] font-bold leading-snug ${mode === "void" ? "text-amber-900" : "text-red-900"}`}>
                   {mode === "void" ? (
                     <>
-                      Record remains visible in the list marked as VOID for audit trail, and is excluded
-                      from carry forward.
-                      {linkedDoNumber && <> DO <b>{linkedDoNumber}</b> will be removed from Transfer In.</>}
+                      {pick(
+                        "Record remains visible in the list marked as VOID for audit trail, and is excluded from carry forward.",
+                        "Rekod kekal kelihatan dalam senarai bertanda BATAL untuk jejak audit, dan dikecualikan daripada baki bawa ke hadapan."
+                      )}
+                      {linkedDoNumber && <> {pick("DO", "DO")} <b>{linkedDoNumber}</b> {pick("will be removed from Transfer In.", "akan dikeluarkan daripada Pindahan Masuk.")}</>}
                     </>
                   ) : (
                     <>
-                      Record will be permanently deleted with no audit trail. Use only for test data
-                      — for operational errors, use Void instead.
-                      {linkedDoNumber && <> DO <b>{linkedDoNumber}</b> will also be deleted.</>}
+                      {pick(
+                        "Record will be permanently deleted with no audit trail. Use only for test data — for operational errors, use Void instead.",
+                        "Rekod akan dipadam secara kekal tanpa jejak audit. Guna hanya untuk data ujian — untuk kesilapan operasi, gunakan Batal (Void)."
+                      )}
+                      {linkedDoNumber && <> {pick("DO", "DO")} <b>{linkedDoNumber}</b> {pick("will also be deleted.", "juga akan dipadamkan.")}</>}
                     </>
                   )}
                 </p>
@@ -130,12 +136,12 @@ export function RawMaterialActions({
 
               {mode === "void" && (
                 <label className="block">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">Void Reason *</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">{pick("Void Reason *", "Sebab Pembatalan *")}</span>
                   <textarea
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                     rows={3}
-                    placeholder="Example: Incorrect quantity keyed in"
+                    placeholder={pick("Example: Incorrect quantity keyed in", "Contoh: Kuantiti salah dimasukkan")}
                     className="mt-1 w-full p-2 border border-gray-300 rounded-lg text-xs outline-none focus:border-amber-500"
                   />
                 </label>
@@ -151,7 +157,7 @@ export function RawMaterialActions({
                 disabled={busy}
                 className="px-4 py-2 text-xs font-black uppercase tracking-wide text-gray-600 hover:text-gray-900 disabled:opacity-40"
               >
-                Cancel
+                {pick("Cancel", "Batal")}
               </button>
               <button
                 type="button"
@@ -162,7 +168,7 @@ export function RawMaterialActions({
                 }`}
               >
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                {mode === "void" ? "Confirm Void" : "Confirm Delete"}
+                {mode === "void" ? pick("Confirm Void", "Sahkan Pembatalan") : pick("Confirm Delete", "Sahkan Padam")}
               </button>
             </div>
           </div>

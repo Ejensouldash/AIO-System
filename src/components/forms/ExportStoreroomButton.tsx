@@ -2,9 +2,11 @@
 
 import { useState } from "react"
 import { FileSpreadsheet, Loader2 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 /** Downloads the storeroom carry-forward balance as a formatted .xlsx, as at the given date. */
 export function ExportStoreroomButton({ asOf }: { asOf: string }) {
+  const { pick } = useI18n()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -19,7 +21,7 @@ export function ExportStoreroomButton({ asOf }: { asOf: string }) {
       })
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}))
-        throw new Error(payload.error || `Gagal menjana Excel (${res.status})`)
+        throw new Error(payload.error || pick(`Failed to generate Excel (${res.status})`, `Gagal menjana Excel (${res.status})`))
       }
 
       const blob = await res.blob()
@@ -32,7 +34,7 @@ export function ExportStoreroomButton({ asOf }: { asOf: string }) {
       a.remove()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      setError(e.message || "Gagal menjana Excel")
+      setError(e.message || pick("Failed to generate Excel", "Gagal menjana Excel"))
     } finally {
       setBusy(false)
     }
@@ -44,11 +46,11 @@ export function ExportStoreroomButton({ asOf }: { asOf: string }) {
         type="button"
         onClick={download}
         disabled={busy}
-        title={`Baki carry forward setakat ${asOf}`}
+        title={pick(`Carry-forward balance as of ${asOf}`, `Baki carry forward setakat ${asOf}`)}
         className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-xs font-black uppercase tracking-wide rounded-lg shadow-sm transition-colors"
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
-        {busy ? "Menjana..." : "Export Balance"}
+        {busy ? pick("Generating...", "Menjana...") : pick("Export Balance", "Eksport Baki")}
       </button>
       {error && <span className="text-[10px] font-bold text-red-600 max-w-[220px] leading-snug">{error}</span>}
     </div>

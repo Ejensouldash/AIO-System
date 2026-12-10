@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { QrCode, Search, ShieldCheck, Truck } from "lucide-react"
 import { QRScannerModal } from "@/components/forms/QRScannerModal"
 import { TactileButton } from "@/components/ui/TactileButton"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function extractCode(value: string) {
   const trimmed = value.trim()
@@ -19,13 +20,14 @@ function extractCode(value: string) {
 
 export function SecurityGateScanner() {
   const router = useRouter()
+  const { pick } = useI18n()
   const [scannerOpen, setScannerOpen] = useState(false)
   const [code, setCode] = useState("")
   const [error, setError] = useState("")
 
   function open(value: string) {
     const parsed = extractCode(value)
-    if (!parsed) return setError("Invalid QR or verification code.")
+    if (!parsed) return setError(pick("Invalid QR or verification code.", "Kod QR atau kod pengesahan tidak sah."))
     setScannerOpen(false)
     router.push(`/forms/warehouse/gatepass/security/${encodeURIComponent(parsed)}`)
   }
@@ -35,11 +37,11 @@ export function SecurityGateScanner() {
       {/* Header */}
       <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-amber-950 to-orange-950 p-7 md:p-8 text-white shadow-xl">
         <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/20 border border-amber-300/30 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-200">
-          <ShieldCheck className="h-4 w-4 text-amber-300" /> BUBBLESO2 SECURITY CHECKPOINT
+          <ShieldCheck className="h-4 w-4 text-amber-300" /> {pick("BUBBLESO2 SECURITY CHECKPOINT", "POS KESELAMATAN BUBBLESO2")}
         </div>
-        <h1 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Security Gate Control</h1>
+        <h1 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">{pick("Security Gate Control", "Kawalan Pintu Keselamatan")}</h1>
         <p className="mt-2 max-w-xl text-sm text-amber-100/80 leading-relaxed">
-          Scan Gatepass Verification QR or enter the code to inspect trucks and record Check-In or Check-Out.
+          {pick("Scan Gatepass Verification QR or enter the code to inspect trucks and record Check-In or Check-Out.", "Imbas QR Pengesahan Gatepass atau masukkan kod untuk memeriksa lori dan merekod Daftar Masuk atau Daftar Keluar.")}
         </p>
       </div>
 
@@ -50,9 +52,9 @@ export function SecurityGateScanner() {
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-md mb-3">
             <QrCode className="h-8 w-8" />
           </div>
-          <h2 className="text-lg font-black text-amber-950">Scan Using Camera</h2>
+          <h2 className="text-lg font-black text-amber-950">{pick("Scan Using Camera", "Imbas Menggunakan Kamera")}</h2>
           <p className="text-xs text-amber-800 mt-1 mb-4 max-w-xs">
-            Point phone or tablet camera at the Security Gatepass Verification QR.
+            {pick("Point phone or tablet camera at the Security Gatepass Verification QR.", "Halakan kamera telefon atau tablet pada QR Pengesahan Gatepass Keselamatan.")}
           </p>
           <TactileButton
             variant="amber"
@@ -60,7 +62,7 @@ export function SecurityGateScanner() {
             icon={<QrCode className="h-5 w-5" />}
             onClick={() => setScannerOpen(true)}
           >
-            Open Camera Scanner
+            {pick("Open Camera Scanner", "Buka Pengimbas Kamera")}
           </TactileButton>
         </div>
 
@@ -71,15 +73,15 @@ export function SecurityGateScanner() {
         >
           <div>
             <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <Search className="h-4 w-4 text-cyan-700" /> Enter Code / QR URL Manually
+              <Search className="h-4 w-4 text-cyan-700" /> {pick("Enter Code / QR URL Manually", "Masukkan Kod / URL QR Secara Manual")}
             </h2>
             <label className="mt-3 block text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Verification Code or Full Link
+              {pick("Verification Code or Full Link", "Kod Pengesahan atau Pautan Penuh")}
               <input
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 required
-                placeholder="e.g. gp_sec_abc123 or paste URL..."
+                placeholder={pick("e.g. gp_sec_abc123 or paste URL...", "cth. gp_sec_abc123 atau tampal URL...")}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm font-semibold outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100"
               />
             </label>
@@ -94,7 +96,7 @@ export function SecurityGateScanner() {
               disabled={!code.trim()}
               icon={<Search className="h-4 w-4" />}
             >
-              Find &amp; Open Gatepass
+              {pick("Find & Open Gatepass", "Cari & Buka Gatepass")}
             </TactileButton>
           </div>
         </form>
@@ -109,13 +111,13 @@ export function SecurityGateScanner() {
       {/* Security Guidance Note */}
       <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-xs text-blue-950 space-y-1.5 leading-relaxed">
         <div className="font-bold flex items-center gap-1.5 text-blue-900">
-          <Truck className="h-4 w-4 text-blue-700 shrink-0" /> Security Guard Instructions:
+          <Truck className="h-4 w-4 text-blue-700 shrink-0" /> {pick("Security Guard Instructions:", "Arahan Pengawal Keselamatan:")}
         </div>
         <p>
-          • Verify physical truck plate number and driver name against the registered Gatepass details.
+          • {pick("Verify physical truck plate number and driver name against the registered Gatepass details.", "Sahkan nombor plat lori fizikal dan nama pemandu dengan butiran Gatepass yang didaftarkan.")}
         </p>
         <p>
-          • If there is a discrepancy, enter the reason in the remarks field before confirming entry.
+          • {pick("If there is a discrepancy, enter the reason in the remarks field before confirming entry.", "Jika terdapat perbezaan, masukkan sebab dalam ruangan catatan sebelum mengesahkan kemasukan.")}
         </p>
       </div>
 

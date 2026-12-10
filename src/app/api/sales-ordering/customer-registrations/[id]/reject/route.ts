@@ -3,12 +3,14 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { canManageSalesOrderingCustomers, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { pick } = await getServerI18n()
     const access = await getSalesOrderingAccess()
     if (!access || !canManageSalesOrderingCustomers(access)) {
-      return NextResponse.json({ error: "Unauthorized. Customer management permission required." }, { status: 403 })
+      return NextResponse.json({ error: pick("Unauthorized. Customer management permission required.", "Tidak dibenarkan. Kebenaran pengurusan pelanggan diperlukan.") }, { status: 403 })
     }
 
     const { id } = await params
@@ -17,18 +19,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
 
     if (!registration) {
-      return NextResponse.json({ error: "Registration application not found." }, { status: 404 })
+      return NextResponse.json({ error: pick("Registration application not found.", "Permohonan pendaftaran tidak ditemui.") }, { status: 404 })
     }
 
     if (registration.status === "APPROVED") {
-      return NextResponse.json({ error: "This application has already been approved and cannot be rejected." }, { status: 400 })
+      return NextResponse.json({ error: pick("This application has already been approved and cannot be rejected.", "Permohonan ini telah diluluskan dan tidak boleh ditolak.") }, { status: 400 })
     }
 
     const body = await req.json().catch(() => ({}))
     const reason = body.reason ? String(body.reason).trim() : ""
 
     if (!reason) {
-      return NextResponse.json({ error: "Rejection reason is REQUIRED." }, { status: 400 })
+      return NextResponse.json({ error: pick("Rejection reason is REQUIRED.", "Sebab penolakan DIPERLUKAN.") }, { status: 400 })
     }
 
     const updated = await prisma.customerRegistration.update({
@@ -52,11 +54,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return NextResponse.json({
       success: true,
-      message: "Registration application has been rejected.",
+      message: pick("Registration application has been rejected.", "Permohonan pendaftaran telah ditolak."),
       registration: updated,
     })
   } catch (error) {
     console.error("Reject Customer Registration Error:", error)
-    return NextResponse.json({ error: "Failed to reject application." }, { status: 500 })
+    const { pick } = await getServerI18n()
+    return NextResponse.json({ error: pick("Failed to reject application.", "Gagal menolak permohonan.") }, { status: 500 })
   }
 }

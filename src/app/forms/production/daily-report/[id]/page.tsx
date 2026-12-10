@@ -14,6 +14,7 @@ import { SharePDFButton } from "@/components/ui/SharePDFButton"
 import { prisma } from "@/lib/prisma"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { Metadata } from "next"
+import { getServerI18n } from "@/lib/i18n/server"
 
 // CAP conversion constants (must stay in sync with DailyReportForm)
 const CAP_PCS_PER_BOX = 4000
@@ -96,6 +97,7 @@ export default async function ViewDailyReportPage({ params }: { params: Promise<
 async function AsyncReportContent({ id, session }: { id: string; session: any }) {
   // Read modules live from the DB, not the session JWT (which goes stale on grant)
   const access = await getAccessInfo()
+  const { pick, tStatus, formatDate } = await getServerI18n()
   const canEditApproved = !!access && hasAnyModule(access, ["DAILY_REPORT_EDIT_APPROVED"])
 
   const response = await getDailyReportById(id)
@@ -106,10 +108,10 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
         <div className="bg-white p-8 border-4 border-black text-center max-w-md w-full">
           <AlertTriangle className="h-16 w-16 mx-auto mb-4 text-red-500" />
-          <h1 className="text-2xl font-black uppercase mb-2 text-black">Report Not Found</h1>
-          <p className="text-gray-600 mb-6 font-bold">The report you are looking for does not exist or has been deleted.</p>
+          <h1 className="text-2xl font-black uppercase mb-2 text-black">{pick("Report Not Found", "Laporan Tidak Ditemui")}</h1>
+          <p className="text-gray-600 mb-6 font-bold">{pick("The report you are looking for does not exist or has been deleted.", "Laporan yang anda cari tidak wujud atau telah dipadam.")}</p>
           <Link href="/forms" className="inline-block bg-black text-white font-black uppercase tracking-widest px-6 py-3 border-b-4 border-r-4 border-transparent hover:border-black hover:bg-white hover:text-black transition-all">
-            Return to Dashboard
+            {pick("Return to Dashboard", "Kembali ke Papan Pemuka")}
           </Link>
         </div>
       </div>
@@ -177,11 +179,11 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
       <div className="w-full max-w-[210mm] mb-6 flex flex-col sm:flex-row sm:items-center justify-between print:hidden gap-4">
         <div className="flex items-center">
           <Link href="/forms" className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-black px-4 py-2 bg-white hover:bg-black hover:text-white transition-all shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px] mr-4">
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back", "Kembali")}
           </Link>
           <div className={`px-3 py-1.5 text-xs font-black uppercase border-2 flex items-center ${report.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 border-emerald-800' : report.status === 'DRAFT' ? 'bg-blue-100 text-blue-800 border-blue-800' : report.status === 'REJECTED' ? 'bg-red-100 text-red-800 border-red-800' : 'bg-yellow-100 text-yellow-800 border-yellow-800'}`}>
             {report.status === 'APPROVED' ? <CheckCircle2 className="w-4 h-4 mr-1.5"/> : report.status === 'DRAFT' ? <Save className="w-4 h-4 mr-1.5" /> : report.status === 'REJECTED' ? <AlertTriangle className="w-4 h-4 mr-1.5" /> : <AlertTriangle className="w-4 h-4 mr-1.5"/>}
-            {report.status}
+            {tStatus(report.status)}
           </div>
         </div>
 
@@ -196,7 +198,7 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
               )}
 
               <Link href={`/forms/production/daily-report/${report.id}/edit`} className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-indigo-600 text-indigo-600 px-4 py-2 bg-white hover:bg-indigo-600 hover:text-white transition-all shadow-[4px_4px_0px_0px_rgba(79,70,229,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-                Edit Report
+                {pick("Edit Report", "Sunting Laporan")}
               </Link>
             </>
           )}
@@ -236,26 +238,26 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
               {/* Row 2: Title */}
               <div className="p-4 sm:p-6 print:p-1 flex flex-col items-center justify-center text-center bg-blue-50/30 print:bg-transparent">
                 <h1 className="text-xl sm:text-2xl print:text-[14pt] font-black uppercase tracking-tighter text-black leading-tight">
-                  Daily Production Report ({report.line})
+                  {pick("Daily Production Report", "Laporan Pengeluaran Harian")} ({report.line})
                 </h1>
               </div>
 
               {/* Row 3: GMP Control Info Table */}
               <div className="flex flex-col text-xs print:text-[10pt] font-bold bg-white print:bg-transparent">
                 <div className="flex border-b-2 border-black print:border-black items-stretch">
-                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">Rec. No</div>
+                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">{pick("Rec. No", "No. Rekod")}</div>
                   <div className="p-2 sm:p-3 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">SGMP/21/DPR1</div>
                 </div>
                 <div className="flex border-b-2 border-black print:border-black items-stretch">
-                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">Issue No</div>
+                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">{pick("Issue No", "No. Isu")}</div>
                   <div className="p-2 sm:p-3 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">1/10/22</div>
                 </div>
                 <div className="flex border-b-2 border-black print:border-black items-stretch">
-                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">Rev No</div>
+                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">{pick("Rev No", "No. Semakan")}</div>
                   <div className="p-2 sm:p-3 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">4</div>
                 </div>
                 <div className="flex items-stretch">
-                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">Effective Date</div>
+                  <div className="p-2 sm:p-3 print:py-0.5 print:px-2 border-r-2 border-black print:border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">{pick("Effective Date", "Tarikh Kuat Kuasa")}</div>
                   <div className="p-2 sm:p-3 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">01/07/2026</div>
                 </div>
               </div>
@@ -263,8 +265,8 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
             
             {/* System Tag */}
             <div className="border-t-[3px] print:border-t-2 border-black print:border-black bg-gray-100 print:bg-transparent p-2 print:py-0.5 print:px-2 flex justify-between items-center text-[10px] print:text-[8pt] sm:text-xs font-black uppercase px-4 sm:px-6">
-              <span className="text-gray-500 print:text-black">Generated via Digital Operations</span>
-              <span className="text-gray-700 print:text-black bg-white print:bg-transparent print:border-none border border-gray-300 px-2 py-0.5 print:p-0">System ID: {report.id.split("-")[0]}</span>
+              <span className="text-gray-500 print:text-black">{pick("Generated via Digital Operations", "Dijana melalui Operasi Digital")}</span>
+              <span className="text-gray-700 print:text-black bg-white print:bg-transparent print:border-none border border-gray-300 px-2 py-0.5 print:p-0">{pick("System ID", "ID Sistem")}: {report.id.split("-")[0]}</span>
             </div>
           </div>
 
@@ -272,30 +274,30 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
             
             {/* Section 1: Meta */}
             <section className="print:break-inside-avoid mb-6 print:mb-2">
-              <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">1. Shift Information</h2>
+              <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">{pick("1. Shift Information", "1. Maklumat Syif")}</h2>
               <div className="grid grid-cols-2 md:grid-cols-6 print:grid-cols-6 gap-3 print:gap-2">
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Date</p>
-                  <p className="font-bold text-sm print:text-[10pt]">{new Date(report.date).toLocaleDateString('en-GB')}</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Date", "Tarikh")}</p>
+                  <p className="font-bold text-sm print:text-[10pt]">{formatDate(report.date)}</p>
                 </div>
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Time</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Time", "Masa")}</p>
                   <p className="font-bold text-sm print:text-[10pt]">{report.time || "-"}</p>
                 </div>
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Shift</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Shift", "Syif")}</p>
                   <p className="font-black text-sm print:text-[10pt] text-blue-700 print:text-black">{report.shift}</p>
                 </div>
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Line</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Line", "Barisan")}</p>
                   <p className="font-bold text-sm print:text-[10pt]">{report.line}</p>
                 </div>
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Total Manpower</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Total Manpower", "Jumlah Tenaga Kerja")}</p>
                   <p className="font-bold text-sm print:text-[10pt]">{report.totalManpower ? `${report.totalManpower} / ${report.maxTotalManpower || 10}` : "-"}</p>
                 </div>
                 <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-3 print:py-1 print:px-2">
-                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">Prepared By</p>
+                  <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5 print:mb-0">{pick("Prepared By", "Disediakan Oleh")}</p>
                   <p className="font-bold text-sm print:text-[10pt] uppercase truncate" title={report.preparedBy}>{report.preparedBy}</p>
                 </div>
               </div>
@@ -308,25 +310,25 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
               
               {/* Section 2: Production */}
               <section className="print:break-inside-avoid">
-                <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">2. Production Output</h2>
+                <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">{pick("2. Production Output", "2. Hasil Pengeluaran")}</h2>
                 <div className="space-y-3 print:space-y-1">
                 {report.noProduction ? (
                   <div className="p-4 border-2 border-dashed border-gray-400 bg-gray-50 text-center font-bold uppercase text-gray-500 rounded print:border print:bg-transparent print:text-black">
-                    No Production Run For This Shift
+                    {pick("No Production Run For This Shift", "Tiada Operasi Pengeluaran Untuk Syif Ini")}
                   </div>
                 ) : report.productions.filter((prod: any) => prod.totalBox > 0).map((prod: any) => (
                   <div key={prod.id} className="border-2 print:border border-black print:border-black bg-white print:bg-transparent print:break-inside-avoid">
                     <div className="bg-gray-100 print:bg-transparent border-b-2 print:border-b border-black print:border-black p-3 print:py-0.5 print:px-2 font-black uppercase flex justify-between items-center text-sm print:text-[10pt]">
                       <span>{prod.productType.replace('p800_', '800ml x ').replace('p425_', '425ml x ')}</span>
-                      <span className="bg-black text-white print:bg-transparent print:text-black print:border-l print:border-black px-3 print:px-1 py-1 print:py-0 text-sm print:text-[10pt]">{prod.totalBox} Box</span>
+                      <span className="bg-black text-white print:bg-transparent print:text-black print:border-l print:border-black px-3 print:px-1 py-1 print:py-0 text-sm print:text-[10pt]">{prod.totalBox} {pick("Box", "Kotak")}</span>
                     </div>
                     <div className="p-0">
                       <table className="w-full text-sm print:text-[10pt]">
                         <thead className="bg-gray-50 print:bg-gray-100 print:text-black border-b border-gray-200 print:border-black">
                           <tr>
-                            <th className="p-2 print:py-0.5 print:px-2 text-left font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">Batch No</th>
-                            <th className="p-2 print:py-0.5 print:px-2 text-center font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">Type</th>
-                            <th className="p-2 print:py-0.5 print:px-2 text-right font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">Qty</th>
+                            <th className="p-2 print:py-0.5 print:px-2 text-left font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">{pick("Batch No", "No. Kelompok")}</th>
+                            <th className="p-2 print:py-0.5 print:px-2 text-center font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">{pick("Type", "Jenis")}</th>
+                            <th className="p-2 print:py-0.5 print:px-2 text-right font-bold text-gray-500 print:text-black uppercase text-xs print:text-[9pt]">{pick("Qty", "Kuantiti")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -334,7 +336,7 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                             <tr key={b.id} className="border-b border-gray-100 print:border-black last:border-0 last:print:border-0 font-bold">
                               <td className="p-2 print:py-0.5 print:px-2 uppercase">{b.batchNo}</td>
                               <td className="p-2 print:py-0.5 print:px-2 text-center text-blue-600 print:text-black">{b.type === 'Others' ? b.otherType : b.type}</td>
-                              <td className="p-2 print:py-0.5 print:px-2 text-right">{b.qty} Box</td>
+                              <td className="p-2 print:py-0.5 print:px-2 text-right">{b.qty} {pick("Box", "Kotak")}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -347,18 +349,18 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
 
               {/* Section 3: Rejects */}
               <section className="print:break-inside-avoid">
-                <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">3. Reject Logs</h2>
+                <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">{pick("3. Reject Logs", "3. Rekod Penolakan")}</h2>
                 <div className="grid grid-cols-1 gap-6">
                   {/* Table 1: Scrap */}
                   <div>
-                    <h3 className="font-bold text-xs uppercase mb-1">REJECT</h3>
+                    <h3 className="font-bold text-xs uppercase mb-1">{pick("REJECT", "TOLAK")}</h3>
                     <table className="w-full border-2 print:border border-black print:border-black text-xs print:text-[10pt]">
                       <thead className="bg-gray-100 print:bg-gray-100 print:text-black border-b-2 print:border-b border-black print:border-black">
                         <tr>
-                          <th className="p-2 print:py-0.5 print:px-2 text-left border-r-2 print:border-r border-black print:border-black uppercase font-black">Item</th>
-                          <th className="p-2 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black print:border-black uppercase font-black">Before</th>
-                          <th className="p-2 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black print:border-black uppercase font-black">After</th>
-                          <th className="p-2 print:py-0.5 print:px-2 text-center bg-gray-200 print:bg-transparent uppercase font-black">Total</th>
+                          <th className="p-2 print:py-0.5 print:px-2 text-left border-r-2 print:border-r border-black print:border-black uppercase font-black">{pick("Item", "Item")}</th>
+                          <th className="p-2 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black print:border-black uppercase font-black">{pick("Before", "Sebelum")}</th>
+                          <th className="p-2 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black print:border-black uppercase font-black">{pick("After", "Selepas")}</th>
+                          <th className="p-2 print:py-0.5 print:px-2 text-center bg-gray-200 print:bg-transparent uppercase font-black">{pick("Total", "Jumlah")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -386,21 +388,21 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
             </div> {/* END TWO COLUMN WRAPPER */}
             {/* Section 4: Inventory */}
             <section>
-              <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-2 print:break-after-avoid">4. Inventory Summary</h2>
+              <h2 className="text-lg print:text-[12pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-2 print:break-after-avoid">{pick("4. Inventory Summary", "4. Ringkasan Inventori")}</h2>
               
               <div className="overflow-x-auto">
                 <table className="w-full table-fixed text-xs print:text-[8pt] border-collapse border-2 border-black print:border-black bg-white">
                   <thead className="bg-gray-100 print:bg-gray-100 font-black uppercase text-left border-b-2 border-black print:border-black leading-tight text-[10px] print:text-[8pt]">
                     <tr>
-                      <th className="w-[12%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>Material</th>
-                      <th className="w-[18%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>Storeroom Balance</th>
-                      <th className="w-[20%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>Transfer In (DO)</th>
-                      <th className="w-[30%] p-1.5 print:p-1 border-r-2 border-b-2 border-black align-top text-center" colSpan={2}>Usage Log</th>
-                      <th className="w-[20%] p-1.5 print:p-1 align-top" rowSpan={2}>Carry Forward</th>
+                      <th className="w-[12%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>{pick("Material", "Bahan")}</th>
+                      <th className="w-[18%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>{pick("Storeroom Balance", "Baki Stor")}</th>
+                      <th className="w-[20%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>{pick("Transfer In (DO)", "Pindahan Masuk (DO)")}</th>
+                      <th className="w-[30%] p-1.5 print:p-1 border-r-2 border-b-2 border-black align-top text-center" colSpan={2}>{pick("Usage Log", "Rekod Penggunaan")}</th>
+                      <th className="w-[20%] p-1.5 print:p-1 align-top" rowSpan={2}>{pick("Carry Forward", "Baki Dibawa Hadapan")}</th>
                     </tr>
                     <tr>
-                      <th className="w-[15%] p-1 print:p-0.5 border-r border-black bg-blue-50/50 print:bg-transparent text-center">Before</th>
-                      <th className="w-[15%] p-1 print:p-0.5 border-r-2 border-black bg-blue-50/50 print:bg-transparent text-center">After</th>
+                      <th className="w-[15%] p-1 print:p-0.5 border-r border-black bg-blue-50/50 print:bg-transparent text-center">{pick("Before", "Sebelum")}</th>
+                      <th className="w-[15%] p-1 print:p-0.5 border-r-2 border-black bg-blue-50/50 print:bg-transparent text-center">{pick("After", "Selepas")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -634,7 +636,7 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                           </td>
                         </tr>
                           <tr className="border-b-2 border-black print:border-black bg-gray-100 print:bg-transparent font-black text-[10px] print:text-[8pt]">
-                            <td className="p-2 print:p-1 border-r-2 border-black">{key === 'BOTTLE' ? 'TOTAL BAG' : key === 'LABEL' ? 'QUANTITY (ROLL)' : 'QUANTITY (PCS)'}</td>
+                            <td className="p-2 print:p-1 border-r-2 border-black">{key === 'BOTTLE' ? pick('TOTAL BAG', 'JUMLAH BEG') : key === 'LABEL' ? pick('QUANTITY (ROLL)', 'KUANTITI (GULUNG)') : pick('QUANTITY (PCS)', 'KUANTITI (UNIT)')}</td>
                             <td className="p-2 print:p-1 border-r-2 border-black align-top">
                               {Object.entries(rowTotals.storeroom).map(([keyStr, bags]) => {
                                 const [mult, labelType] = keyStr.split('|');
@@ -699,15 +701,15 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                 <div className="mt-3 print:mt-2 border-2 border-amber-600 print:border-black p-2.5 print:p-1.5 bg-amber-50/50 print:bg-transparent print:break-inside-avoid">
                   <h3 className="font-black text-xs print:text-[9pt] uppercase text-amber-900 print:text-black mb-1 flex items-center">
                     <span className="bg-amber-600 text-white print:bg-black print:text-white px-1.5 py-0.5 mr-1.5 text-[9px] print:text-[7pt] font-black">HOLD</span>
-                    Quarantine / Items On Hold
+                    {pick("Quarantine / Items On Hold", "Kuarantin / Item Dalam Hold")}
                   </h3>
                   <table className="w-full text-xs print:text-[8pt] border border-black print:border-black bg-white print:bg-transparent">
                     <thead className="bg-amber-100 print:bg-gray-100 font-black uppercase text-left border-b border-black text-[9px] print:text-[8pt]">
                       <tr>
-                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black">Material / Section</th>
-                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black">Batch No</th>
-                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black text-center">Hold Qty</th>
-                        <th className="p-1 print:py-0.5 print:px-1">Reason / Remarks</th>
+                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black">{pick("Material / Section", "Bahan / Bahagian")}</th>
+                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black">{pick("Batch No", "No. Kelompok")}</th>
+                        <th className="p-1 print:py-0.5 print:px-1 border-r border-black text-center">{pick("Hold Qty", "Kuantiti Hold")}</th>
+                        <th className="p-1 print:py-0.5 print:px-1">{pick("Reason / Remarks", "Sebab / Catatan")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -737,7 +739,7 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
             </section>
             {/* Section 5: Remarks / Downtime */}
             <section className="print:break-inside-avoid mb-4 print:mb-0">
-              <h2 className="text-lg print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">5. Remarks / Downtime</h2>
+              <h2 className="text-lg print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black print:border-black pb-1 mb-3 print:mb-1 print:break-after-avoid">{pick("5. Remarks / Downtime", "5. Catatan / Masa Henti")}</h2>
               
               {/* Breakdown Table */}
               {report.breakdowns && report.breakdowns.length > 0 && (
@@ -745,9 +747,9 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                   <table className="w-full text-xs print:text-[9pt] border-2 border-black print:border-black">
                     <thead className="bg-gray-100 print:bg-gray-100 border-b-2 border-black print:border-black">
                       <tr>
-                        <th className="p-2 print:py-1 print:px-2 text-left border-r-2 border-black uppercase font-black w-1/4">Section</th>
-                        <th className="p-2 print:py-1 print:px-2 text-center border-r-2 border-black uppercase font-black w-1/4">Downtime (Mins)</th>
-                        <th className="p-2 print:py-1 print:px-2 text-left uppercase font-black w-1/2">Reason / Remark</th>
+                        <th className="p-2 print:py-1 print:px-2 text-left border-r-2 border-black uppercase font-black w-1/4">{pick("Section", "Bahagian")}</th>
+                        <th className="p-2 print:py-1 print:px-2 text-center border-r-2 border-black uppercase font-black w-1/4">{pick("Downtime (Mins)", "Masa Henti (Minit)")}</th>
+                        <th className="p-2 print:py-1 print:px-2 text-left uppercase font-black w-1/2">{pick("Reason / Remark", "Sebab / Catatan")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -764,12 +766,12 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
               )}
 
               {/* General Remarks Box */}
-              <h3 className="font-black text-[10px] print:text-[8pt] uppercase text-gray-500 mb-1">General Remarks</h3>
+              <h3 className="font-black text-[10px] print:text-[8pt] uppercase text-gray-500 mb-1">{pick("General Remarks", "Catatan Umum")}</h3>
               <div className="bg-yellow-50 print:bg-white border-2 print:border border-yellow-200 print:border-black p-3 print:p-1.5 min-h-[40px] print:min-h-[30px] text-xs print:text-[9pt]">
                 {report.remarks ? (
                   <p className="font-bold text-yellow-900 print:text-black whitespace-pre-wrap leading-tight">{report.remarks}</p>
                 ) : (
-                  <p className="font-bold italic text-yellow-600/50 print:text-gray-400 print:text-black">No general remarks provided.</p>
+                  <p className="font-bold italic text-yellow-600/50 print:text-gray-400 print:text-black">{pick("No general remarks provided.", "Tiada catatan umum diberikan.")}</p>
                 )}
               </div>
             </section>
@@ -787,11 +789,11 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={report.preparedSignature} alt="Prepared Signature" className="max-h-24 print:max-h-12 max-w-full object-contain mb-1 print:mb-0" />
                 ) : (
-                  <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">(Signature)</span>
+                  <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">{pick("(Signature)", "(Tandatangan)")}</span>
                 )}
               </div>
               <h4 className="font-black uppercase tracking-widest text-lg print:text-[9pt] whitespace-nowrap leading-tight">{report.preparedBy}</h4>
-              <p className="text-xs print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">PREPARED BY</p>
+              <p className="text-xs print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">{pick("PREPARED BY", "DISEDIAKAN OLEH")}</p>
             </div>
 
             {/* Verified By Box */}
@@ -801,11 +803,11 @@ async function AsyncReportContent({ id, session }: { id: string; session: any })
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={report.verifiedSignature} alt="Verified Signature" className="max-h-24 print:max-h-12 max-w-full object-contain mb-1 print:mb-0" />
                 ) : (
-                  <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">(Signature)</span>
+                  <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">{pick("(Signature)", "(Tandatangan)")}</span>
                 )}
               </div>
               <h4 className="font-black uppercase tracking-widest text-lg print:text-[9pt] whitespace-nowrap leading-tight">{report.verifiedBy || "_____________________"}</h4>
-              <p className="text-xs print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">VERIFIED BY</p>
+              <p className="text-xs print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">{pick("VERIFIED BY", "DISAHKAN OLEH")}</p>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState, useEffect, useCallback } from "react"
 import { AnimatePresence, motion } from "framer-motion"
+import { useI18n } from "@/components/i18n/I18nProvider"
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -51,6 +52,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { t, tStatus } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {
@@ -142,7 +144,7 @@ export function Sidebar({
       ? [
           {
             key: "salesOrdering",
-            title: "Sales Ordering",
+            title: t("nav.salesOrdering"),
             href: "/forms/sales-ordering",
             icon: ShoppingCart,
             iconColorClass: "text-cyan-400",
@@ -151,22 +153,22 @@ export function Sidebar({
             isGroupActive: (p: string) => p.startsWith("/forms/sales-ordering"),
             items: [
               ...(canSODTab("SALES_ORDERING_DASHBOARD")
-                ? [{ label: "Dashboard", href: "/forms/sales-ordering", isActive: (p: string) => p === "/forms/sales-ordering" }]
+                ? [{ label: t("nav.dashboard"), href: "/forms/sales-ordering", isActive: (p: string) => p === "/forms/sales-ordering" }]
                 : []),
               ...(canSODTab("SALES_ORDERING_CUSTOMERS")
-                ? [{ label: "Customers", href: "/forms/sales-ordering/customers", isActive: (p: string) => p.startsWith("/forms/sales-ordering/customers") }]
+                ? [{ label: t("nav.customers"), href: "/forms/sales-ordering/customers", isActive: (p: string) => p.startsWith("/forms/sales-ordering/customers") }]
                 : []),
               ...(canSODTab("SALES_ORDERING_DOCUMENTS")
-                ? [{ label: "Documents", href: "/forms/sales-ordering/documents", isActive: (p: string) => p.startsWith("/forms/sales-ordering/documents") }]
+                ? [{ label: t("nav.documents"), href: "/forms/sales-ordering/documents", isActive: (p: string) => p.startsWith("/forms/sales-ordering/documents") }]
                 : []),
               ...(canSODTab("SALES_ORDERING_INTAKE")
-                ? [{ label: "PO Upload", href: "/forms/sales-ordering/intake", isActive: (p: string) => p.startsWith("/forms/sales-ordering/intake") }]
+                ? [{ label: t("nav.poUpload"), href: "/forms/sales-ordering/intake", isActive: (p: string) => p.startsWith("/forms/sales-ordering/intake") }]
                 : []),
               ...(canSODTab("SALES_ORDERING_CREDIT_CHECK")
-                ? [{ label: "PO-SOA Check", href: "/forms/sales-ordering/credit-check", isActive: (p: string) => p.startsWith("/forms/sales-ordering/credit-check") }]
+                ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check", isActive: (p: string) => p.startsWith("/forms/sales-ordering/credit-check") }]
                 : []),
               ...(canSODTab("SALES_ORDERING_ORDERS")
-                ? [{ label: "Sales Orders", href: "/forms/sales-ordering/orders", isActive: (p: string) => p.startsWith("/forms/sales-ordering/orders") }]
+                ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders", isActive: (p: string) => p.startsWith("/forms/sales-ordering/orders") }]
                 : []),
             ],
           },
@@ -176,7 +178,7 @@ export function Sidebar({
       ? [
           {
             key: "production",
-            title: "Production",
+            title: t("nav.production"),
             href: "/forms/dashboard",
             icon: Factory,
             iconColorClass: "text-emerald-400",
@@ -184,11 +186,11 @@ export function Sidebar({
             subActiveClass: "bg-emerald-600/30 text-emerald-300 font-bold",
             isGroupActive: (p: string) => p.startsWith("/forms/production") || p === "/forms/dashboard",
             items: [
-              { label: "Dashboard", href: "/forms/dashboard", isActive: (p: string) => p === "/forms/dashboard" },
-              { label: "Forms Home & Reports", href: "/forms/production", isActive: (p: string) => p === "/forms/production" },
-              { label: "Daily KAR Logs", href: "/forms/production/daily-report", isActive: (p: string) => p.startsWith("/forms/production/daily-report") },
-              { label: "Handover Form", href: "/forms/production/handover/new", isActive: (p: string) => p.startsWith("/forms/production/handover") },
-              { label: "Production Stock", href: "/forms/production/stock", isActive: (p: string) => p.startsWith("/forms/production/stock") },
+              { label: t("nav.dashboard"), href: "/forms/dashboard", isActive: (p: string) => p === "/forms/dashboard" },
+              { label: t("nav.formsHomeReports"), href: "/forms/production", isActive: (p: string) => p === "/forms/production" },
+              { label: t("nav.dailyKarLogs"), href: "/forms/production/daily-report", isActive: (p: string) => p.startsWith("/forms/production/daily-report") },
+              { label: t("nav.handoverForm"), href: "/forms/production/handover/new", isActive: (p: string) => p.startsWith("/forms/production/handover") },
+              { label: t("nav.productionStock"), href: "/forms/production/stock", isActive: (p: string) => p.startsWith("/forms/production/stock") },
             ],
           },
         ]
@@ -197,7 +199,7 @@ export function Sidebar({
       ? [
           {
             key: "warehouse",
-            title: "Warehouse & Logistics",
+            title: t("nav.warehouseLogistics"),
             href: "/forms/warehouse/overview",
             icon: Warehouse,
             iconColorClass: "text-amber-400",
@@ -205,18 +207,18 @@ export function Sidebar({
             subActiveClass: "bg-amber-600/30 text-amber-300 font-bold",
             isGroupActive: (p: string) => p.startsWith("/forms/warehouse"),
             items: [
-              { label: "Dashboard", href: "/forms/warehouse/overview", isActive: (p: string) => p === "/forms/warehouse/overview" },
-              { label: "Live Inventory & Transfers", href: "/forms/warehouse/dashboard", isActive: (p: string) => p === "/forms/warehouse/dashboard" },
-              { label: "Distribution Orders (DO)", href: "/forms/warehouse/distribution", isActive: (p: string) => p.startsWith("/forms/warehouse/distribution") },
+              { label: t("nav.dashboard"), href: "/forms/warehouse/overview", isActive: (p: string) => p === "/forms/warehouse/overview" },
+              { label: t("nav.liveInventoryTransfers"), href: "/forms/warehouse/dashboard", isActive: (p: string) => p === "/forms/warehouse/dashboard" },
+              { label: t("nav.distributionOrdersDo"), href: "/forms/warehouse/distribution", isActive: (p: string) => p.startsWith("/forms/warehouse/distribution") },
               {
-                label: "Gatepass Planning",
+                label: t("nav.gatepassPlanning"),
                 href: "/forms/warehouse/gatepass",
                 isActive: (p: string) =>
                   p === "/forms/warehouse/gatepass" || (p.startsWith("/forms/warehouse/gatepass") && !p.includes("/security")),
               },
-              { label: "Security Gate Scanner", href: "/forms/warehouse/gatepass/security", isActive: (p: string) => p.startsWith("/forms/warehouse/gatepass/security") },
-              { label: "Material Withdrawal", href: "/forms/warehouse/reports/raw-material", isActive: (p: string) => p.startsWith("/forms/warehouse/reports/raw-material") },
-              { label: "Quarantine & Returns", href: "/forms/warehouse/quarantine", isActive: (p: string) => p.startsWith("/forms/warehouse/quarantine") },
+              { label: t("nav.securityGateScanner"), href: "/forms/warehouse/gatepass/security", isActive: (p: string) => p.startsWith("/forms/warehouse/gatepass/security") },
+              { label: t("nav.materialWithdrawal"), href: "/forms/warehouse/reports/raw-material", isActive: (p: string) => p.startsWith("/forms/warehouse/reports/raw-material") },
+              { label: t("nav.quarantineReturns"), href: "/forms/warehouse/quarantine", isActive: (p: string) => p.startsWith("/forms/warehouse/quarantine") },
             ],
           },
         ]
@@ -225,7 +227,7 @@ export function Sidebar({
       ? [
           {
             key: "fms",
-            title: "Facilities Maintenance",
+            title: t("nav.facilitiesMaintenance"),
             href: fmsEntryHref,
             icon: Wrench,
             iconColorClass: "text-sky-400",
@@ -236,7 +238,7 @@ export function Sidebar({
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
                 ? [
                     {
-                      label: "FMS Work Request",
+                      label: t("nav.fmsWorkRequest"),
                       href: "/forms/maintenance/tickets",
                       isActive: (p: string) =>
                         p.startsWith("/forms/maintenance/tickets") &&
@@ -246,14 +248,14 @@ export function Sidebar({
                   ]
                 : []),
               {
-                label: "Service Request",
+                label: t("nav.serviceRequest"),
                 href: "/forms/maintenance/tickets/service-requests",
                 isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/service-requests"),
               },
               ...(hasAnyAccess(["MAINTENANCE_DASHBOARD", "MAINTENANCE_TICKETS_MANAGE"])
                 ? [
                     {
-                      label: "FMS Inventory",
+                      label: t("nav.fmsInventory"),
                       href: "/forms/maintenance/dashboard",
                       isActive: (p: string) => p.startsWith("/forms/maintenance/dashboard"),
                     },
@@ -262,7 +264,7 @@ export function Sidebar({
               ...(hasAccess("MAINTENANCE_ASSETS")
                 ? [
                     {
-                      label: "FMS Asset",
+                      label: t("nav.fmsAsset"),
                       href: "/forms/maintenance/assets",
                       isActive: (p: string) => p.startsWith("/forms/maintenance/assets"),
                     },
@@ -271,7 +273,7 @@ export function Sidebar({
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
                 ? [
                     {
-                      label: "Email Alerts & Outbox",
+                      label: t("nav.emailAlertsOutbox"),
                       href: "/forms/maintenance/tickets/notifications",
                       isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/notifications"),
                     },
@@ -285,7 +287,7 @@ export function Sidebar({
       ? [
           {
             key: "assets",
-            title: "Assets",
+            title: t("nav.assets"),
             href: "/dashboard/assets",
             icon: Package,
             iconColorClass: "text-teal-400",
@@ -293,16 +295,16 @@ export function Sidebar({
             subActiveClass: "bg-teal-600/30 text-teal-300 font-bold",
             isGroupActive: (p: string) => p.startsWith("/dashboard/assets"),
             items: [
-              { label: "Dashboard", href: "/dashboard/assets", isActive: (p: string) => p === "/dashboard/assets" },
-              { label: "Master List", href: "/dashboard/assets/list", isActive: (p: string) => p.startsWith("/dashboard/assets/list") },
-              { label: "Add Asset", href: "/dashboard/assets/new", isActive: (p: string) => p.startsWith("/dashboard/assets/new") },
-              { label: "Scan QR & Audit", href: "/dashboard/assets/audit", isActive: (p: string) => p.startsWith("/dashboard/assets/audit") },
+              { label: t("nav.dashboard"), href: "/dashboard/assets", isActive: (p: string) => p === "/dashboard/assets" },
+              { label: t("nav.masterList"), href: "/dashboard/assets/list", isActive: (p: string) => p.startsWith("/dashboard/assets/list") },
+              { label: t("nav.addAsset"), href: "/dashboard/assets/new", isActive: (p: string) => p.startsWith("/dashboard/assets/new") },
+              { label: t("nav.scanQrAudit"), href: "/dashboard/assets/audit", isActive: (p: string) => p.startsWith("/dashboard/assets/audit") },
               {
-                label: "Print QR Stickers",
+                label: t("nav.printQrStickers"),
                 href: "/dashboard/assets/qr",
                 isActive: (p: string) => p.startsWith("/dashboard/assets/qr") || p.startsWith("/dashboard/assets/print-qr"),
               },
-              { label: "Asset Report", href: "/dashboard/assets/report", isActive: (p: string) => p.startsWith("/dashboard/assets/report") },
+              { label: t("nav.assetReport"), href: "/dashboard/assets/report", isActive: (p: string) => p.startsWith("/dashboard/assets/report") },
             ],
           },
         ]
@@ -319,8 +321,8 @@ export function Sidebar({
               A
             </div>
             <div>
-              <h1 className="font-black text-base tracking-tight text-white">AIO System</h1>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Operations</p>
+              <h1 className="font-black text-base tracking-tight text-white">{t("common.brandName")}</h1>
+              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">{t("common.brandSub")}</p>
             </div>
           </div>
         ) : (
@@ -335,7 +337,7 @@ export function Sidebar({
           <button
             onClick={onMobileClose}
             className="md:hidden text-slate-400 hover:text-white p-1 rounded-md"
-            aria-label="Close Sidebar"
+            aria-label={t("nav.closeSidebar")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -355,11 +357,11 @@ export function Sidebar({
               ? "bg-cyan-600 text-white shadow-sm"
               : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
           }`}
-          title="Control Tower"
+          title={t("nav.controlTower")}
         >
           <span className="flex items-center gap-3 min-w-0">
             <LayoutDashboard className="h-5 w-5 shrink-0" />
-            {!isCollapsed && <span className="truncate">Control Tower</span>}
+            {!isCollapsed && <span className="truncate">{t("nav.controlTower")}</span>}
           </span>
           {!isCollapsed && isPending("/dashboard") && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
@@ -493,11 +495,11 @@ export function Sidebar({
                 ? "bg-cyan-600 text-white shadow-sm"
                 : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
             }`}
-            title="User Management"
+            title={t("nav.userManagement")}
           >
             <span className="flex items-center gap-3 min-w-0">
               <Users className="h-5 w-5 shrink-0" />
-              {!isCollapsed && <span className="truncate">User Management</span>}
+              {!isCollapsed && <span className="truncate">{t("nav.userManagement")}</span>}
             </span>
             {!isCollapsed && isPending("/users") && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
@@ -516,11 +518,11 @@ export function Sidebar({
               ? "bg-cyan-600 text-white shadow-sm"
               : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
           }`}
-          title="Settings"
+          title={t("nav.settings")}
         >
           <span className="flex items-center gap-3 min-w-0">
             <Settings className="h-5 w-5 shrink-0" />
-            {!isCollapsed && <span className="truncate">Settings</span>}
+            {!isCollapsed && <span className="truncate">{t("nav.settings")}</span>}
           </span>
           {!isCollapsed && isPending("/settings") && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
@@ -536,8 +538,8 @@ export function Sidebar({
           </div>
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate">{user?.name || "Operational Staff"}</p>
-              <p className="text-[10px] text-cyan-400 font-semibold truncate">{user?.role || "STAFF"}</p>
+              <p className="text-xs font-bold text-white truncate">{user?.name || t("common.operationalStaff")}</p>
+              <p className="text-[10px] text-cyan-400 font-semibold truncate">{tStatus(user?.role || "STAFF")}</p>
             </div>
           )}
         </div>

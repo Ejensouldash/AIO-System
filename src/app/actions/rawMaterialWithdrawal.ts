@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { logUserAction } from "./audit"
+import { getServerI18n } from "@/lib/i18n/server"
 import {
   getLiveWarehouseStock,
   createWithdrawal,
@@ -28,8 +29,9 @@ const ALLOWED = ["WAREHOUSE", "RAW_MATERIAL_WITHDRAWAL"]
 
 async function guard() {
   const access = await getAccessInfo()
-  if (!access) return { ok: false as const, error: "Unauthorized" }
-  if (!hasAnyModule(access, ALLOWED)) return { ok: false as const, error: "Tiada kebenaran untuk merekod pengeluaran" }
+  const { pick } = await getServerI18n()
+  if (!access) return { ok: false as const, error: pick("Unauthorized", "Tiada kebenaran") }
+  if (!hasAnyModule(access, ALLOWED)) return { ok: false as const, error: pick("You do not have permission to record withdrawals", "Tiada kebenaran untuk merekod pengeluaran") }
   return { ok: true as const, access }
 }
 
@@ -106,12 +108,16 @@ export async function checkWithdrawalVoidable(id: string) {
     return { success: true as const, ...(await getWithdrawalVoidability(id)) }
   } catch (error: any) {
     console.error("Failed to check withdrawal voidability:", error)
+    const { pick } = await getServerI18n()
     return {
       success: false as const,
       error: error.message,
       voidable: false,
       reason: null,
-      detail: `Tidak dapat menyemak status pengeluaran: ${error.message}. Muat semula halaman.`,
+      detail: pick(
+        `Unable to verify withdrawal status: ${error.message}. Please refresh the page.`,
+        `Tidak dapat menyemak status pengeluaran: ${error.message}. Muat semula halaman.`
+      ),
       blockedBy: [] as string[],
     }
   }

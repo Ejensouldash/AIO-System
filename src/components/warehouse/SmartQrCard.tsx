@@ -3,6 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react"
 import { Check, Copy, ExternalLink, QrCode } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function SmartQrCard({
   path,
@@ -15,6 +16,7 @@ export function SmartQrCard({
   reference: string
   compact?: boolean
 }) {
+  const { pick } = useI18n()
   const origin = useSyncExternalStore(
     () => () => undefined,
     () => window.location.origin,
@@ -43,14 +45,14 @@ export function SmartQrCard({
       </div>
       {!compact && (
         <>
-          <p className="mt-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">Scan for live record</p>
+          <p className="mt-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">{pick("Scan for live record", "Imbas untuk rekod semasa")}</p>
           <div className="mt-3 grid grid-cols-2 gap-2 print:hidden">
             <button onClick={copy} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-50">
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy Link"}
+              {copied ? pick("Copied", "Disalin") : pick("Copy Link", "Salin Pautan")}
             </button>
             <a href={path} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white">
-              Open <ExternalLink className="h-3.5 w-3.5" />
+              {pick("Open", "Buka")} <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
         </>

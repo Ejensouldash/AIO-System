@@ -27,6 +27,7 @@ import {
   MaintenanceTicketType 
 } from "@prisma/client"
 import { getActiveMaintenanceNotificationEmails } from "./maintenance-notifications"
+import { getServerI18n } from "@/lib/i18n/server"
 import crypto from "node:crypto"
 
 function getBaseUrl(): string {
@@ -48,14 +49,15 @@ export async function extractMaintenancePdfAction(formData: FormData): Promise<{
   pdfSize?: number
   error?: string
 }> {
+  const { pick } = await getServerI18n()
   try {
     const file = formData.get("pdfFile") as File | null
     if (!file || file.size === 0) {
-      return { success: false, error: "No PDF file provided." }
+      return { success: false, error: pick("No PDF file provided.", "Tiada fail PDF disediakan.") }
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      return { success: false, error: "File exceeds 15MB limit." }
+      return { success: false, error: pick("File exceeds 15MB limit.", "Fail melebihi had 15MB.") }
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -77,7 +79,7 @@ export async function extractMaintenancePdfAction(formData: FormData): Promise<{
     console.error("extractMaintenancePdfAction error:", err)
     return {
       success: false,
-      error: err.message || "Failed to extract maintenance request from PDF.",
+      error: err.message || pick("Failed to extract maintenance request from PDF.", "Gagal mengekstrak permintaan penyelenggaraan daripada PDF."),
     }
   }
 }
@@ -86,10 +88,11 @@ export async function extractMaintenancePdfAction(formData: FormData): Promise<{
  * Public work request submission (QR01 Portal)
  */
 export async function publicCreateMaintenanceTicket(formData: FormData) {
+  const { pick } = await getServerI18n()
   // Honeypot bot protection
   const honeypot = (formData.get("hp_website") as string) || (formData.get("company_website_url") as string) || ""
   if (honeypot) {
-    return { success: true, message: "Work request submitted successfully." }
+    return { success: true, message: pick("Work request submitted successfully.", "Permintaan kerja berjaya dihantar.") }
   }
 
   const title = (formData.get("title") as string)?.trim()
@@ -103,7 +106,13 @@ export async function publicCreateMaintenanceTicket(formData: FormData) {
   const requesterEmail = (formData.get("requesterEmail") as string)?.trim().toLowerCase() || null
 
   if (!title || !location || !requesterName || !requesterPhone) {
-    return { success: false, error: "Please fill in all required fields (Name, Phone, Location, and Work Description)." }
+    return {
+      success: false,
+      error: pick(
+        "Please fill in all required fields (Name, Phone, Location, and Work Description).",
+        "Sila isi semua medan wajib (Nama, Telefon, Lokasi, dan Keterangan Kerja)."
+      ),
+    }
   }
 
   if (
@@ -114,7 +123,13 @@ export async function publicCreateMaintenanceTicket(formData: FormData) {
     (specificArea && specificArea.length > 200) ||
     (reasonOfWork && reasonOfWork.length > 5000)
   ) {
-    return { success: false, error: "One or more input fields exceed the maximum allowable limit." }
+    return {
+      success: false,
+      error: pick(
+        "One or more input fields exceed the maximum allowable limit.",
+        "Satu atau lebih medan input melebihi had maksimum yang dibenarkan."
+      ),
+    }
   }
 
   // Secure token for private requester status & acceptance
@@ -274,7 +289,7 @@ export async function publicCreateMaintenanceTicket(formData: FormData) {
     }
   } catch (err: any) {
     console.error("publicCreateMaintenanceTicket error:", err)
-    return { success: false, error: err.message || "Failed to submit work request." }
+    return { success: false, error: err.message || pick("Failed to submit work request.", "Gagal menghantar permintaan kerja.") }
   }
 }
 
@@ -282,8 +297,9 @@ export async function publicCreateMaintenanceTicket(formData: FormData) {
  * Authenticated staff work request submission
  */
 export async function createMaintenanceTicket(formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session) return { success: false, error: "Unauthorized. Please log in." }
+  if (!session) return { success: false, error: pick("Unauthorized. Please log in.", "Tidak dibenarkan. Sila log masuk.") }
 
   const title = (formData.get("title") as string)?.trim()
   const reasonOfWork = (formData.get("reasonOfWork") as string)?.trim() || null
@@ -296,7 +312,7 @@ export async function createMaintenanceTicket(formData: FormData) {
   const requesterEmail = (formData.get("requesterEmail") as string)?.trim().toLowerCase() || session.user.email?.toLowerCase() || null
 
   if (!title || !location) {
-    return { success: false, error: "Work description and location are required." }
+    return { success: false, error: pick("Work description and location are required.", "Keterangan kerja dan lokasi diperlukan.") }
   }
 
   const requesterToken = crypto.randomBytes(16).toString("hex")
@@ -449,7 +465,7 @@ export async function createMaintenanceTicket(formData: FormData) {
     return { success: true, ticketId: ticket.id, ticketNumber: ticket.ticketNumber, logNumber: formattedLog }
   } catch (err: any) {
     console.error("createMaintenanceTicket error:", err)
-    return { success: false, error: err.message || "Failed to submit work request." }
+    return { success: false, error: err.message || pick("Failed to submit work request.", "Gagal menghantar permintaan kerja.") }
   }
 }
 
@@ -458,17 +474,30 @@ export async function createMaintenanceTicket(formData: FormData) {
  * Explicitly acknowledges the ticket, starts the SLA clock, and sets target dateline.
  */
 export async function acknowledgeMaintenanceTicket(id: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. MAINTENANCE_TICKETS_MANAGE permission required." }
+    return {
+      success: false,
+      error: pick(
+        "Unauthorized. MAINTENANCE_TICKETS_MANAGE permission required.",
+        "Tidak dibenarkan. Kebenaran MAINTENANCE_TICKETS_MANAGE diperlukan."
+      ),
+    }
   }
 
   const agree = formData.get("agree") === "true" || formData.get("agree") === "on"
   if (!agree) {
-    return { success: false, error: "You must check the agreement box to formally acknowledge accountability." }
+    return {
+      success: false,
+      error: pick(
+        "You must check the agreement box to formally acknowledge accountability.",
+        "Anda mesti menandakan kotak persetujuan untuk mengakui tanggungjawab secara rasmi."
+      ),
+    }
   }
 
   const customDeadlineStr = (formData.get("targetDateline") as string)?.trim() || null
@@ -479,9 +508,15 @@ export async function acknowledgeMaintenanceTicket(id: string, formData: FormDat
     where: { id },
   })
 
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
   if (ticket.status !== "OPEN") {
-    return { success: false, error: `Ticket cannot be acknowledged from current status: ${ticket.status}` }
+    return {
+      success: false,
+      error: pick(
+        `Ticket cannot be acknowledged from current status: ${ticket.status}`,
+        `Tiket tidak boleh diakui daripada status semasa: ${ticket.status}`
+      ),
+    }
   }
 
   const validPriorities: MaintenanceTicketPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"]
@@ -568,7 +603,7 @@ export async function acknowledgeMaintenanceTicket(id: string, formData: FormDat
     return { success: true }
   } catch (err: any) {
     console.error("acknowledgeMaintenanceTicket error:", err)
-    return { success: false, error: err.message || "Failed to acknowledge ticket." }
+    return { success: false, error: err.message || pick("Failed to acknowledge ticket.", "Gagal mengakui tiket.") }
   }
 }
 
@@ -576,12 +611,19 @@ export async function acknowledgeMaintenanceTicket(id: string, formData: FormDat
  * Update Maintenance Ticket Classification (Category and/or Priority)
  */
 export async function updateMaintenanceTicketClassification(id: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. MAINTENANCE_TICKETS_MANAGE permission required." }
+    return {
+      success: false,
+      error: pick(
+        "Unauthorized. MAINTENANCE_TICKETS_MANAGE permission required.",
+        "Tidak dibenarkan. Kebenaran MAINTENANCE_TICKETS_MANAGE diperlukan."
+      ),
+    }
   }
 
   const rawTicketType = (formData.get("ticketType") as string)?.toUpperCase()
@@ -594,14 +636,14 @@ export async function updateMaintenanceTicketClassification(id: string, formData
   const priority = validPriorities.includes(rawPriority as any) ? (rawPriority as MaintenanceTicketPriority) : undefined
 
   if (!ticketType && !priority) {
-    return { success: false, error: "No valid category or priority provided." }
+    return { success: false, error: pick("No valid category or priority provided.", "Tiada kategori atau keutamaan yang sah disediakan.") }
   }
 
   const ticket = await prisma.maintenanceTicket.findUnique({
     where: { id },
   })
 
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   try {
     const updated = await prisma.maintenanceTicket.update({
@@ -626,7 +668,7 @@ export async function updateMaintenanceTicketClassification(id: string, formData
     return { success: true, ticket: { ticketType: updated.ticketType, priority: updated.priority } }
   } catch (err: any) {
     console.error("updateMaintenanceTicketClassification error:", err)
-    return { success: false, error: err.message || "Failed to update classification." }
+    return { success: false, error: err.message || pick("Failed to update classification.", "Gagal mengemas kini klasifikasi.") }
   }
 }
 
@@ -634,12 +676,13 @@ export async function updateMaintenanceTicketClassification(id: string, formData
  * Assign Technician or External Contractor
  */
 export async function assignMaintenanceTicket(id: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   const assigneeType = formData.get("assigneeType") as string // "INTERNAL" or "CONTRACTOR"
@@ -654,7 +697,7 @@ export async function assignMaintenanceTicket(id: string, formData: FormData) {
     include: { assignee: { select: { id: true, name: true, email: true } } },
   })
 
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   let contractorToken = ticket.contractorToken
   if (assigneeType === "CONTRACTOR" && !contractorToken) {
@@ -666,7 +709,7 @@ export async function assignMaintenanceTicket(id: string, formData: FormData) {
   let assignedTargetEmail: string | null = null
 
   if (assigneeType === "INTERNAL") {
-    if (!assigneeId) return { success: false, error: "Please select an internal technician." }
+    if (!assigneeId) return { success: false, error: pick("Please select an internal technician.", "Sila pilih juruteknik dalaman.") }
     const assignedUser = await prisma.user.findUnique({
       where: { id: assigneeId },
       select: { name: true, email: true },
@@ -674,7 +717,7 @@ export async function assignMaintenanceTicket(id: string, formData: FormData) {
     finalAssigneeName = assignedUser?.name || null
     assignedTargetEmail = assignedUser?.email || null
   } else {
-    if (!assigneeName) return { success: false, error: "Please provide the external contractor/vendor name." }
+    if (!assigneeName) return { success: false, error: pick("Please provide the external contractor/vendor name.", "Sila nyatakan nama kontraktor/vendor luaran.") }
     finalAssigneeId = null
     assignedTargetEmail = contractorEmail
   }
@@ -738,7 +781,7 @@ export async function assignMaintenanceTicket(id: string, formData: FormData) {
     return { success: true }
   } catch (err: any) {
     console.error("assignMaintenanceTicket error:", err)
-    return { success: false, error: err.message || "Failed to assign ticket." }
+    return { success: false, error: err.message || pick("Failed to assign ticket.", "Gagal menugaskan tiket.") }
   }
 }
 
@@ -746,18 +789,25 @@ export async function assignMaintenanceTicket(id: string, formData: FormData) {
  * Resend Work Order Assignment Notification to Assigned Technician / Contractor
  */
 export async function resendTechnicianNotification(ticketId: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const ticket = await prisma.maintenanceTicket.findUnique({
     where: { id: ticketId },
     include: { assignee: { select: { email: true, name: true } } },
   })
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   const targetEmail = ticket.contractorEmail || ticket.assignee?.email
   if (!targetEmail) {
-    return { success: false, error: "No email address found for the assigned technician or contractor." }
+    return {
+      success: false,
+      error: pick(
+        "No email address found for the assigned technician or contractor.",
+        "Tiada alamat e-mel ditemui bagi juruteknik atau kontraktor yang ditugaskan."
+      ),
+    }
   }
 
   try {
@@ -787,7 +837,7 @@ export async function resendTechnicianNotification(ticketId: string) {
     return { success: true }
   } catch (err: any) {
     console.error("resendTechnicianNotification error:", err)
-    return { success: false, error: err.message || "Failed to resend notification." }
+    return { success: false, error: err.message || pick("Failed to resend notification.", "Gagal menghantar semula notifikasi.") }
   }
 }
 
@@ -795,13 +845,14 @@ export async function resendTechnicianNotification(ticketId: string) {
  * Mobile Technician / Contractor Action: Start Work
  */
 export async function technicianStartWork(id: string, contractorToken?: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
   const ticket = await prisma.maintenanceTicket.findUnique({ where: { id } })
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   // Verify access: internal user or contractor token
   if (!session?.user?.id && (!contractorToken || ticket.contractorToken !== contractorToken)) {
-    return { success: false, error: "Unauthorized access." }
+    return { success: false, error: pick("Unauthorized access.", "Akses tidak dibenarkan.") }
   }
 
   const actorName = session?.user?.name || ticket.assigneeName || "Technician"
@@ -828,7 +879,7 @@ export async function technicianStartWork(id: string, contractorToken?: string) 
     revalidatePath(`/maintenance/work/${id}`)
     return { success: true }
   } catch (err: any) {
-    return { success: false, error: err.message || "Failed to start work." }
+    return { success: false, error: err.message || pick("Failed to start work.", "Gagal memulakan kerja.") }
   }
 }
 
@@ -841,19 +892,20 @@ export async function uploadTechnicianPhoto(
   formData: FormData,
   contractorToken?: string
 ) {
+  const { pick } = await getServerI18n()
   const session = await auth()
   const ticket = await prisma.maintenanceTicket.findUnique({ where: { id: ticketId } })
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   if (!session?.user?.id && (!contractorToken || ticket.contractorToken !== contractorToken)) {
-    return { success: false, error: "Unauthorized access." }
+    return { success: false, error: pick("Unauthorized access.", "Akses tidak dibenarkan.") }
   }
 
   const file = formData.get("photo") as File | null
   const caption = (formData.get("caption") as string)?.trim() || null
 
-  if (!file || file.size === 0) return { success: false, error: "No photo selected." }
-  if (file.size > 10 * 1024 * 1024) return { success: false, error: "File exceeds 10MB limit." }
+  if (!file || file.size === 0) return { success: false, error: pick("No photo selected.", "Tiada foto dipilih.") }
+  if (file.size > 10 * 1024 * 1024) return { success: false, error: pick("File exceeds 10MB limit.", "Fail melebihi had 10MB.") }
 
   const actorName = session?.user?.name || ticket.assigneeName || "Technician"
 
@@ -891,7 +943,7 @@ export async function uploadTechnicianPhoto(
     return { success: true, photo }
   } catch (err: any) {
     console.error("uploadTechnicianPhoto error:", err)
-    return { success: false, error: err.message || "Failed to upload photo." }
+    return { success: false, error: err.message || pick("Failed to upload photo.", "Gagal memuat naik foto.") }
   }
 }
 
@@ -899,16 +951,17 @@ export async function uploadTechnicianPhoto(
  * Mobile Technician / Contractor Action: Submit Completed Work
  */
 export async function technicianSubmitWork(id: string, formData: FormData, contractorToken?: string) {
+  const { pick } = await getServerI18n()
   const session = await auth()
   const ticket = await prisma.maintenanceTicket.findUnique({
     where: { id },
     include: { photos: true },
   })
 
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   if (!session?.user?.id && (!contractorToken || ticket.contractorToken !== contractorToken)) {
-    return { success: false, error: "Unauthorized access." }
+    return { success: false, error: pick("Unauthorized access.", "Akses tidak dibenarkan.") }
   }
 
   const rootCause = (formData.get("rootCause") as string)?.trim() || null
@@ -916,7 +969,7 @@ export async function technicianSubmitWork(id: string, formData: FormData, contr
   const signature = (formData.get("signature") as string)?.trim() || null
 
   if (!resolution) {
-    return { success: false, error: "Technical resolution summary is mandatory." }
+    return { success: false, error: pick("Technical resolution summary is mandatory.", "Ringkasan penyelesaian teknikal adalah wajib.") }
   }
 
   // Validate Photo Evidence: Must have BEFORE and AFTER photos
@@ -926,7 +979,10 @@ export async function technicianSubmitWork(id: string, formData: FormData, contr
   if (!hasBefore || !hasAfter) {
     return {
       success: false,
-      error: "Mandatory photographic evidence missing. You must upload at least one BEFORE photo and one AFTER photo before submitting completion.",
+      error: pick(
+        "Mandatory photographic evidence missing. You must upload at least one BEFORE photo and one AFTER photo before submitting completion.",
+        "Bukti bergambar wajib tiada. Anda mesti memuat naik sekurang-kurangnya satu foto SEBELUM dan satu foto SELEPAS sebelum menghantar penyiapan."
+      ),
     }
   }
 
@@ -994,7 +1050,7 @@ export async function technicianSubmitWork(id: string, formData: FormData, contr
     return { success: true }
   } catch (err: any) {
     console.error("technicianSubmitWork error:", err)
-    return { success: false, error: err.message || "Failed to submit completed work." }
+    return { success: false, error: err.message || pick("Failed to submit completed work.", "Gagal menghantar kerja yang telah siap.") }
   }
 }
 
@@ -1008,11 +1064,12 @@ export async function verifyMaintenanceWork(
   feedback?: string,
   signature?: string
 ) {
+  const { pick } = await getServerI18n()
   const ticket = await prisma.maintenanceTicket.findUnique({ where: { id } })
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   if (ticket.requesterToken !== token) {
-    return { success: false, error: "Invalid or expired verification token." }
+    return { success: false, error: pick("Invalid or expired verification token.", "Token pengesahan tidak sah atau telah tamat tempoh.") }
   }
 
   const now = new Date()
@@ -1062,7 +1119,7 @@ export async function verifyMaintenanceWork(
     revalidatePath(`/forms/maintenance/tickets/${id}`)
     return { success: true }
   } catch (err: any) {
-    return { success: false, error: err.message || "Failed to record verification." }
+    return { success: false, error: err.message || pick("Failed to record verification.", "Gagal merekodkan pengesahan.") }
   }
 }
 
@@ -1070,12 +1127,13 @@ export async function verifyMaintenanceWork(
  * Atomic Cost Finalization (Materials & Labour)
  */
 export async function updateMaintenanceCosts(id: string, costsData: any[]) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   try {
@@ -1083,7 +1141,7 @@ export async function updateMaintenanceCosts(id: string, costsData: any[]) {
       where: { id },
       select: { id: true, ticketNumber: true, title: true },
     })
-    if (!ticket) return { success: false, error: "Ticket not found." }
+    if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
     const formattedLog = `FMS-MT-${ticket.ticketNumber.toString().padStart(4, "0")}`
 
@@ -1176,7 +1234,7 @@ export async function updateMaintenanceCosts(id: string, costsData: any[]) {
     return { success: true }
   } catch (err: any) {
     console.error("updateMaintenanceCosts error:", err)
-    return { success: false, error: err.message || "Failed to update costs." }
+    return { success: false, error: err.message || pick("Failed to update costs.", "Gagal mengemas kini kos.") }
   }
 }
 
@@ -1184,12 +1242,13 @@ export async function updateMaintenanceCosts(id: string, costsData: any[]) {
  * Administrative Closure & Combined Job Sheet / Billing Memo PDF Generation
  */
 export async function closeMaintenanceTicket(id: string, formData: FormData) {
+  const { pick } = await getServerI18n()
   const session = await auth()
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+  if (!session?.user?.id) return { success: false, error: pick("Unauthorized", "Tidak dibenarkan") }
 
   const access = await getAccessInfo()
   if (!access || (!access.isSuperAdmin && !hasAnyModule(access, ["MAINTENANCE_TICKETS_MANAGE"]))) {
-    return { success: false, error: "Unauthorized. Insufficient permissions." }
+    return { success: false, error: pick("Unauthorized. Insufficient permissions.", "Tidak dibenarkan. Kebenaran tidak mencukupi.") }
   }
 
   const closingRemarks = (formData.get("closingRemarks") as string)?.trim() || null
@@ -1200,7 +1259,7 @@ export async function closeMaintenanceTicket(id: string, formData: FormData) {
     include: { costs: true },
   })
 
-  if (!ticket) return { success: false, error: "Ticket not found." }
+  if (!ticket) return { success: false, error: pick("Ticket not found.", "Tiket tidak ditemui.") }
 
   const now = new Date()
   const jobSheetNumber = `BO2-MJS-${ticket.ticketNumber.toString().padStart(4, "0")}`
@@ -1243,7 +1302,7 @@ export async function closeMaintenanceTicket(id: string, formData: FormData) {
     return { success: true, jobSheetNumber, pdfUrl }
   } catch (err: any) {
     console.error("closeMaintenanceTicket error:", err)
-    return { success: false, error: err.message || "Failed to close ticket." }
+    return { success: false, error: err.message || pick("Failed to close ticket.", "Gagal menutup tiket.") }
   }
 }
 

@@ -7,6 +7,7 @@ import { TransferInForm } from "@/components/forms/TransferInForm"
 import { getTransferInById } from "@/app/actions/transferIn"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
 import { systemDoSource } from "@/lib/warehouse/systemDo"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const metadata = {
   title: "Edit Delivery Order (Transfer In)",
@@ -21,6 +22,7 @@ export default async function EditTransferInPage({
   if (!session) redirect("/login")
 
   const resolvedParams = await params
+  const { pick } = await getServerI18n()
   const { id } = resolvedParams
   
   const result = await getTransferInById(id)
@@ -28,9 +30,9 @@ export default async function EditTransferInPage({
   if (!result.success || !result.data) {
     return (
       <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center justify-center">
-        <h1 className="text-2xl font-bold text-red-600 mb-4">Transfer In Not Found</h1>
+        <h1 className="text-2xl font-bold text-red-600 mb-4">{pick("Transfer In Not Found", "Pindahan Masuk Tidak Ditemui")}</h1>
         <Link href="/forms/production/transfer-in/history" className="text-emerald-600 hover:underline">
-          Return to History
+          {pick("Return to History", "Kembali ke Sejarah")}
         </Link>
       </div>
     )
@@ -44,27 +46,27 @@ export default async function EditTransferInPage({
   if (doSource) {
     const origin =
       doSource === "DRM"
-        ? { label: "Daily Raw Material (Warehouse) Form", href: "/forms/warehouse/reports/raw-material" }
-        : { label: "Material Withdrawal Record", href: "/forms/warehouse/reports/raw-material/withdraw" }
+        ? { label: pick("Daily Raw Material (Warehouse) Form", "Borang Bahan Mentah Harian (Gudang)"), href: "/forms/warehouse/reports/raw-material" }
+        : { label: pick("Material Withdrawal Record", "Rekod Pengeluaran Bahan"), href: "/forms/warehouse/reports/raw-material/withdraw" }
 
     return (
       <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center justify-center">
         <div className="bg-white p-8 rounded-xl shadow-sm text-center max-w-lg border-l-4 border-amber-500">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">System-Generated DO</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{pick("System-Generated DO", "DO Dijana Sistem")}</h1>
           <p className="text-gray-600 mb-2">
-            <span className="font-bold">{transfer.doNumber}</span> is automatically generated from{" "}
-            {origin.label} and cannot be modified here.
+            <span className="font-bold">{transfer.doNumber}</span> {pick("is automatically generated from", "dijana secara automatik daripada")}{" "}
+            {origin.label} {pick("and cannot be modified here.", "dan tidak boleh diubah di sini.")}
           </p>
           <p className="text-sm text-gray-500 mb-6">
-            If the quantity or date is incorrect, update the source record — this DO will synchronize
-            automatically. Editing it here creates inventory balance mismatches between warehouse and production.
+            {pick("If the quantity or date is incorrect, update the source record — this DO will synchronize", "Jika kuantiti atau tarikh tidak tepat, kemas kini rekod asal — DO ini akan diselaras")}
+            {pick("automatically. Editing it here creates inventory balance mismatches between warehouse and production.", "secara automatik. Menyuntingnya di sini akan menyebabkan ketidakpadanan baki inventori antara gudang dan pengeluaran.")}
           </p>
           <div className="flex gap-4 justify-center">
             <Link href={origin.href} className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-emerald-700 transition-colors">
-              Open Original Record
+              {pick("Open Original Record", "Buka Rekod Asal")}
             </Link>
             <Link href={`/forms/production/transfer-in/${id}`} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-bold hover:bg-gray-300 transition-colors">
-              View Only
+              {pick("View Only", "Lihat Sahaja")}
             </Link>
           </div>
         </div>
@@ -85,16 +87,16 @@ export default async function EditTransferInPage({
     return (
       <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center justify-center">
         <div className="bg-white p-8 rounded-xl shadow-sm text-center max-w-md border-l-4 border-amber-500">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Edit Time Expired</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{pick("Edit Time Expired", "Tempoh Suntingan Tamat")}</h1>
           <p className="text-gray-600 mb-6">
-            You can only edit a Transfer In record within 30 minutes of submission. This record can no longer be edited.
+            {pick("You can only edit a Transfer In record within 30 minutes of submission. This record can no longer be edited.", "Anda hanya boleh menyunting rekod Pindahan Masuk dalam tempoh 30 minit selepas penghantaran. Rekod ini tidak lagi boleh disunting.")}
           </p>
           <div className="flex gap-4 justify-center">
             <Link href={`/forms/production/transfer-in/${id}`} className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-emerald-700 transition-colors">
-              View Only
+              {pick("View Only", "Lihat Sahaja")}
             </Link>
             <Link href="/forms/production/transfer-in/history" className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-bold hover:bg-gray-300 transition-colors">
-              Back to History
+              {pick("Back to History", "Kembali ke Sejarah")}
             </Link>
           </div>
         </div>
@@ -107,11 +109,11 @@ export default async function EditTransferInPage({
       <div className="max-w-6xl mx-auto space-y-4">
         <div className="flex justify-between items-center bg-amber-50 p-4 rounded-xl border border-amber-200">
           <div>
-            <h1 className="font-bold text-amber-900">Editing Mode Active</h1>
-            <p className="text-sm text-amber-700">You are editing an existing record. Changes will overwrite the previous data.</p>
+            <h1 className="font-bold text-amber-900">{pick("Editing Mode Active", "Mod Suntingan Aktif")}</h1>
+            <p className="text-sm text-amber-700">{pick("You are editing an existing record. Changes will overwrite the previous data.", "Anda sedang menyunting rekod sedia ada. Perubahan akan menggantikan data sebelumnya.")}</p>
           </div>
           <Link href="/forms/production/transfer-in/history" className="bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-bold text-sm transition-colors shadow-sm inline-flex items-center">
-            Cancel
+            {pick("Cancel", "Batal")}
           </Link>
         </div>
         <TransferInForm userName={session.user?.name || "Unknown"} initialData={transfer} />

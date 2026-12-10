@@ -2,18 +2,21 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
+import { useI18n } from '@/components/i18n/I18nProvider'
 
 export function SearchableSelect({ 
   options, 
   value, 
   onChange,
-  placeholder = "Select..."
+  placeholder
 }: { 
   options: { value: string, label: string }[], 
   value: string, 
   onChange: (val: string) => void,
   placeholder?: string
 }) {
+  const { pick } = useI18n()
+  const resolvedPlaceholder = placeholder || pick("Select...", "Pilih...")
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState("")
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -40,7 +43,7 @@ export function SearchableSelect({
         onClick={() => { setIsOpen(!isOpen); setSearch("") }}
       >
         <span className="truncate text-gray-700">
-          {options.find(o => o.value === value)?.label || <span className="text-gray-400">{placeholder}</span>}
+          {options.find(o => o.value === value)?.label || <span className="text-gray-400">{resolvedPlaceholder}</span>}
         </span>
         <ChevronDown className="w-4 h-4 ml-2 flex-shrink-0 text-gray-500" />
       </div>
@@ -54,7 +57,7 @@ export function SearchableSelect({
                 type="text"
                 autoFocus
                 className="w-full pl-8 pr-2 py-1.5 text-sm border-2 border-gray-200 rounded focus:border-black focus:outline-none"
-                placeholder="Type to search..."
+                placeholder={pick("Type to search...", "Taip untuk mencari...")}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
@@ -62,7 +65,7 @@ export function SearchableSelect({
           </div>
           <div className="p-1">
             {filteredOptions.length === 0 ? (
-              <div className="p-3 text-sm text-gray-500 text-center font-medium">No results found</div>
+              <div className="p-3 text-sm text-gray-500 text-center font-medium">{pick("No results found", "Tiada hasil ditemui")}</div>
             ) : (
               filteredOptions.map(opt => (
                 <div

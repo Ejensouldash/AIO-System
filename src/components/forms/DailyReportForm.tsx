@@ -7,6 +7,7 @@ import { useEffect, useState, useRef } from "react"
 import { getActiveInventory, createDailyReport, updateDailyReport } from "@/app/actions/dailyReport"
 import { SignaturePadClient } from "@/components/ui/SignaturePadClient"
 import { carryForwardBelongsToSection, isOtherLineBottle, isOtherLineLabel } from "@/lib/production/lineScope"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 const MULTIPLIERS = {
   BOTTLE_800: [225],
@@ -26,6 +27,7 @@ const PRODUCTION_CONFIG = {
 }
 
 export function DailyReportForm({ userName, initialData, reportId }: { userName: string, initialData?: any, reportId?: string }) {
+  const { pick } = useI18n()
   const { register, control, handleSubmit, watch, setValue, reset, getValues } = useForm({
     defaultValues: initialData ? {
       ...initialData,
@@ -379,10 +381,10 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
   const onSubmit = async (data: any) => {
     if (isSubmitting) return
-    if (!data.date) return showErrorAndScroll('field-date', 'Please fill in the Production Date.')
-    if (!data.timeFrom || !data.timeTo) return showErrorAndScroll('field-time', 'Please fill in both Production Time (From and To).')
-    if (!data.reportTime) return showErrorAndScroll('field-reportTime', 'Please fill in the Report Time.')
-    if (!data.preparedBy) return showErrorAndScroll('field-preparedBy', 'Please fill in the Prepared By name.')
+    if (!data.date) return showErrorAndScroll('field-date', pick('Please fill in the Production Date.', 'Sila isi Tarikh Pengeluaran.'))
+    if (!data.timeFrom || !data.timeTo) return showErrorAndScroll('field-time', pick('Please fill in both Production Time (From and To).', 'Sila isi kedua-dua Masa Pengeluaran (Dari dan Hingga).'))
+    if (!data.reportTime) return showErrorAndScroll('field-reportTime', pick('Please fill in the Report Time.', 'Sila isi Masa Laporan.'))
+    if (!data.preparedBy) return showErrorAndScroll('field-preparedBy', pick('Please fill in the Prepared By name.', 'Sila isi nama Disediakan Oleh.'))
 
     // Validate Production
     const config = PRODUCTION_CONFIG[data.line as keyof typeof PRODUCTION_CONFIG] || []
@@ -390,11 +392,11 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
       const prodData = data.production[prod.id]
       if (prodData?.checked) {
         if (!prodData.qty || Number(prodData.qty) <= 0) {
-          return showErrorAndScroll(`field-production-${prod.id}`, `Please enter Total Produced (Box) for ${prod.label}.`)
+          return showErrorAndScroll(`field-production-${prod.id}`, pick(`Please enter Total Produced (Box) for ${prod.label}.`, `Sila masukkan Jumlah Dikeluarkan (Kotak) bagi ${prod.label}.`))
         }
         const sum = prodData.batches.reduce((acc: number, b: any) => acc + (Number(b.qty) || 0), 0)
         if (sum !== Number(prodData.qty)) {
-          return showErrorAndScroll(`field-production-${prod.id}`, `Distributed batches (${sum}) must match Total Produced (${prodData.qty}) for ${prod.label}.`)
+          return showErrorAndScroll(`field-production-${prod.id}`, pick(`Distributed batches (${sum}) must match Total Produced (${prodData.qty}) for ${prod.label}.`, `Agihan kelompok (${sum}) mesti sepadan dengan Jumlah Dikeluarkan (${prodData.qty}) bagi ${prod.label}.`))
         }
       }
     }
@@ -405,24 +407,24 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
       const usages = data.inventory[sectionKey]?.usages || []
       const incomplete = usages.some((u: any) => !u?.batchNo && ((Number(u?.bags) || 0) > 0 || (Number(u?.boxes) || 0) > 0 || (Number(u?.weight) || 0) > 0))
       if (incomplete) {
-        return showErrorAndScroll(`section-inventory-${sectionKey}`, `USAGE LOG (${sectionKey}): Sila pilih Batch untuk semua rekod usage yang ada kuantiti. Rekod tanpa Batch tidak akan disimpan.`)
+        return showErrorAndScroll(`section-inventory-${sectionKey}`, pick(`USAGE LOG (${sectionKey}): Please select a Batch for all usage entries with quantity. Entries without a Batch will not be saved.`, `REKOD PENGGUNAAN (${sectionKey}): Sila pilih Kelompok untuk semua rekod penggunaan yang ada kuantiti. Rekod tanpa Kelompok tidak akan disimpan.`))
       }
 
       const sources = data.inventory[sectionKey]?.sources || []
       const incompleteSource = sources.some((s: any) => !s?.batchNo && (Number(s?.bags) || 0) > 0)
       if (incompleteSource) {
-        return showErrorAndScroll(`section-inventory-${sectionKey}`, `STOREROOM BALANCE (${sectionKey}): Sila pilih Batch untuk semua baris yang ada kuantiti. Baris tanpa Batch tidak akan disimpan.`)
+        return showErrorAndScroll(`section-inventory-${sectionKey}`, pick(`STOREROOM BALANCE (${sectionKey}): Please select a Batch for all rows with quantity. Rows without a Batch will not be saved.`, `BAKI STOR (${sectionKey}): Sila pilih Kelompok untuk semua baris yang ada kuantiti. Baris tanpa Kelompok tidak akan disimpan.`))
       }
     }
 
     // Validate Reject Tracking
     const totalRejects = Object.values(data.rejectsScrap).reduce((sum: number, curr: any) => sum + Number(curr.before) + Number(curr.after), 0) + Object.values(data.rejectsReturn).reduce((sum: number, curr: any) => sum + Number(curr.before) + Number(curr.after), 0)
     if (!data.noRejects && totalRejects === 0) {
-      return showErrorAndScroll('section-rejects', "Please fill in the box for reject product (Wajib isi). Jika tiada barang reject, sila tick checkbox 'Tiada Barang Reject'.")
+      return showErrorAndScroll('section-rejects', pick("Please fill in the reject product fields (Required). If there are no rejected items, please tick the 'No Rejected Items' checkbox.", "Sila isi ruangan produk ditolak (Wajib isi). Jika tiada barang ditolak, sila tanda kotak semak 'Tiada Barang Ditolak'."))
     }
 
     if (!data.preparedSignature) {
-      return showErrorAndScroll('section-signature', 'Please provide a Digital Signature before submitting.')
+      return showErrorAndScroll('section-signature', pick('Please provide a Digital Signature before submitting.', 'Sila berikan Tandatangan Digital sebelum menghantar.'))
     }
 
     setIsSubmitting(true)
@@ -433,18 +435,18 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
     if (result.success) {
       localStorage.removeItem("dailyReportDraft")
-      alert("Success! Daily Report officially submitted to Supabase.")
+      alert(pick("Success! Daily Report officially submitted to Supabase.", "Berjaya! Laporan Harian telah dihantar secara rasmi."))
       window.location.href = "/forms"
     } else {
-      alert("Failed to submit: " + result.error)
+      alert(pick("Failed to submit: ", "Gagal menghantar: ") + result.error)
     }
   }
 
   const handleSaveAsDraft = async () => {
     const data = getValues();
-    if (!data.date) return showErrorAndScroll("field-date", "Please select a Production Date.")
-    if (!data.shift) return showErrorAndScroll("field-shift", "Please select a Shift.")
-    if (!data.line) return showErrorAndScroll("field-line", "Please select a Line.")
+    if (!data.date) return showErrorAndScroll("field-date", pick("Please select a Production Date.", "Sila pilih Tarikh Pengeluaran."))
+    if (!data.shift) return showErrorAndScroll("field-shift", pick("Please select a Shift.", "Sila pilih Syif."))
+    if (!data.line) return showErrorAndScroll("field-line", pick("Please select a Line.", "Sila pilih Barisan."))
 
     setIsSubmitting(true)
     const formattedData = prepareReportPayload(data, true);
@@ -454,10 +456,10 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
     if (result.success) {
       localStorage.removeItem("dailyReportDraft")
-      alert("Draft saved successfully!")
+      alert(pick("Draft saved successfully!", "Draf berjaya disimpan!"))
       window.location.href = "/forms"
     } else {
-      alert("Failed to save draft: " + result.error)
+      alert(pick("Failed to save draft: ", "Gagal menyimpan draf: ") + result.error)
     }
   }
 
@@ -477,7 +479,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <div>
           <div className="flex items-center gap-4 mb-6">
             <Link href="/forms" className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-black px-4 py-2 hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Back to Forms
+              <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back to Forms", "Kembali ke Borang")}
             </Link>
             <button
               type="button"
@@ -485,11 +487,11 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
               onClick={handleSaveAsDraft}
               className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-black bg-yellow-400 px-4 py-2 hover:bg-yellow-500 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50"
             >
-              <Save className="h-4 w-4 mr-2" /> Save as Draft
+              <Save className="h-4 w-4 mr-2" /> {pick("Save as Draft", "Simpan sebagai Draf")}
             </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">KAR Production Daily Report</h1>
-          <p className="font-bold text-gray-600 uppercase tracking-widest text-sm mt-2">Digital Operations Module v4.0</p>
+          <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">{pick("KAR Production Daily Report", "Laporan Harian Pengeluaran KAR")}</h1>
+          <p className="font-bold text-gray-600 uppercase tracking-widest text-sm mt-2">{pick("Digital Operations Module v4.0", "Modul Operasi Digital v4.0")}</p>
         </div>
       </div>
 
@@ -498,55 +500,55 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <section>
           <div className="flex items-center mb-6 border-b-[3px] border-black pb-2">
             <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">1</span>
-            <h2 className="text-2xl font-black uppercase tracking-tight">Shift Information</h2>
+            <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Shift Information", "Maklumat Syif")}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div id="field-date">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Production Date</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Production Date", "Tarikh Pengeluaran")}</label>
               <input type="date" {...register("date")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white" />
             </div>
             <div id="field-time">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Production Time</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Production Time", "Masa Pengeluaran")}</label>
               <div className="flex items-center gap-2">
                 <input type="time" {...register("timeFrom")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white" />
-                <span className="font-bold">TO</span>
+                <span className="font-bold">{pick("TO", "HINGGA")}</span>
                 <input type="time" {...register("timeTo")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white" />
               </div>
             </div>
             <div id="field-reportTime">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Report Time</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Report Time", "Masa Laporan")}</label>
               <input type="time" {...register("reportTime")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white" />
             </div>
             <div id="field-shift">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Shift</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Shift", "Syif")}</label>
               <select {...register("shift")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white">
-                <option value="AM">AM (Pagi)</option>
-                <option value="PM">PM (Malam)</option>
+                <option value="AM">{pick("AM (Morning)", "AM (Pagi)")}</option>
+                <option value="PM">{pick("PM (Night)", "PM (Malam)")}</option>
               </select>
             </div>
             <div id="field-line">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Production Line</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Production Line", "Barisan Pengeluaran")}</label>
               <select {...register("line")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white">
                 <option value="LINE 1 - 800ml">LINE 1 - 800ml</option>
                 <option value="LINE 2 - 425ml">LINE 2 - 425ml</option>
               </select>
             </div>
             <div id="field-preparedBy">
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Prepared By</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Prepared By", "Disediakan Oleh")}</label>
               <input type="text" {...register("preparedBy")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white uppercase" />
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Verified By</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Verified By", "Disahkan Oleh")}</label>
               <input type="text" {...register("verifiedBy")} className="w-full border-2 border-black p-3 font-bold focus:outline-none focus:ring-2 focus:ring-black bg-white uppercase" />
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider mb-2">Total Manpower</label>
+              <label className="block text-xs font-black uppercase tracking-wider mb-2">{pick("Total Manpower", "Jumlah Tenaga Kerja")}</label>
               <div className="flex border-2 border-black focus-within:ring-2 focus-within:ring-black">
                 <input type="number" {...register("totalManpower")} className="w-full p-3 font-bold focus:outline-none bg-white text-center" placeholder="___" />
                 <div className="px-4 py-3 bg-gray-100 border-l-2 border-black border-r-2 font-black flex items-center text-gray-800">
                   /
                 </div>
-                <input type="number" {...register("maxTotalManpower")} className="w-full p-3 font-bold focus:outline-none bg-gray-100 text-center" placeholder="Max" />
+                <input type="number" {...register("maxTotalManpower")} className="w-full p-3 font-bold focus:outline-none bg-gray-100 text-center" placeholder={pick("Max", "Maks")} />
               </div>
             </div>
           </div>
@@ -556,19 +558,19 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
           <div className="flex flex-col sm:flex-row sm:items-center mb-6 border-b-[3px] border-black pb-2 justify-between gap-4">
             <div className="flex items-center">
               <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">2</span>
-              <h2 className="text-2xl font-black uppercase tracking-tight">Production Output & Distribution</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Production Output & Distribution", "Hasil Pengeluaran & Agihan")}</h2>
             </div>
             <label className="flex items-center cursor-pointer bg-white border-2 border-black p-1.5 px-3 pr-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-none transition-all whitespace-normal break-words shrink-0">
               <input type="checkbox" {...register("noProduction")} className="w-5 h-5 accent-black border-2 border-black mr-2" />
-              <span className="font-black uppercase tracking-widest text-xs text-black">No Production</span>
+              <span className="font-black uppercase tracking-widest text-xs text-black">{pick("No Production", "Tiada Pengeluaran")}</span>
             </label>
           </div>
           {watchNoProduction ? (
             <div className="p-8 border-4 border-dashed border-gray-300 bg-gray-50 text-center rounded-lg">
               <Info className="w-12 h-12 text-gray-400 mx-auto mb-3 animate-pulse" />
-              <h3 className="text-lg font-black uppercase text-gray-600">No Production Run For This Shift</h3>
+              <h3 className="text-lg font-black uppercase text-gray-600">{pick("No Production Run For This Shift", "Tiada Operasi Pengeluaran Untuk Syif Ini")}</h3>
               <p className="text-xs text-gray-500 font-bold max-w-sm mx-auto mt-1">
-                All production quantities are set to 0. Available stock balances will automatically carry forward to the next shift.
+                {pick("All production quantities are set to 0. Available stock balances will automatically carry forward to the next shift.", "Semua kuantiti pengeluaran ditetapkan kepada 0. Baki stok tersedia akan dibawa ke hadapan secara automatik ke syif seterusnya.")}
               </p>
             </div>
           ) : (
@@ -582,27 +584,27 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
           <div className="flex flex-col sm:flex-row sm:items-center mb-4 border-b-[3px] border-black pb-2 justify-between gap-4">
             <div className="flex items-center">
               <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">3</span>
-              <h2 className="text-2xl font-black uppercase tracking-tight">Reject Tracking</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Reject Tracking", "Rekod Penolakan")}</h2>
             </div>
           </div>
           
           <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-red-50 border-2 border-red-200 p-4">
             <p className="text-sm font-black uppercase text-red-600 tracking-wider">
-              * Please fill in the box for reject product (Wajib Isi)
+              {pick("* Please fill in the box for reject product (Required)", "* Sila isi ruangan produk ditolak (Wajib Isi)")}
             </p>
             <label className="flex items-center cursor-pointer bg-white border-2 border-black p-2 px-4 pr-6 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-none transition-all whitespace-normal break-words shrink-0">
               <input type="checkbox" {...register("noRejects")} className="w-5 h-5 accent-black border-2 border-black mr-3" />
-              <span className="font-black uppercase tracking-widest text-sm text-black">Tiada Barang Reject</span>
+              <span className="font-black uppercase tracking-widest text-sm text-black">{pick("No Rejected Items", "Tiada Barang Ditolak")}</span>
             </label>
           </div>
 
           <div className="mb-6 bg-blue-50 border-2 border-blue-200 p-4">
-            <h3 className="font-black uppercase tracking-widest mb-2 text-blue-800 text-sm">🧮 Cap Calculator (Auto-Convert Grams to Pcs)</h3>
-            <p className="text-xs font-bold text-blue-600 mb-3">Formula: 1 Cap = 2.1g. Enter total weight in grams to calculate pieces.</p>
+            <h3 className="font-black uppercase tracking-widest mb-2 text-blue-800 text-sm">{pick("🧮 Cap Calculator (Auto-Convert Grams to Pcs)", "🧮 Kalkulator Penutup (Tukar Gram ke Unit Automatik)")}</h3>
+            <p className="text-xs font-bold text-blue-600 mb-3">{pick("Formula: 1 Cap = 2.1g. Enter total weight in grams to calculate pieces.", "Formula: 1 Penutup = 2.1g. Masukkan jumlah berat dalam gram untuk mengira unit.")}</p>
             <div className="flex flex-col sm:flex-row gap-3 items-center">
               <input 
                 type="number" 
-                placeholder="Weight (Grams)" 
+                placeholder={pick("Weight (Grams)", "Berat (Gram)")} 
                 className="p-2 border-2 border-black font-bold outline-none focus:ring-2 focus:ring-black w-full sm:w-48"
                 onChange={(e) => {
                   const weight = Number(e.target.value) || 0
@@ -621,15 +623,15 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
           <div className="grid grid-cols-1 gap-8">
             {/* Table 1: Scrap / Disposal */}
             <div>
-              <h3 className="font-black uppercase tracking-widest mb-3 bg-red-600 text-white px-4 py-2 inline-block">REJECT</h3>
+              <h3 className="font-black uppercase tracking-widest mb-3 bg-red-600 text-white px-4 py-2 inline-block">{pick("REJECT", "TOLAK")}</h3>
               <div className="overflow-x-auto w-full">
                 <table className={`w-full min-w-[500px] border-[3px] border-black text-base transition-opacity ${watchNoRejects ? 'opacity-50 pointer-events-none' : ''}`}>
                   <thead className="bg-gray-100 border-b-[3px] border-black">
                   <tr>
-                    <th className="p-2 text-left border-r-[3px] border-black uppercase tracking-wider font-black text-xs">Item</th>
-                    <th className="p-2 text-center border-r-[3px] border-black uppercase tracking-wider font-black text-xs">Before</th>
-                    <th className="p-2 text-center border-r-[3px] border-black uppercase tracking-wider font-black text-xs">After</th>
-                    <th className="p-2 text-center bg-gray-200 uppercase tracking-wider font-black text-xs">Total</th>
+                    <th className="p-2 text-left border-r-[3px] border-black uppercase tracking-wider font-black text-xs">{pick("Item", "Item")}</th>
+                    <th className="p-2 text-center border-r-[3px] border-black uppercase tracking-wider font-black text-xs">{pick("Before", "Sebelum")}</th>
+                    <th className="p-2 text-center border-r-[3px] border-black uppercase tracking-wider font-black text-xs">{pick("After", "Selepas")}</th>
+                    <th className="p-2 text-center bg-gray-200 uppercase tracking-wider font-black text-xs">{pick("Total", "Jumlah")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -674,27 +676,27 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <section>
           <div className="flex items-center mb-6 border-b-[3px] border-black pb-2">
             <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">4</span>
-            <h2 className="text-2xl font-black uppercase tracking-tight">Inventory & Material Tracking</h2>
+            <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Inventory & Material Tracking", "Penjejakan Inventori & Bahan")}</h2>
           </div>
           
           <div className="bg-emerald-50 border-[3px] border-emerald-200 p-5 mb-8 flex flex-col md:flex-row gap-6 shadow-sm">
             <div className="flex-shrink-0">
-              <span className="bg-emerald-600 text-white px-3 py-1 font-black uppercase tracking-widest text-xs inline-block mb-2">V4.0 Workflow</span>
-              <p className="font-bold text-emerald-900 mb-1 text-lg">Bag-Level Tracking & DO Sync</p>
+              <span className="bg-emerald-600 text-white px-3 py-1 font-black uppercase tracking-widest text-xs inline-block mb-2">{pick("V4.0 Workflow", "Aliran Kerja V4.0")}</span>
+              <p className="font-bold text-emerald-900 mb-1 text-lg">{pick("Bag-Level Tracking & DO Sync", "Penjejakan Tahap Beg & Penyelarasan DO")}</p>
               <ul className="list-decimal list-inside text-emerald-800 text-sm font-medium space-y-1">
-                <li><strong>Transfer In</strong> data is automatically pulled from the Warehouse DO form.</li>
-                <li><strong>Storeroom</strong> balances are recorded purely in <strong>Bags</strong>.</li>
-                <li><strong>Usage</strong> logs are recorded purely in <strong>Bags</strong>.</li>
+                <li><strong>{pick("Transfer In", "Pindahan Masuk")}</strong> {pick("data is automatically pulled from the Warehouse DO form.", "ditarik secara automatik daripada borang DO Gudang.")}</li>
+                <li><strong>{pick("Storeroom", "Stor")}</strong> {pick("balances are recorded purely in", "baki direkodkan sepenuhnya dalam")} <strong>{pick("Bags", "Beg")}</strong>.</li>
+                <li><strong>{pick("Usage", "Penggunaan")}</strong> {pick("logs are recorded purely in", "rekod dicatatkan sepenuhnya dalam")} <strong>{pick("Bags", "Beg")}</strong>.</li>
               </ul>
             </div>
             <div className="grid grid-cols-2 gap-4 w-full text-sm font-black uppercase text-emerald-900">
               <div className="bg-white border-2 border-emerald-200 p-3">
-                <span className="block text-xs text-emerald-500 mb-1">BOTTLE (800ml)</span>
-                1 Bag = <span className="text-lg">225</span> Pcs
+                <span className="block text-xs text-emerald-500 mb-1">{pick("BOTTLE (800ml)", "BOTOL (800ml)")}</span>
+                {pick("1 Bag =", "1 Beg =")} <span className="text-lg">225</span> Pcs
               </div>
               <div className="bg-white border-2 border-emerald-200 p-3">
-                <span className="block text-xs text-emerald-500 mb-1">BOTTLE (425ml)</span>
-                1 Bag = <span className="text-lg">162 / 181</span> Pcs
+                <span className="block text-xs text-emerald-500 mb-1">{pick("BOTTLE (425ml)", "BOTOL (425ml)")}</span>
+                {pick("1 Bag =", "1 Beg =")} <span className="text-lg">162 / 181</span> Pcs
               </div>
             </div>
           </div>
@@ -703,7 +705,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
           <AdvancedInventorySection 
             sectionKey="BOTTLE" 
-            title={`BOTTLE INVENTORY (${watchLine.includes("800") ? "800ml" : "425ml"})`} 
+            title={`${pick("BOTTLE INVENTORY", "INVENTORI BOTOL")} (${watchLine.includes("800") ? "800ml" : "425ml"})`} 
             control={control} register={register} watch={watch} setValue={setValue} line={watchLine}
             availableCarryForward={availableCarryForward.filter(b => carryForwardBelongsToSection(b, "BOTTLE", watchLine))}
             multipliers={watchLine.includes("800") ? MULTIPLIERS.BOTTLE_800 : MULTIPLIERS.BOTTLE_425}
@@ -713,7 +715,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
           
           <AdvancedInventorySection 
             sectionKey="LABEL" 
-            title={`LABEL INVENTORY (${watchLine.includes("800") ? "800ml" : "425ml"})`} 
+            title={`${pick("LABEL INVENTORY", "INVENTORI LABEL")} (${watchLine.includes("800") ? "800ml" : "425ml"})`} 
             control={control} register={register} watch={watch} setValue={setValue} line={watchLine}
             availableCarryForward={availableCarryForward.filter(b => carryForwardBelongsToSection(b, "LABEL", watchLine))}
             multipliers={[1]}
@@ -724,7 +726,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
           <AdvancedInventorySection 
             sectionKey="CAP" 
-            title="CAP INVENTORY" 
+            title={pick("CAP INVENTORY", "INVENTORI PENUTUP")} 
             control={control} register={register} watch={watch} setValue={setValue} line={watchLine}
             availableCarryForward={availableCarryForward.filter(b => carryForwardBelongsToSection(b, "CAP", watchLine))}
             multipliers={MULTIPLIERS.CAP}
@@ -748,7 +750,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
               <AdvancedInventorySection
                 key={prod.id}
                 sectionKey={`BOX_${prod.id}`}
-                title={`BOX INVENTORY (${prod.label})`}
+                title={`${pick("BOX INVENTORY", "INVENTORI KOTAK")} (${prod.label})`}
                 control={control} register={register} watch={watch} setValue={setValue} line={watchLine}
                 availableCarryForward={availableCarryForward.filter(b => carryForwardBelongsToSection(b, `BOX_p${size}_${pack}`, watchLine))}
                 multipliers={[1]}
@@ -766,10 +768,10 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <section>
           <div className="flex items-center mb-6 border-b-[3px] border-black pb-2">
             <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">5</span>
-            <h2 className="text-2xl font-black uppercase tracking-tight">Down Time / Technical Issues / Remarks</h2>
+            <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Down Time / Technical Issues / Remarks", "Masa Henti / Isu Teknikal / Catatan")}</h2>
           </div>
           <div className="space-y-4 mb-6">
-            <label className="block text-sm font-black uppercase tracking-wider mb-2">Downtime by Section</label>
+            <label className="block text-sm font-black uppercase tracking-wider mb-2">{pick("Downtime by Section", "Masa Henti Ikut Bahagian")}</label>
             {breakdownFields.map((field, index) => (
               <div key={field.id} className="flex flex-col md:flex-row gap-4 border-2 border-black p-4 bg-gray-50 relative">
                 <button type="button" onClick={() => removeBreakdown(index)} className="md:hidden absolute top-2 right-2 text-red-500 hover:bg-red-50 p-2 border-2 border-red-100 rounded bg-red-50/50">
@@ -779,7 +781,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
                   {index + 1}.
                 </div>
                 <div className="w-full md:w-[25%]">
-                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">Section</label>
+                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">{pick("Section", "Bahagian")}</label>
                   <select {...register(`breakdowns.${index}.section`)} className="w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black">
                     <option value="autoscrambler">autoscrambler</option>
                     <option value="3 in 1">3 in 1</option>
@@ -796,16 +798,16 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
                     <option value="others">others</option>
                   </select>
                   {watch(`breakdowns.${index}.section`) === "others" && (
-                    <input type="text" {...register(`breakdowns.${index}.customSection`)} placeholder="Specify section" className="mt-2 w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
+                    <input type="text" {...register(`breakdowns.${index}.customSection`)} placeholder={pick("Specify section", "Nyatakan bahagian")} className="mt-2 w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
                   )}
                 </div>
                 <div className="w-full md:w-[20%]">
-                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">Downtime (Minutes)</label>
-                  <input type="number" {...register(`breakdowns.${index}.downtime`)} placeholder="Min" className="w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
+                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">{pick("Downtime (Minutes)", "Masa Henti (Minit)")}</label>
+                  <input type="number" {...register(`breakdowns.${index}.downtime`)} placeholder={pick("Min", "Min")} className="w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
                 </div>
                 <div className="w-full md:w-[45%]">
-                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">Reason</label>
-                  <input type="text" {...register(`breakdowns.${index}.reason`)} placeholder="Reason for downtime" className="w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
+                  <label className="block md:hidden text-[10px] font-black uppercase text-gray-500 mb-1">{pick("Reason", "Sebab")}</label>
+                  <input type="text" {...register(`breakdowns.${index}.reason`)} placeholder={pick("Reason for downtime", "Sebab masa henti")} className="w-full p-2 border-2 border-black bg-white font-bold outline-none focus:ring-2 focus:ring-black" />
                 </div>
                 <div className="hidden md:flex w-[5%] items-center justify-center">
                   <button type="button" onClick={() => removeBreakdown(index)} className="text-red-500 hover:text-red-700 transition-colors">
@@ -815,16 +817,16 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
               </div>
             ))}
             <button type="button" onClick={() => appendBreakdown({ section: "autoscrambler", downtime: "", reason: "" })} className="text-xs font-black uppercase tracking-wider flex items-center text-black border-2 border-black px-4 py-2 bg-white hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]">
-              <Plus className="h-4 w-4 mr-2" /> Add Downtime Record
+              <Plus className="h-4 w-4 mr-2" /> {pick("Add Downtime Record", "Tambah Rekod Masa Henti")}
             </button>
           </div>
 
           <div>
-            <label className="block text-sm font-black uppercase tracking-wider mb-2">General Remarks</label>
+            <label className="block text-sm font-black uppercase tracking-wider mb-2">{pick("General Remarks", "Catatan Umum")}</label>
             <textarea 
               {...register("remarks")} 
               rows={3} 
-              placeholder="Additional remarks..."
+              placeholder={pick("Additional remarks...", "Catatan tambahan...")}
               className="w-full border-[3px] border-black p-5 font-bold focus:outline-none focus:ring-4 focus:ring-black focus:ring-offset-2 bg-white resize-y text-lg"
             ></textarea>
           </div>
@@ -833,24 +835,24 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <section id="section-signature" className="mb-8">
           <div className="flex items-center mb-6 border-b-[3px] border-black pb-2">
             <span className="bg-black text-white px-3 py-1 font-black text-lg mr-3">6</span>
-            <h2 className="text-2xl font-black uppercase tracking-tight">Digital Signature</h2>
+            <h2 className="text-2xl font-black uppercase tracking-tight">{pick("Digital Signature", "Tandatangan Digital")}</h2>
           </div>
           <div className="bg-gray-50 border-[3px] border-black p-6 flex flex-col md:flex-row items-center gap-6">
             <div className="flex-1">
               <h3 className="font-black uppercase tracking-widest text-lg mb-2 flex items-center">
-                <PenTool className="w-5 h-5 mr-2" /> Sign Here
+                <PenTool className="w-5 h-5 mr-2" /> {pick("Sign Here", "Tandatangan Di Sini")}
               </h3>
               <p className="text-sm font-bold text-gray-500 mb-4">
-                Please sign in the box below to verify that the information provided in this report is accurate and true to the best of your knowledge.
+                {pick("Please sign in the box below to verify that the information provided in this report is accurate and true to the best of your knowledge.", "Sila tandatangan di dalam kotak di bawah untuk mengesahkan bahawa maklumat yang diberikan dalam laporan ini adalah tepat dan benar sepanjang pengetahuan anda.")}
               </p>
               <p className="text-xs font-black uppercase tracking-widest text-red-600 mb-2">
-                * Signature is required to submit.
+                {pick("* Signature is required to submit.", "* Tandatangan diperlukan untuk menghantar.")}
               </p>
             </div>
             <div className="w-full md:w-96 flex-shrink-0">
               <SignaturePadClient 
                 onSave={(sig) => setValue("preparedSignature", sig || "")} 
-                label="Prepared By Signature"
+                label={pick("Prepared By Signature", "Tandatangan Penyedia")}
               />
             </div>
           </div>
@@ -859,7 +861,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
         <div className="pt-8 border-t-[3px] border-black flex justify-end">
           <button disabled={isSubmitting} type="submit" className="bg-black text-white px-12 py-5 font-black uppercase tracking-widest text-lg hover:bg-gray-800 transition-colors shadow-[6px_6px_0px_0px_rgba(100,100,100,1)] hover:shadow-none hover:translate-y-[6px] hover:translate-x-[6px] flex items-center disabled:opacity-50">
             {isSubmitting ? <Loader2 className="h-6 w-6 mr-3 animate-spin" /> : <Save className="h-6 w-6 mr-3" />} 
-            Submit Daily Report
+            {pick("Submit Daily Report", "Hantar Laporan Harian")}
           </button>
         </div>
       </form>
@@ -869,6 +871,7 @@ export function DailyReportForm({ userName, initialData, reportId }: { userName:
 
 // --- SUB COMPONENT FOR PRODUCTION BATCH DISTRIBUTION ---
 function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, control, register }: any) {
+  const { pick } = useI18n()
   const { fields, append, remove } = useFieldArray({ control, name: `production.${prodId}.batches` })
   const watchBatches = useWatch({ control, name: `production.${prodId}.batches` }) || []
   const sumOfDistributed = watchBatches.reduce((sum: number, batch: any) => sum + (Number(batch.qty) || 0), 0)
@@ -884,7 +887,7 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
         </label>
         {isChecked && (
           <div className="flex items-center">
-            <span className="font-bold mr-3 text-sm uppercase tracking-wider">Total Produced (Box):</span>
+            <span className="font-bold mr-3 text-sm uppercase tracking-wider">{pick("Total Produced (Box):", "Jumlah Dikeluarkan (Kotak):")}</span>
             <input type="number" min="0" {...register(`production.${prodId}.qty`)} className="w-32 border-2 border-black p-2 text-center font-bold outline-none bg-white text-lg" />
           </div>
         )}
@@ -892,11 +895,11 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
       {isChecked && (
         <div className="p-4 bg-gray-50/50 animate-in fade-in duration-300">
           <div className="mb-3 flex justify-between items-end">
-            <span className="text-xs font-black uppercase tracking-wider text-gray-500">Batch Distribution Breakdown</span>
+            <span className="text-xs font-black uppercase tracking-wider text-gray-500">{pick("Batch Distribution Breakdown", "Pecahan Agihan Kelompok")}</span>
             {totalQty > 0 && (
               <div className={`text-xs font-bold uppercase tracking-wider px-3 py-1 border-2 flex items-center ${isMatch ? 'bg-green-100 border-green-500 text-green-700' : isOver ? 'bg-red-100 border-red-500 text-red-700' : 'bg-yellow-100 border-yellow-500 text-yellow-700'}`}>
                 {isMatch ? <CheckCircle2 className="w-3 h-3 mr-1.5" /> : <AlertTriangle className="w-3 h-3 mr-1.5" />}
-                Distributed: {sumOfDistributed} / {totalQty} Box
+                {pick("Distributed:", "Diagihkan:")} {sumOfDistributed} / {totalQty} {pick("Box", "Kotak")}
               </div>
             )}
           </div>
@@ -924,7 +927,7 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
                   );
                 })()}
                 <div className="flex items-center w-full sm:w-auto relative">
-                  <input type="number" placeholder="Qty" min="0" {...register(`production.${prodId}.batches.${index}.qty`)} className="w-full sm:w-28 border border-gray-300 p-2 font-bold outline-none text-center text-sm focus:border-black" />
+                  <input type="number" placeholder={pick("Qty", "Kuantiti")} min="0" {...register(`production.${prodId}.batches.${index}.qty`)} className="w-full sm:w-28 border border-gray-300 p-2 font-bold outline-none text-center text-sm focus:border-black" />
                   <select {...register(`production.${prodId}.batches.${index}.type`)} className="w-full sm:w-32 border-y border-r border-gray-300 p-2 font-bold outline-none bg-white text-sm focus:border-black">
                     <option value="Standard">Standard</option>
                     <option value="Omega">Omega</option>
@@ -937,10 +940,10 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
                     {(!prodId.includes('800')) && <option value="Mihas">Mihas</option>}
                     {(!prodId.includes('800')) && <option value="LTDI">LTDI</option>}
                     {(!prodId.includes('800')) && <option value="Yayasan Pahang">Yayasan Pahang</option>}
-                    <option value="Others">Others...</option>
+                    <option value="Others">{pick("Others...", "Lain-lain...")}</option>
                   </select>
                   {watchBatches[index]?.type === "Others" && (
-                    <input type="text" placeholder="Specify..." {...register(`production.${prodId}.batches.${index}.otherType`)} className="w-full sm:w-32 border border-blue-400 bg-blue-50 p-2 font-bold text-sm ml-2 outline-none focus:border-blue-600" />
+                    <input type="text" placeholder={pick("Specify...", "Nyatakan...")} {...register(`production.${prodId}.batches.${index}.otherType`)} className="w-full sm:w-32 border border-blue-400 bg-blue-50 p-2 font-bold text-sm ml-2 outline-none focus:border-blue-600" />
                   )}
                 </div>
                 <button type="button" onClick={() => remove(index)} className="text-red-500 hover:bg-red-50 p-2 rounded"><Trash2 className="w-4 h-4" /></button>
@@ -948,7 +951,7 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
             ))}
           </div>
           <button type="button" onClick={() => append({ batchNo: "", qty: 0, type: "Standard Front", otherType: "" })} className="mt-4 text-xs font-black uppercase tracking-wider flex items-center text-indigo-700 border-2 border-indigo-200 px-3 py-1.5 bg-white hover:bg-indigo-50">
-            <Plus className="h-3 w-3 mr-1" /> Add Batch Row
+            <Plus className="h-3 w-3 mr-1" /> {pick("Add Batch Row", "Tambah Baris Kelompok")}
           </button>
         </div>
       )}
@@ -958,9 +961,11 @@ function ProductionBatchDistribution({ prodId, label, isChecked, totalQty, contr
 
 // --- SUB COMPONENT FOR ADVANCED INVENTORY SECTION V4.0 (Bags Logic) ---
 const AdvancedInventorySection = ({ title, sectionKey, control, register, setValue, watch, line = "", availableCarryForward = [], multipliers = [1], isLabel = false, syncedDOs = [], availableDOsToSync = undefined, siblingDOs = [] }: any) => {
+  const { pick } = useI18n()
   const isCap = sectionKey === "CAP";
   const isBox = sectionKey.startsWith("BOX");
-  const unit = isLabel ? 'Rolls' : (isCap || isBox) ? 'Boxes' : 'Bags';
+  const unit = isLabel ? pick('Rolls', 'Gulung') : (isCap || isBox) ? pick('Boxes', 'Kotak') : pick('Bags', 'Beg');
+  const unitSingular = isLabel ? pick('Roll', 'Gulung') : (isCap || isBox) ? pick('Box', 'Kotak') : pick('Bag', 'Beg');
 
   // A stored row can belong to the other production line — either it predates the line-aware
   // filters, or the Line dropdown was switched after the form was filled. The server drops these
@@ -1098,15 +1103,17 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
           {/* STEP 1: TRANSFER IN (TODAY'S DOS) */}
           <div className="p-4 border-b-[3px] border-black bg-emerald-50/30">
             <h3 className="font-black uppercase tracking-wider text-sm mb-4 flex items-center text-emerald-900">
-              <span className="bg-emerald-600 text-white px-2 py-0.5 mr-2">1</span> Transfer In (Received Today)
+              <span className="bg-emerald-600 text-white px-2 py-0.5 mr-2">1</span> {pick("Transfer In (Received Today)", "Pindahan Masuk (Diterima Hari Ini)")}
             </h3>
             {syncedDOs.length === 0 ? (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-gray-400 italic">No incoming deliveries for this section today.</p>
+                <p className="text-xs font-bold text-gray-400 italic">{pick("No incoming deliveries for this section today.", "Tiada penghantaran masuk untuk bahagian ini hari ini.")}</p>
                 {siblingDOs.length > 0 && (
                   <p className="text-[11px] font-black uppercase tracking-wide text-indigo-700 leading-snug">
-                    Ada {siblingDOs.length} DO {[...new Set(siblingDOs.map((d: any) => d.category))].join(", ")} hari ini —
-                    ia berada di bahagian BOX INVENTORY yang satu lagi, bukan hilang.
+                    {pick(
+                      `There are ${siblingDOs.length} DO(s) for ${[...new Set(siblingDOs.map((d: any) => d.category))].join(", ")} today — they appear in the other BOX INVENTORY section, not missing.`,
+                      `Ada ${siblingDOs.length} DO ${[...new Set(siblingDOs.map((d: any) => d.category))].join(", ")} hari ini — ia berada di bahagian INVENTORI KOTAK yang satu lagi, bukan hilang.`
+                    )}
                   </p>
                 )}
               </div>
@@ -1129,13 +1136,13 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         <button 
                           type="button" 
                           onClick={() => {
-                            if (window.confirm('Remove this Transfer In from syncing?')) {
+                            if (window.confirm(pick('Remove this Transfer In from syncing?', 'Buang Pindahan Masuk ini daripada penyelarasan?'))) {
                               const event = new CustomEvent('removeSyncedDO', { detail: doItem.id });
                               window.dispatchEvent(event);
                             }
                           }}
                           className="text-red-500 hover:bg-red-50 p-1.5 rounded transition-colors"
-                          title="Remove from sync"
+                          title={pick("Remove from sync", "Buang daripada selaras")}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1148,7 +1155,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
 
             {availableDOsToSync && availableDOsToSync.length > 0 && (
               <div className="mt-4 pt-3 border-t border-emerald-200">
-                <label className="text-[10px] font-black uppercase text-emerald-800 block mb-1">Select Transfer In to Add</label>
+                <label className="text-[10px] font-black uppercase text-emerald-800 block mb-1">{pick("Select Transfer In to Add", "Pilih Pindahan Masuk untuk Ditambah")}</label>
                 <select 
                   className="w-full p-2 border border-emerald-300 bg-white text-xs font-bold outline-none focus:border-emerald-500 uppercase"
                   onChange={(e) => {
@@ -1162,7 +1169,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                     e.target.value = "";
                   }}
                 >
-                  <option value="">-- SELECT DO --</option>
+                  <option value="">{pick("-- SELECT DO --", "-- PILIH DO --")}</option>
                   {availableDOsToSync.filter((d: any) => !syncedDOs.some((s: any) => s.batchNo === d.batchNo && (s.doNumber === d.doNumber || s.doNumber === d.transferIn?.doNumber) && Number(s.mult) === Number(d.mult))).map((d: any) => (
                     <option key={d.id} value={d.id}>
                       {d.doNumber} - {d.batchNo} ({d.bags} {unit})
@@ -1176,7 +1183,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
           {/* STEP 2: STOREROOM SOURCES */}
           <div className="p-4 border-b-[3px] border-black bg-white">
             <h3 className="font-black uppercase tracking-wider text-sm mb-4 flex items-center">
-              <span className="bg-black text-white px-2 py-0.5 mr-2">2</span> Storeroom Balance (Carry Fwd / Manual)
+              <span className="bg-black text-white px-2 py-0.5 mr-2">2</span> {pick("Storeroom Balance (Carry Fwd / Manual)", "Baki Stor (Bawa Hadapan / Manual)")}
             </h3>
 
             {(() => {
@@ -1185,11 +1192,13 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
               return (
                 <div className="mb-4 border-2 border-red-500 bg-red-50 p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-red-800">
-                    ⚠️ {strays} baris bukan {line}
+                    ⚠️ {strays} {pick(`row(s) not from ${line}`, `baris bukan ${line}`)}
                   </p>
                   <p className="mt-1 text-[11px] font-bold text-red-700 leading-snug">
-                    Baris bertanda merah di bawah milik line yang lain, jadi ia akan dibuang bila
-                    report ini disimpan. Padam sendiri jika anda mahu pastikan tiada yang tersalah.
+                    {pick(
+                      "Rows highlighted in red below belong to the other line and will be removed when this report is saved. Delete them manually if you want to make sure nothing is mistaken.",
+                      "Baris bertanda merah di bawah milik barisan yang lain, jadi ia akan dibuang bila laporan ini disimpan. Padam sendiri jika anda mahu pastikan tiada yang tersalah."
+                    )}
                   </p>
                 </div>
               )
@@ -1240,12 +1249,12 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         })} 
                         className={`w-full p-2 border text-xs font-bold outline-none uppercase ${isStrayLine ? 'border-red-500 bg-red-100 text-red-900 font-black' : isSelectedHold ? 'border-amber-500 bg-amber-100 text-amber-900 font-black' : 'border-gray-300 bg-white'}`}
                       >
-                        <option value="">-- SELECT CARRY FORWARD --</option>
+                        <option value="">{pick("-- SELECT CARRY FORWARD --", "-- PILIH BAKI BAWA HADAPAN --")}</option>
                         {/* A stored value the dropdown no longer offers. Without this option the
                             select would silently snap to the placeholder and lose the saved row. */}
                         {selectedBatchVal && !sectionAvailableBatches.some((b: any) => `${b.batchNo}|${b.mult}` === selectedBatchVal) && (
                           <option value={selectedBatchVal}>
-                            {selectedBatchVal.split('|')[0]} {isStrayLine ? "⚠️ BUKAN LINE INI" : ""} (x{selectedBatchVal.split('|')[1]})
+                            {selectedBatchVal.split('|')[0]} {isStrayLine ? pick("⚠️ NOT THIS LINE", "⚠️ BUKAN BARISAN INI") : ""} (x{selectedBatchVal.split('|')[1]})
                           </option>
                         )}
                         {sectionAvailableBatches.map((b: any) => {
@@ -1257,19 +1266,19 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                               disabled={isHoldItem}
                               className={isHoldItem ? "bg-amber-100 text-amber-900 font-bold italic" : ""}
                             >
-                              {b.batchNo} {isHoldItem ? "[HOLD - LIHAT SAHAJA]" : ""} (x{b.mult}) ({b.bags} {unit})
+                              {b.batchNo} {isHoldItem ? pick("[HOLD - VIEW ONLY]", "[HOLD - LIHAT SAHAJA]") : ""} (x{b.mult}) ({b.bags} {unit})
                             </option>
                           );
                         })}
                       </select>
                       {isStrayLine && (
                         <span className="inline-block bg-red-600 text-white font-black text-[9px] px-1.5 py-0.5 rounded w-max uppercase tracking-wider">
-                          ⚠️ BUKAN {line} — AKAN DIBUANG
+                          ⚠️ {pick(`NOT ${line} — WILL BE REMOVED`, `BUKAN ${line} — AKAN DIBUANG`)}
                         </span>
                       )}
                       {!isStrayLine && isSelectedHold && (
                         <span className="inline-block bg-amber-600 text-white font-black text-[9px] px-1.5 py-0.5 rounded w-max uppercase tracking-wider">
-                          ⚠️ ON HOLD STOCK
+                          {pick("⚠️ ON HOLD STOCK", "⚠️ STOK DALAM HOLD")}
                         </span>
                       )}
                     </div>
@@ -1285,7 +1294,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                           {multipliers.map((m: number) => <option key={m} value={m}>{m}</option>)}
                         </select>
    )}
-                        <span className="text-xs font-black text-indigo-700 ml-2 min-w-[4.5rem] text-right">{calculatedPcs} {isLabel ? 'Rolls' : 'Pcs'}</span>
+                        <span className="text-xs font-black text-indigo-700 ml-2 min-w-[4.5rem] text-right">{calculatedPcs} {isLabel ? pick('Rolls', 'Gulung') : 'Pcs'}</span>
                       </div>
                     </div>
                     <button type="button" onClick={() => removeSource(index)} className="text-red-500 p-2 hover:bg-red-100"><Trash2 className="w-4 h-4" /></button>
@@ -1296,7 +1305,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
             {watchSources.length > 0 && (
               <div className="mt-2 flex justify-end w-full">
                 <div className="bg-emerald-100 p-3 sm:px-4 sm:py-2 border-2 border-emerald-200 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                  <span className="text-gray-600 uppercase tracking-widest text-xs">Total Storeroom</span>
+                  <span className="text-gray-600 uppercase tracking-widest text-xs">{pick("Total Storeroom", "Jumlah Stor")}</span>
                   {isLabel ? (
                     <div className="flex flex-col text-xs space-y-1">
                       {Object.entries(
@@ -1313,7 +1322,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         </div>
                       ))}
                       <div className="border-t border-emerald-300 pt-1 mt-1 flex justify-between min-w-[200px] text-sm">
-                        <span className="text-gray-600">OVERALL</span>
+                        <span className="text-gray-600">{pick("OVERALL", "KESELURUHAN")}</span>
                         <span className="text-lg">{watchSources.reduce((acc: number, s: any) => acc + (Number(s?.bags)||0), 0)} {unit}</span>
                       </div>
                     </div>
@@ -1327,14 +1336,14 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
               </div>
             )}
             <button type="button" onClick={() => appendSource({ batchNo: "", bags: 0, mult: sectionKey === "CAP" ? 4000 : multipliers[0], ...(isLabel && {labelType: "Standard Front"}) })} className="mt-4 text-xs font-black uppercase tracking-wider flex items-center border-2 border-black px-3 py-1.5 hover:bg-gray-100">
-              <Plus className="h-3 w-3 mr-1" /> Add Storeroom Batch
+              <Plus className="h-3 w-3 mr-1" /> {pick("Add Storeroom Batch", "Tambah Kelompok Stor")}
             </button>
           </div>
 
           {/* STEP 3: USAGE LOG (IN BAGS) */}
           <div className="p-4 bg-blue-50/30 flex-1">
             <h3 className="font-black uppercase tracking-wider text-sm mb-4 flex items-center text-blue-900">
-              <span className="bg-blue-900 text-white px-2 py-0.5 mr-2">3</span> Usage Log (By {unit === 'Boxes' ? 'Box' : unit.slice(0, -1)})
+              <span className="bg-blue-900 text-white px-2 py-0.5 mr-2">3</span> {pick(`Usage Log (By ${unitSingular})`, `Rekod Penggunaan (Ikut ${unitSingular})`)}
             </h3>
             
             <div className="space-y-3">
@@ -1355,8 +1364,8 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                   <div key={field.id} className={`flex flex-col bg-white border ${hasInputWithoutBatch ? 'border-red-500 ring-2 ring-red-400 bg-red-50/20' : 'border-blue-200'} shadow-sm`}>
                     <div className="flex flex-wrap gap-2 items-center p-3 px-4">
                       <select {...register(`inventory.${sectionKey}.usages.${index}.period`)} className="w-28 p-2 border border-gray-300 bg-white text-xs font-bold outline-none focus:border-blue-500">
-                        <option value="Before">Before</option>
-                        <option value="After">After</option>
+                        <option value="Before">{pick("Before", "Sebelum")}</option>
+                        <option value="After">{pick("After", "Selepas")}</option>
                       </select>
 
                       {isLabel && (
@@ -1400,7 +1409,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         })}
                         className={`flex-1 p-2 border ${hasInputWithoutBatch ? 'border-red-500 bg-red-100 text-red-900 font-extrabold animate-pulse' : 'border-gray-300 bg-white'} text-xs font-bold outline-none focus:border-blue-500 uppercase`}
                       >
-                        <option value="">-- Select Batch --</option>
+                        <option value="">{pick("-- Select Batch --", "-- Pilih Kelompok --")}</option>
                         {watchUsages[index]?.batchNo && !availableBatches.includes(watchUsages[index].batchNo) && (
                           <option value={watchUsages[index].batchNo}>
                             {watchUsages[index].batchNo.split('|')[0]} (x{watchUsages[index].batchNo.split('|')[1]})
@@ -1408,7 +1417,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         )}
                         {availableBatches.map(b => {
                           const currentAvail = batchSummaries[b].carryFwdBags + (b === selectedBatch ? usageBags : 0)
-                          return <option key={b} value={b}>{batchSummaries[b].pureBatchNo} (x{batchSummaries[b].mult}) (Avail: {Math.round(currentAvail)} {unit})</option>
+                          return <option key={b} value={b}>{batchSummaries[b].pureBatchNo} (x{batchSummaries[b].mult}) ({pick("Avail", "Baki")}: {Math.round(currentAvail)} {unit})</option>
                         })}
                       </select>
 
@@ -1416,8 +1425,8 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                     <div className="flex items-center w-full sm:w-auto sm:flex-1 mt-2 sm:mt-0">
                       {isCap ? (
                         <div className="flex gap-2 items-center flex-1 justify-between sm:justify-start">
-                          <input type="number" placeholder="Boxes" min="0" {...register(`inventory.${sectionKey}.usages.${index}.boxes`)} className="w-16 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
-                          <input type="number" step="0.01" placeholder="Gross Wt (kg)" min="0" {...register(`inventory.${sectionKey}.usages.${index}.weight`)} className="w-24 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
+                          <input type="number" placeholder={pick("Boxes", "Kotak")} min="0" {...register(`inventory.${sectionKey}.usages.${index}.boxes`)} className="w-16 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
+                          <input type="number" step="0.01" placeholder={pick("Gross Wt (kg)", "Berat Kasar (kg)")} min="0" {...register(`inventory.${sectionKey}.usages.${index}.weight`)} className="w-24 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
                           <span className="text-[10px] font-black text-indigo-700 whitespace-nowrap ml-1">
                             {(()=>{
                                const w = Number(watchUsages[index]?.weight)||0;
@@ -1436,7 +1445,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                           </span>
                         </div>
                       ) : (
-                        <input type="number" placeholder={`Used (${unit})`} min="0" {...register(`inventory.${sectionKey}.usages.${index}.bags`)} className="w-28 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
+                        <input type="number" placeholder={pick(`Used (${unit})`, `Diguna (${unit})`)} min="0" {...register(`inventory.${sectionKey}.usages.${index}.bags`)} className="w-28 p-2 border border-blue-300 text-center text-xs font-bold outline-none focus:border-blue-600 bg-blue-50" />
                       )}
                     </div>
                     
@@ -1446,7 +1455,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
 
                     {hasInputWithoutBatch && (
                       <div className="px-4 pb-2 text-[11px] font-black text-red-600 flex items-center gap-1">
-                        ⚠️ SIAPKAN: Sila pilih Batch dalam dropdown di atas! Data tidak akan disimpan jika tiada Batch.
+                        {pick("⚠️ ACTION REQUIRED: Please select a Batch from the dropdown above! Data will not be saved without a Batch.", "⚠️ SIAPKAN: Sila pilih Kelompok dalam dropdown di atas! Data tidak akan disimpan jika tiada Kelompok.")}
                       </div>
                     )}
                   </div>
@@ -1457,11 +1466,11 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
               <div className="mt-2 flex flex-col justify-end items-end w-full gap-1">
                 {watchUsages.some((u: any) => (Number(u?.bags) > 0 || Number(u?.boxes) > 0 || Number(u?.weight) > 0) && !u?.batchNo) && (
                   <div className="bg-red-100 border-2 border-red-400 p-2 px-3 text-red-800 text-xs font-black w-full text-right animate-pulse">
-                    ⚠️ AMARAN: Terdapat rekod usage yang BELUM DIPILIH BATCH. Sila pilih batch supaya data tidak ghaib/hilang selepas disimpan!
+                    {pick("⚠️ WARNING: There are usage entries without a selected Batch. Please select a batch so data is not lost after saving!", "⚠️ AMARAN: Terdapat rekod penggunaan yang BELUM DIPILIH KELOMPOK. Sila pilih kelompok supaya data tidak hilang selepas disimpan!")}
                   </div>
                 )}
                 <div className="bg-blue-100 p-3 sm:px-4 sm:py-2 border-2 border-blue-200 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                  <span className="text-gray-600 uppercase tracking-widest text-xs">Total Usage</span>
+                  <span className="text-gray-600 uppercase tracking-widest text-xs">{pick("Total Usage", "Jumlah Penggunaan")}</span>
                   {isLabel ? (
                     <div className="flex flex-col text-xs space-y-1">
                       {Object.entries(
@@ -1478,7 +1487,7 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                         </div>
                       ))}
                       <div className="border-t border-blue-300 pt-1 mt-1 flex justify-between min-w-[200px] text-sm">
-                        <span className="text-gray-600">OVERALL</span>
+                        <span className="text-gray-600">{pick("OVERALL", "KESELURUHAN")}</span>
                         <span className="text-lg">{watchUsages.reduce((acc: number, u: any) => acc + (Number(u?.bags)||0), 0)} {unit}</span>
                       </div>
                     </div>
@@ -1502,18 +1511,18 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
             )}
             
             <button type="button" onClick={() => appendUsage({ period: "Before", batchNo: "", bags: 0, boxes: 0, weight: 0, ...(isLabel && {labelType: "Standard Front"}) })} className="mt-4 text-xs font-black uppercase tracking-wider flex items-center text-blue-700 border-2 border-blue-300 px-3 py-1.5 bg-white hover:bg-blue-100">
-              <Plus className="h-3 w-3 mr-1" /> Log Usage
+              <Plus className="h-3 w-3 mr-1" /> {pick("Log Usage", "Rekod Penggunaan")}
             </button>
             {isCap && (
               <div className="mt-4 text-[10px] font-bold text-blue-800 bg-blue-100 p-2 border border-blue-200">
-                *Formula Cap: Net Weight = Gross Weight - (Boxes × 0.88kg). 1 Cap ≈ 2.125g.
+                {pick("*Formula Cap: Net Weight = Gross Weight - (Boxes × 0.88kg). 1 Cap ≈ 2.125g.", "*Formula Penutup: Berat Bersih = Berat Kasar - (Kotak × 0.88kg). 1 Penutup ≈ 2.125g.")}
               </div>
             )}
             
             {/* STEP 3B: HOLD SECTION */}
             <div className="mt-6 border-t-[3px] border-blue-200 pt-4">
               <h4 className="font-black uppercase tracking-widest text-xs mb-3 text-amber-600 flex items-center">
-                <span className="bg-amber-600 text-white px-2 py-0.5 mr-2">HOLD</span> Quarantine / On Hold
+                <span className="bg-amber-600 text-white px-2 py-0.5 mr-2">HOLD</span> {pick("Quarantine / On Hold", "Kuarantin / Dalam Hold")}
               </h4>
               
               <div className="space-y-3">
@@ -1534,23 +1543,23 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
                           {...register(`inventory.${sectionKey}.holds.${index}.batchNo`)} 
                           className="flex-1 min-w-[150px] p-2 border border-amber-300 bg-white text-xs font-bold outline-none focus:border-amber-500 uppercase"
                         >
-                          <option value="">-- Select Batch --</option>
+                          <option value="">{pick("-- Select Batch --", "-- Pilih Kelompok --")}</option>
                           {watchHolds[index]?.batchNo && !availableBatches.includes(watchHolds[index].batchNo) && (
                             <option value={watchHolds[index].batchNo}>
-                              {watchHolds[index].batchNo.split('|')[0]} (x{watchHolds[index].batchNo.split('|')[1]}) (Saved)
+                              {watchHolds[index].batchNo.split('|')[0]} (x{watchHolds[index].batchNo.split('|')[1]}) ({pick("Saved", "Disimpan")})
                             </option>
                           )}
                           {availableBatches.map(b => {
                             const currentAvail = batchSummaries[b].carryFwdBags + (b === selectedBatch ? holdBags : 0)
-                            return <option key={b} value={b}>{batchSummaries[b].pureBatchNo} (x{batchSummaries[b].mult}) (Avail: {Math.round(currentAvail)} {unit})</option>
+                            return <option key={b} value={b}>{batchSummaries[b].pureBatchNo} (x{batchSummaries[b].mult}) ({pick("Avail", "Baki")}: {Math.round(currentAvail)} {unit})</option>
                           })}
                         </select>
-                        <input type="number" placeholder={`Hold Qty (${unit})`} min="0" {...register(`inventory.${sectionKey}.holds.${index}.qty`)} className="w-28 p-2 border border-amber-300 text-center text-xs font-bold outline-none focus:border-amber-500 bg-white" />
+                        <input type="number" placeholder={pick(`Hold Qty (${unit})`, `Kuantiti Hold (${unit})`)} min="0" {...register(`inventory.${sectionKey}.holds.${index}.qty`)} className="w-28 p-2 border border-amber-300 text-center text-xs font-bold outline-none focus:border-amber-500 bg-white" />
                         
                         {/* Hidden multiplier input */}
                         <input type="hidden" {...register(`inventory.${sectionKey}.holds.${index}.mult`)} value={isCap ? 4000 : multipliers[0]} />
 
-                        <input type="text" placeholder="Reason for holding..." {...register(`inventory.${sectionKey}.holds.${index}.reason`)} className="flex-[2] min-w-[200px] p-2 border border-amber-300 text-xs font-bold outline-none focus:border-amber-500 bg-white" />
+                        <input type="text" placeholder={pick("Reason for holding...", "Sebab ditahan...")} {...register(`inventory.${sectionKey}.holds.${index}.reason`)} className="flex-[2] min-w-[200px] p-2 border border-amber-300 text-xs font-bold outline-none focus:border-amber-500 bg-white" />
                         
                         <button type="button" onClick={() => removeHold(index)} className="text-red-500 p-2 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>
                       </div>
@@ -1560,22 +1569,22 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
               </div>
               
               <button type="button" onClick={() => appendHold({ batchNo: "", qty: 0, mult: isCap ? 4000 : multipliers[0], reason: "" })} className="mt-4 text-xs font-black uppercase tracking-wider flex items-center text-amber-700 border-2 border-amber-300 px-3 py-1.5 bg-white hover:bg-amber-100">
-                <Plus className="h-3 w-3 mr-1" /> Add Hold
+                <Plus className="h-3 w-3 mr-1" /> {pick("Add Hold", "Tambah Hold")}
               </button>
             </div>
             
             {/* INLINE REJECT INPUT */}
             <div className={`mt-6 border-t-[3px] border-blue-200 pt-4 ${watch('noRejects') ? 'opacity-50 pointer-events-none' : ''}`}>
               <h4 className="font-black uppercase tracking-widest text-xs mb-3 text-red-600 flex items-center">
-                <span className="bg-red-600 text-white px-2 py-0.5 mr-2">REJECTS</span> Record Scrap / Disposal
+                <span className="bg-red-600 text-white px-2 py-0.5 mr-2">{pick("REJECTS", "TOLAKAN")}</span> {pick("Record Scrap / Disposal", "Rekod Skrap / Pelupusan")}
               </h4>
               <div className="flex gap-4 items-center">
                 <div className="flex-1 bg-white p-2 border border-red-200">
-                  <label className="block text-[10px] font-black uppercase text-gray-500 mb-1">Before (Pcs)</label>
+                  <label className="block text-[10px] font-black uppercase text-gray-500 mb-1">{pick("Before (Pcs)", "Sebelum (Unit)")}</label>
                   <input type="number" min="0" {...register(`rejectsScrap.${sectionKey.toLowerCase()}.before`)} disabled={watch('noRejects')} onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLElement).blur()} className="w-full p-2 border border-red-300 text-center font-bold text-sm outline-none focus:border-red-600 focus:bg-red-50 text-red-700" />
                 </div>
                 <div className="flex-1 bg-white p-2 border border-red-200">
-                  <label className="block text-[10px] font-black uppercase text-gray-500 mb-1">After (Pcs)</label>
+                  <label className="block text-[10px] font-black uppercase text-gray-500 mb-1">{pick("After (Pcs)", "Selepas (Unit)")}</label>
                   <input type="number" min="0" {...register(`rejectsScrap.${sectionKey.toLowerCase()}.after`)} disabled={watch('noRejects')} onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLElement).blur()} className="w-full p-2 border border-red-300 text-center font-bold text-sm outline-none focus:border-red-600 focus:bg-red-50 text-red-700" />
                 </div>
               </div>
@@ -1588,22 +1597,22 @@ const AdvancedInventorySection = ({ title, sectionKey, control, register, setVal
         {/* RIGHT COLUMN: SUMMARY CARRY FORWARD */}
         <div className="p-4 bg-yellow-50/50">
           <h3 className="font-black uppercase tracking-wider text-sm mb-4 flex items-center text-yellow-900">
-            <span className="bg-yellow-900 text-white px-2 py-0.5 mr-2">4</span> Summary Carry Forward
+            <span className="bg-yellow-900 text-white px-2 py-0.5 mr-2">4</span> {pick("Summary Carry Forward", "Ringkasan Bawa Hadapan")}
           </h3>
           
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[500px] text-sm text-black border-collapse bg-white border border-gray-300">
               <thead className="bg-gray-100 border-b border-gray-300">
               <tr>
-                <th className="p-2 text-left border-r border-gray-300 uppercase font-black text-xs">Batch No</th>
-                <th className="p-2 text-center border-r border-gray-300 uppercase font-black text-xs w-16">Avail</th>
-                <th className="p-2 text-center border-r border-gray-300 uppercase font-black text-xs w-16">Used</th>
-                <th className="p-2 text-center uppercase font-black text-xs bg-yellow-100 w-24">Carry Fwd</th>
+                <th className="p-2 text-left border-r border-gray-300 uppercase font-black text-xs">{pick("Batch No", "No. Kelompok")}</th>
+                <th className="p-2 text-center border-r border-gray-300 uppercase font-black text-xs w-16">{pick("Avail", "Tersedia")}</th>
+                <th className="p-2 text-center border-r border-gray-300 uppercase font-black text-xs w-16">{pick("Used", "Diguna")}</th>
+                <th className="p-2 text-center uppercase font-black text-xs bg-yellow-100 w-24">{pick("Carry Fwd", "Bawa Hdpn")}</th>
               </tr>
             </thead>
             <tbody>
               {Object.keys(batchSummaries).length === 0 ? (
-                <tr><td colSpan={4} className="p-4 text-center text-gray-500 font-medium text-xs">No batches defined yet.</td></tr>
+                <tr><td colSpan={4} className="p-4 text-center text-gray-500 font-medium text-xs">{pick("No batches defined yet.", "Tiada kelompok ditetapkan lagi.")}</td></tr>
               ) : (
                 Object.entries(batchSummaries).map(([batch, data]) => {
                   const isHoldBatch = sectionAvailableBatches.some((b: any) => `${b.batchNo}|${b.mult}` === batch && (b.isHold || b.labelType === "(HOLD)" || b.labelType === "HOLD"))

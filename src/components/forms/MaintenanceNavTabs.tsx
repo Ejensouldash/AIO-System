@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Wrench, ClipboardList, PackageOpen, Bell, Boxes } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function MaintenanceNavTabs({ 
   userModules = [],
@@ -12,6 +13,7 @@ export function MaintenanceNavTabs({
   isSuperAdmin?: boolean
 }) {
   const pathname = usePathname()
+  const { pick } = useI18n()
 
   const isNotifications = pathname.startsWith("/forms/maintenance/tickets/notifications")
   const isRequests = pathname.startsWith("/forms/maintenance/tickets/service-requests")
@@ -56,7 +58,7 @@ export function MaintenanceNavTabs({
             }`}
           >
             <Wrench className="w-5 h-5 mr-2" />
-            FMS Work Request
+            {pick("FMS Work Request", "Permintaan Kerja FMS")}
           </Link>
         )}
 
@@ -71,7 +73,7 @@ export function MaintenanceNavTabs({
             }`}
           >
             <ClipboardList className="w-5 h-5 mr-2" />
-            Service Request
+            {pick("Service Request", "Permintaan Servis")}
           </Link>
         )}
 
@@ -86,7 +88,7 @@ export function MaintenanceNavTabs({
             }`}
           >
             <PackageOpen className="w-5 h-5 mr-2" />
-            FMS Inventory
+            {pick("FMS Inventory", "Inventori FMS")}
           </Link>
         )}
 
@@ -101,7 +103,7 @@ export function MaintenanceNavTabs({
             }`}
           >
             <Boxes className="w-5 h-5 mr-2" />
-            FMS Asset
+            {pick("FMS Asset", "Aset FMS")}
           </Link>
         )}
 
@@ -116,7 +118,7 @@ export function MaintenanceNavTabs({
             }`}
           >
             <Bell className="w-5 h-5 mr-2" />
-            Email Alerts
+            {pick("Email Alerts", "Notifikasi E-mel")}
           </Link>
         )}
       </div>

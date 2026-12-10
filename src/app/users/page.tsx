@@ -5,10 +5,11 @@ import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import { AddUserForm, DeleteUserButton, EditUserButton } from "./UserForms"
 import { UserSignatureButton } from "./UserSignatureModal"
-import { Users, ShieldAlert, KeyRound, FileSignature, CheckCircle2 } from "lucide-react"
+import { Users, ShieldAlert, KeyRound, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { SearchInput } from "@/components/ui/SearchInput"
 import { Pagination } from "@/components/ui/Pagination"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function UsersPage(props: { searchParams?: Promise<{ query?: string; page?: string }> }) {
   const searchParams = await props.searchParams
@@ -18,6 +19,8 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
 
   const session = await auth()
   if (session?.user.role !== "SUPERADMIN") redirect("/dashboard")
+
+  const { pick, t, tStatus, formatDate } = await getServerI18n()
 
   const searchWhere = query ? {
     OR: [
@@ -46,12 +49,12 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">User Management</h1>
-          <p className="text-gray-500 mt-1">Manage system access, roles, and branch assignments.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t("nav.userManagement")}</h1>
+          <p className="text-gray-500 mt-1">{pick("Manage system access, roles, and branch assignments.", "Urus akses sistem, peranan, dan penempatan cawangan.")}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <div className="w-full sm:w-64">
-            <SearchInput placeholder="Search users..." />
+            <SearchInput placeholder={pick("Search users...", "Cari pengguna...")} />
           </div>
           <AddUserForm branches={branches} units={units} />
         </div>
@@ -65,16 +68,18 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-800 text-base">Directory</h3>
+                <h3 className="font-semibold text-gray-800 text-base">{pick("Directory", "Direktori")}</h3>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                  {totalUsers} {totalUsers === 1 ? 'User' : 'Users'}
+                  {totalUsers} {pick(totalUsers === 1 ? "User" : "Users", "Pengguna")}
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
                 {totalUsers > 0 ? (
-                  <>Showing <span className="font-semibold text-gray-700">{startItem}–{endItem}</span> of <span className="font-semibold text-gray-700">{totalUsers}</span> registered users</>
+                  <>
+                    {pick("Showing", "Memaparkan")} <span className="font-semibold text-gray-700">{startItem}–{endItem}</span> {t("common.of")} <span className="font-semibold text-gray-700">{totalUsers}</span> {pick("registered users", "pengguna berdaftar")}
+                  </>
                 ) : (
-                  <>No users registered or matching your search</>
+                  <>{pick("No users registered or matching your search", "Tiada pengguna berdaftar atau sepadan dengan carian anda")}</>
                 )}
               </p>
             </div>
@@ -82,7 +87,7 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
 
           {totalPages > 1 && (
             <div className="text-xs text-gray-600 bg-white px-3 py-1.5 rounded-lg border border-gray-200 shadow-2xs self-start sm:self-center">
-              Page <span className="font-bold text-gray-900">{currentPage}</span> of <span className="font-bold text-gray-900">{totalPages}</span>
+              {t("common.page")} <span className="font-bold text-gray-900">{currentPage}</span> {t("common.of")} <span className="font-bold text-gray-900">{totalPages}</span>
             </div>
           )}
         </div>
@@ -91,12 +96,12 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Branch & Unit</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Signature</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined Date</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{pick("Employee", "Pekerja")}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{pick("Role", "Peranan")}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{pick("Branch & Unit", "Cawangan & Unit")}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{pick("Signature", "Tandatangan")}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{pick("Joined Date", "Tarikh Daftar")}</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -104,9 +109,9 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-gray-500 text-sm">
                     {query ? (
-                      <>No users found matching &ldquo;<span className="font-medium text-gray-800">{query}</span>&rdquo;</>
+                      <>{pick("No users found matching", "Tiada pengguna ditemui sepadan dengan")} &ldquo;<span className="font-medium text-gray-800">{query}</span>&rdquo;</>
                     ) : (
-                      <>No users found.</>
+                      <>{pick("No users found.", "Tiada pengguna ditemui.")}</>
                     )}
                   </td>
                 </tr>
@@ -129,18 +134,18 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
                         user.role === 'SUPERADMIN' ? 'bg-purple-100 text-purple-800 border border-purple-200 shadow-sm' : 'bg-gray-100 text-gray-800 border border-gray-200'
                       }`}>
                         {user.role === 'SUPERADMIN' && <ShieldAlert className="h-3 w-3 mr-1" />}
-                        {user.role}
+                        {tStatus(user.role)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{user.branch?.name || <span className="text-gray-400 italic">No Branch</span>}</div>
+                      <div className="text-sm text-gray-900">{user.branch?.name || <span className="text-gray-400 italic">{pick("No Branch", "Tiada Cawangan")}</span>}</div>
                       <div className="text-xs text-blue-600 font-medium">{user.unit?.name || ''}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {user.signatureUrl ? (
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-50 text-green-700 border border-green-200">
-                            <CheckCircle2 className="w-3 h-3 mr-1 text-green-600" /> Signed
+                            <CheckCircle2 className="w-3 h-3 mr-1 text-green-600" /> {pick("Signed", "Ditandatangani")}
                           </span>
                           <div className="h-7 w-12 bg-white rounded border border-gray-200 p-0.5 flex items-center justify-center shadow-2xs">
                             <img src={user.signatureUrl} alt="" className="max-h-full max-w-full object-contain" />
@@ -148,18 +153,18 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
                         </div>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
-                          No Signature
+                          {pick("No Signature", "Tiada Tandatangan")}
                         </span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(user.createdAt).toLocaleDateString()}
+                      {formatDate(user.createdAt, "short")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex justify-end items-center">
                         <UserSignatureButton user={user} />
                         <Link href={`/users/${user.id}/access`} className="text-emerald-600 hover:text-emerald-900 mr-2 flex items-center bg-emerald-50 px-2 py-1 rounded-md text-xs font-bold border border-emerald-200">
-                          <KeyRound className="w-3 h-3 mr-1" /> Access
+                          <KeyRound className="w-3 h-3 mr-1" /> {pick("Access", "Akses")}
                         </Link>
                         <EditUserButton user={user} branches={branches} units={units} />
                         <DeleteUserButton id={user.id} currentUserId={session.user.id} />

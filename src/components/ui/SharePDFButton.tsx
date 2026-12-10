@@ -4,6 +4,7 @@ import { Share, Download } from "lucide-react"
 import { useState } from "react"
 import { toJpeg } from "html-to-image"
 import jsPDF from "jspdf"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface SharePDFButtonProps {
   elementId: string;
@@ -11,6 +12,7 @@ interface SharePDFButtonProps {
 }
 
 export function SharePDFButton({ elementId, filename }: SharePDFButtonProps) {
+  const { pick } = useI18n()
   const [isGenerating, setIsGenerating] = useState(false)
 
   const handleShare = async () => {
@@ -80,7 +82,7 @@ export function SharePDFButton({ elementId, filename }: SharePDFButtonProps) {
       }
     } catch (error) {
       console.error("Failed to generate PDF:", error)
-      alert("Failed to generate PDF. Please try again.")
+      alert(pick("Failed to generate PDF. Please try again.", "Gagal menjana PDF. Sila cuba lagi."))
     } finally {
       setIsGenerating(false)
     }
@@ -97,7 +99,7 @@ export function SharePDFButton({ elementId, filename }: SharePDFButtonProps) {
       ) : (
         <Share className="w-4 h-4 mr-2" />
       )}
-      {isGenerating ? "Processing..." : "Share / PDF"}
+      {isGenerating ? pick("Processing...", "Memproses...") : pick("Share / PDF", "Kongsi / PDF")}
     </button>
   )
 }

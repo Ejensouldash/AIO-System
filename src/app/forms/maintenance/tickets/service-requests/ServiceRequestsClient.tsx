@@ -25,6 +25,7 @@ import {
   Sparkles
 } from "lucide-react"
 import { MaintenanceTicketViewModal } from "@/components/maintenance/MaintenanceTicketViewModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface ServiceRequestsClientProps {
   tickets: any[]
@@ -53,6 +54,7 @@ export function ServiceRequestsClient({
   canManage,
   userName,
 }: ServiceRequestsClientProps) {
+  const { pick, tStatus, formatDate } = useI18n()
   const [selectedTicket, setSelectedTicket] = useState<any | null>(null)
   const [typeFilter, setTypeFilter] = useState<string>("ALL")
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
@@ -131,35 +133,35 @@ export function ServiceRequestsClient({
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-            Submitted
+            {pick("Submitted", "Dihantar")}
           </span>
         )
       case "ACKNOWLEDGED":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
             <Clock className="h-3.5 w-3.5 text-indigo-600" />
-            Under Investigation
+            {pick("Under Investigation", "Dalam Siasatan")}
           </span>
         )
       case "IN_PROGRESS":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
             <Wrench className="h-3.5 w-3.5 text-blue-600" />
-            Technician In Progress
+            {pick("Technician In Progress", "Juruteknik Sedang Bertugas")}
           </span>
         )
       case "AWAITING_VERIFICATION":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200">
             <RotateCcw className="h-3.5 w-3.5 text-purple-600" />
-            Work Completed (Pending Sign-off)
+            {pick("Work Completed (Pending Sign-off)", "Kerja Selesai (Menunggu Pengesahan)")}
           </span>
         )
       case "AWAITING_COSTING":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
             <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" />
-            Requester Verified
+            {pick("Requester Verified", "Disahkan Pemohon")}
           </span>
         )
       case "CLOSED":
@@ -167,19 +169,19 @@ export function ServiceRequestsClient({
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            Closed &amp; Resolved
+            {pick("Closed & Resolved", "Ditutup & Selesai")}
           </span>
         )
       case "CANCELLED":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-            Cancelled
+            {tStatus("CANCELLED")}
           </span>
         )
       default:
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
-            {status}
+            {tStatus(status)}
           </span>
         )
     }
@@ -208,14 +210,17 @@ export function ServiceRequestsClient({
               AIO-FMS-001
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-              Tier-2 Floor Requests
+              {pick("Tier-2 Floor Requests", "Permintaan Lantai Peringkat-2")}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            Facilities Service Requests
+            {pick("Facilities Service Requests", "Permintaan Servis Fasiliti")}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Submit and track plant breakdown, facility maintenance, and repair orders across all departments.
+            {pick(
+              "Submit and track plant breakdown, facility maintenance, and repair orders across all departments.",
+              "Hantar dan jejak laporan kerosakan kilang, penyelenggaraan fasiliti, dan arahan pembaikan merentasi semua jabatan."
+            )}
           </p>
         </div>
 
@@ -223,17 +228,17 @@ export function ServiceRequestsClient({
           <Link
             href="/forms/maintenance/tickets/qr"
             className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm transition-all flex items-center gap-1.5"
-            title="Print factory floor QR posters"
+            title={pick("Print factory floor QR posters", "Cetak poster QR lantai kilang")}
           >
             <QrCode className="h-4 w-4 text-slate-500" />
-            <span>Print QR Poster</span>
+            <span>{pick("Print QR Poster", "Cetak Poster QR")}</span>
           </Link>
           <Link
             href="/forms/maintenance/tickets/new"
             className="px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all flex items-center gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            <span>New Service Request</span>
+            <span>{pick("New Service Request", "Permintaan Servis Baru")}</span>
           </Link>
         </div>
       </div>
@@ -242,7 +247,7 @@ export function ServiceRequestsClient({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Requests</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{pick("Total Requests", "Jumlah Permintaan")}</p>
             <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{total}</p>
           </div>
           <div className="h-11 w-11 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-500">
@@ -252,7 +257,7 @@ export function ServiceRequestsClient({
 
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Under Investigation</p>
+            <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">{pick("Under Investigation", "Dalam Siasatan")}</p>
             <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{pendingCount}</p>
           </div>
           <div className="h-11 w-11 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
@@ -262,7 +267,7 @@ export function ServiceRequestsClient({
 
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</p>
+            <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">{pick("In Progress", "Dalam Proses")}</p>
             <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{inProgressCount}</p>
           </div>
           <div className="h-11 w-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
@@ -272,7 +277,7 @@ export function ServiceRequestsClient({
 
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Resolved &amp; Closed</p>
+            <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{pick("Resolved & Closed", "Selesai & Ditutup")}</p>
             <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{completedCount}</p>
           </div>
           <div className="h-11 w-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
@@ -295,7 +300,7 @@ export function ServiceRequestsClient({
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
-              All Categories ({tickets.length})
+              {pick("All Categories", "Semua Kategori")} ({tickets.length})
             </button>
             <button
               onClick={() => { setTypeFilter("MECHANICAL"); setCurrentPage(1); }}
@@ -306,7 +311,7 @@ export function ServiceRequestsClient({
               }`}
             >
               <Cog className="h-3 w-3" />
-              Mechanical ({tickets.filter((t) => t.ticketType === "MECHANICAL").length})
+              {pick("Mechanical", "Mekanikal")} ({tickets.filter((t) => t.ticketType === "MECHANICAL").length})
             </button>
             <button
               onClick={() => { setTypeFilter("CIVIL"); setCurrentPage(1); }}
@@ -317,7 +322,7 @@ export function ServiceRequestsClient({
               }`}
             >
               <Building className="h-3 w-3" />
-              Civil &amp; Facility ({tickets.filter((t) => t.ticketType === "CIVIL").length})
+              {pick("Civil & Facility", "Sivil & Fasiliti")} ({tickets.filter((t) => t.ticketType === "CIVIL").length})
             </button>
             <button
               onClick={() => { setTypeFilter("ELECTRICAL"); setCurrentPage(1); }}
@@ -328,7 +333,7 @@ export function ServiceRequestsClient({
               }`}
             >
               <Zap className="h-3 w-3" />
-              Electrical ({tickets.filter((t) => t.ticketType === "ELECTRICAL").length})
+              {pick("Electrical", "Elektrikal")} ({tickets.filter((t) => t.ticketType === "ELECTRICAL").length})
             </button>
             <button
               onClick={() => { setTypeFilter("OTHERS"); setCurrentPage(1); }}
@@ -338,7 +343,7 @@ export function ServiceRequestsClient({
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              Others ({tickets.filter((t) => t.ticketType === "OTHERS").length})
+              {pick("Others", "Lain-lain")} ({tickets.filter((t) => t.ticketType === "OTHERS").length})
             </button>
           </div>
 
@@ -350,11 +355,11 @@ export function ServiceRequestsClient({
                 onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
-                <option value="ALL">All Statuses</option>
-                <option value="ACTIVE">All Active (Unclosed)</option>
-                <option value="INVESTIGATION">Under Investigation</option>
-                <option value="IN_PROGRESS">Technician In Progress</option>
-                <option value="COMPLETED">Completed &amp; Closed</option>
+                <option value="ALL">{pick("All Statuses", "Semua Status")}</option>
+                <option value="ACTIVE">{pick("All Active (Unclosed)", "Semua Aktif (Belum Ditutup)")}</option>
+                <option value="INVESTIGATION">{pick("Under Investigation", "Dalam Siasatan")}</option>
+                <option value="IN_PROGRESS">{pick("Technician In Progress", "Juruteknik Sedang Bertugas")}</option>
+                <option value="COMPLETED">{pick("Completed & Closed", "Selesai & Ditutup")}</option>
               </select>
             </div>
 
@@ -362,7 +367,7 @@ export function ServiceRequestsClient({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search ticket ref, machine area, requester..."
+                placeholder={pick("Search ticket ref, machine area, requester...", "Cari rujukan tiket, kawasan mesin, pemohon...")}
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                 className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all placeholder:text-slate-400"
@@ -374,13 +379,13 @@ export function ServiceRequestsClient({
         {/* Results Counter */}
         <div className="px-5 py-2.5 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
           <span>
-            Showing <strong className="text-slate-700">{filteredTickets.length > 0 ? (safeCurrentPage - 1) * itemsPerPage + 1 : 0}</strong> to{" "}
-            <strong className="text-slate-700">{Math.min(safeCurrentPage * itemsPerPage, filteredTickets.length)}</strong> of{" "}
-            <strong className="text-slate-700">{filteredTickets.length}</strong> service requests
+            {pick("Showing", "Memaparkan")} <strong className="text-slate-700">{filteredTickets.length > 0 ? (safeCurrentPage - 1) * itemsPerPage + 1 : 0}</strong> {pick("to", "hingga")}{" "}
+            <strong className="text-slate-700">{Math.min(safeCurrentPage * itemsPerPage, filteredTickets.length)}</strong> {pick("of", "daripada")}{" "}
+            <strong className="text-slate-700">{filteredTickets.length}</strong> {pick("service requests", "permintaan servis")}
           </span>
 
           <div className="flex items-center gap-2">
-            <span>Per page:</span>
+            <span>{pick("Per page:", "Setiap halaman:")}</span>
             <select
               value={itemsPerPage}
               onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
@@ -398,14 +403,14 @@ export function ServiceRequestsClient({
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/80">
               <tr>
-                <th className="px-5 py-3.5">Actions</th>
-                <th className="px-5 py-3.5">Type</th>
-                <th className="px-5 py-3.5">Work Description</th>
-                <th className="px-5 py-3.5">Location &amp; Area</th>
-                <th className="px-5 py-3.5">Requester</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Date</th>
-                <th className="px-5 py-3.5 text-right">Log No.</th>
+                <th className="px-5 py-3.5">{pick("Actions", "Tindakan")}</th>
+                <th className="px-5 py-3.5">{pick("Type", "Jenis")}</th>
+                <th className="px-5 py-3.5">{pick("Work Description", "Keterangan Kerja")}</th>
+                <th className="px-5 py-3.5">{pick("Location & Area", "Lokasi & Kawasan")}</th>
+                <th className="px-5 py-3.5">{pick("Requester", "Pemohon")}</th>
+                <th className="px-5 py-3.5">{pick("Status", "Status")}</th>
+                <th className="px-5 py-3.5">{pick("Date", "Tarikh")}</th>
+                <th className="px-5 py-3.5 text-right">{pick("Log No.", "No. Log")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -413,7 +418,7 @@ export function ServiceRequestsClient({
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
                     <ClipboardList className="h-8 w-8 mx-auto mb-2 text-slate-300" />
-                    No service requests match your search criteria.
+                    {pick("No service requests match your search criteria.", "Tiada permintaan servis yang sepadan dengan kriteria carian anda.")}
                   </td>
                 </tr>
               ) : (
@@ -438,7 +443,7 @@ export function ServiceRequestsClient({
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 rounded-lg text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 transition-colors"
-                              title="Download Verified Job Sheet PDF"
+                              title={pick("Download Verified Job Sheet PDF", "Muat Turun PDF Helaian Kerja Disahkan")}
                             >
                               <FileText className="h-4 w-4" />
                             </a>
@@ -446,7 +451,7 @@ export function ServiceRequestsClient({
                           <button
                             onClick={() => setSelectedTicket(ticket)}
                             className="p-1.5 rounded-lg text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors"
-                            title="View Request Details"
+                            title={pick("View Request Details", "Lihat Butiran Permintaan")}
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -503,7 +508,7 @@ export function ServiceRequestsClient({
 
                       {/* Date */}
                       <td className="px-5 py-3.5 whitespace-nowrap text-slate-500">
-                        {new Date(ticket.createdAt).toLocaleDateString("en-GB")}
+                        {formatDate(ticket.createdAt)}
                       </td>
 
                       {/* Ref / Log No */}
@@ -529,7 +534,7 @@ export function ServiceRequestsClient({
         {totalPages > 1 && (
           <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
             <span className="text-xs text-slate-500">
-              Page {safeCurrentPage} of {totalPages}
+              {pick("Page", "Halaman")} {safeCurrentPage} {pick("of", "daripada")} {totalPages}
             </span>
 
             <div className="flex items-center gap-1.5">

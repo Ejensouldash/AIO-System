@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { transitionWarehouseGatePassAction } from "@/app/actions/warehouse-gatepass"
 import { TactileButton } from "@/components/ui/TactileButton"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Data = {
   id: string
@@ -47,6 +48,7 @@ type Data = {
 
 export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
   const router = useRouter()
+  const { pick, tStatus, formatDateTime } = useI18n()
   const [pending, startTransition] = useTransition()
   const [vehicleNo, setVehicleNo] = useState(gatePass.checkedInVehicleNo || gatePass.vehicleNo || "")
   const [driverName, setDriverName] = useState(gatePass.checkedInDriverName || gatePass.driverName || "")
@@ -69,10 +71,10 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
       if (!result.success) return setError(result.error)
       setMessage(
         toStatus === "CHECKED_IN"
-          ? "Vehicle Check-In recorded successfully."
+          ? pick("Vehicle Check-In recorded successfully.", "Daftar Masuk kenderaan berjaya direkodkan.")
           : toStatus === "CHECKED_OUT"
-          ? "Vehicle Check-Out recorded successfully."
-          : "Gatepass entry rejection recorded successfully."
+          ? pick("Vehicle Check-Out recorded successfully.", "Daftar Keluar kenderaan berjaya direkodkan.")
+          : pick("Gatepass entry rejection recorded successfully.", "Penolakan kemasukan Gatepass berjaya direkodkan.")
       )
       router.refresh()
     })
@@ -108,12 +110,12 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
             href="/forms/warehouse/gatepass/security"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-amber-800 transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" /> Scan Another Code
+            <ArrowLeft className="h-4 w-4" /> {pick("Scan Another Code", "Imbas Kod Lain")}
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-3xl md:text-4xl font-black text-slate-950">{gatePass.gatePassNo}</h1>
             <span className="rounded-full bg-amber-100 border border-amber-300 px-3.5 py-1 text-xs font-black text-amber-950 uppercase tracking-wider">
-              {gatePass.status.replaceAll("_", " ")}
+              {tStatus(gatePass.status)}
             </span>
           </div>
         </div>
@@ -124,17 +126,17 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
         <div role="alert" className="flex items-start gap-3 rounded-2xl border-2 border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700 shadow-sm animate-in fade-in">
           <XCircle className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="flex-1">
-            <div className="font-black text-red-800">Action Blocked:</div>
+            <div className="font-black text-red-800">{pick("Action Blocked:", "Tindakan Disekat:")}</div>
             <div className="mt-1 font-medium">{error}</div>
 
             {/* Smart Pallet / DO guidance if error mentions pallet or DO */}
-            {error.toLowerCase().includes("pallet") && (
+            {(error.toLowerCase().includes("pallet") || error.toLowerCase().includes("palet")) && (
               <div className="mt-3">
                 <Link
                   href={`/forms/maintenance/pallet-transfer/new?gatepassId=${gatePass.id}`}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-700 px-3.5 py-2 text-xs font-black text-white hover:bg-amber-800"
                 >
-                  <Layers className="h-4 w-4" /> Open Pallet Ledger Record
+                  <Layers className="h-4 w-4" /> {pick("Open Pallet Ledger Record", "Buka Rekod Lejar Palet")}
                 </Link>
               </div>
             )}
@@ -155,20 +157,20 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
           <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
           <div>
             <div className="text-xs font-black uppercase tracking-wider text-amber-900">
-              Warning: Physical Discrepancy Detected
+              {pick("Warning: Physical Discrepancy Detected", "Amaran: Perbezaan Fizikal Dikesan")}
             </div>
             <div className="text-xs text-amber-800 mt-0.5">
               {hasVehicleMismatch && (
                 <div>
-                  • Registered license plate (<strong>{gatePass.vehicleNo}</strong>) differs from physical gate observation (<strong>{vehicleNo}</strong>).
+                  • {pick("Registered license plate", "No. plat didaftarkan")} (<strong>{gatePass.vehicleNo}</strong>) {pick("differs from physical gate observation", "berbeza daripada pemerhatian fizikal di pintu")} (<strong>{vehicleNo}</strong>).
                 </div>
               )}
               {hasDriverMismatch && (
                 <div>
-                  • Registered driver name (<strong>{gatePass.driverName}</strong>) differs from attending driver (<strong>{driverName}</strong>).
+                  • {pick("Registered driver name", "Nama pemandu didaftarkan")} (<strong>{gatePass.driverName}</strong>) {pick("differs from attending driver", "berbeza daripada pemandu yang hadir")} (<strong>{driverName}</strong>).
                 </div>
               )}
-              Please ensure the discrepancy reason is stated in the remarks field below before proceeding.
+              {pick("Please ensure the discrepancy reason is stated in the remarks field below before proceeding.", "Sila pastikan sebab perbezaan dinyatakan dalam ruangan catatan di bawah sebelum meneruskan.")}
             </div>
           </div>
         </div>
@@ -180,30 +182,30 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
-              <Truck className="h-5 w-5 text-cyan-700" /> Driver &amp; Truck Registration Data
+              <Truck className="h-5 w-5 text-cyan-700" /> {pick("Driver & Truck Registration Data", "Data Pendaftaran Pemandu & Lori")}
             </h2>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Info label="Pickup Time" value={new Date(gatePass.requestedPickupAt).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" })} />
-              <Info label="Customer" value={gatePass.customerName} />
-              <Info label="Registered Plate No." value={gatePass.vehicleNo || "Not provided"} isHighlight={hasVehicleMismatch} />
-              <Info label="Vehicle Type" value={gatePass.vehicleType || "—"} />
-              <Info label="Registered Driver Name" value={gatePass.driverName || "Not provided"} isHighlight={hasDriverMismatch} />
-              <Info label="Phone No." value={gatePass.driverPhone || "—"} />
-              <Info label="Destination" value={gatePass.destination} />
-              <Info label="Linked DO" value={gatePass.deliveryOrders.map((order) => order.doNumber).join(", ") || "Not linked"} />
+              <Info label={pick("Pickup Time", "Masa Pengambilan")} value={formatDateTime(gatePass.requestedPickupAt, false)} />
+              <Info label={pick("Customer", "Pelanggan")} value={gatePass.customerName} />
+              <Info label={pick("Registered Plate No.", "No. Plat Didaftarkan")} value={gatePass.vehicleNo || pick("Not provided", "Tidak dinyatakan")} isHighlight={hasVehicleMismatch} />
+              <Info label={pick("Vehicle Type", "Jenis Kenderaan")} value={gatePass.vehicleType || "—"} />
+              <Info label={pick("Registered Driver Name", "Nama Pemandu Didaftarkan")} value={gatePass.driverName || pick("Not provided", "Tidak dinyatakan")} isHighlight={hasDriverMismatch} />
+              <Info label={pick("Phone No.", "No. Telefon")} value={gatePass.driverPhone || "—"} />
+              <Info label={pick("Destination", "Destinasi")} value={gatePass.destination} />
+              <Info label={pick("Linked DO", "DO Dipautkan")} value={gatePass.deliveryOrders.map((order) => order.doNumber).join(", ") || pick("Not linked", "Tidak dipautkan")} />
             </div>
           </div>
 
           <div className="mt-5 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-600 bg-slate-50 p-3 rounded-xl">
             <div className="flex items-center justify-between">
-              <span>Planned Load:</span>
-              <span className="font-bold text-slate-900">{totalBoxesPlanned} units/boxes · {gatePass.plannedPalletQty} pallets</span>
+              <span>{pick("Planned Load:", "Muatan Dirancang:")}</span>
+              <span className="font-bold text-slate-900">{totalBoxesPlanned} {pick("units/boxes", "unit/kotak")} · {gatePass.plannedPalletQty} {pick("pallets", "palet")}</span>
             </div>
             <div className="flex items-center justify-between mt-1">
-              <span>Actual Load (Warehouse):</span>
+              <span>{pick("Actual Load (Warehouse):", "Muatan Sebenar (Gudang):")}</span>
               <span className="font-bold text-cyan-800">
-                {gatePass.loadingCompletedAt ? `${totalBoxesActual} units/boxes · ${gatePass.actualPalletQty ?? "—"} pallets` : "Not confirmed yet"}
+                {gatePass.loadingCompletedAt ? `${totalBoxesActual} ${pick("units/boxes", "unit/kotak")} · ${gatePass.actualPalletQty ?? "—"} ${pick("pallets", "palet")}` : pick("Not confirmed yet", "Belum disahkan")}
               </span>
             </div>
           </div>
@@ -213,12 +215,12 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
         <section className="rounded-3xl border-2 border-amber-300 bg-amber-50/50 p-6 shadow-sm flex flex-col justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-base font-black text-amber-950">
-              <ShieldAlert className="h-5 w-5 text-amber-700" /> Security Guard Physical Observation
+              <ShieldAlert className="h-5 w-5 text-amber-700" /> {pick("Security Guard Physical Observation", "Pemerhatian Fizikal Pengawal Keselamatan")}
             </h2>
 
             <div className="mt-5 space-y-4">
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                Actual Vehicle Plate No. (Physical)
+                {pick("Actual Vehicle Plate No. (Physical)", "No. Plat Kenderaan Sebenar (Fizikal)")}
                 <input
                   value={vehicleNo}
                   onChange={(event) => setVehicleNo(event.target.value.toUpperCase())}
@@ -230,7 +232,7 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
               </label>
 
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                Actual Driver Name (IC / License)
+                {pick("Actual Driver Name (IC / License)", "Nama Pemandu Sebenar (IC / Lesen)")}
                 <input
                   value={driverName}
                   onChange={(event) => setDriverName(event.target.value)}
@@ -241,12 +243,12 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
               </label>
 
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                Security Remarks / Discrepancy Reason
+                {pick("Security Remarks / Discrepancy Reason", "Catatan Keselamatan / Sebab Perbezaan")}
                 <textarea
                   value={remarks}
                   onChange={(event) => setRemarks(event.target.value)}
                   rows={2}
-                  placeholder={hasVehicleMismatch || hasDriverMismatch ? "State reason for plate/driver discrepancy..." : "Additional security remarks (if any)..."}
+                  placeholder={hasVehicleMismatch || hasDriverMismatch ? pick("State reason for plate/driver discrepancy...", "Nyatakan sebab perbezaan plat/pemandu...") : pick("Additional security remarks (if any)...", "Catatan keselamatan tambahan (jika ada)...")}
                   className="mt-1.5 w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-cyan-100"
                 />
               </label>
@@ -261,11 +263,11 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
                 size="xl"
                 fullWidth
                 loading={pending}
-                loadingText="Recording Check-In..."
+                loadingText={pick("Recording Check-In...", "Merekod Daftar Masuk...")}
                 icon={<LogIn className="h-5 w-5" />}
                 onClick={() => transition("CHECKED_IN")}
               >
-                Record Vehicle Check-In
+                {pick("Record Vehicle Check-In", "Rekod Daftar Masuk Kenderaan")}
               </TactileButton>
             )}
 
@@ -275,17 +277,17 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
                 size="xl"
                 fullWidth
                 loading={pending}
-                loadingText="Recording Check-Out..."
+                loadingText={pick("Recording Check-Out...", "Merekod Daftar Keluar...")}
                 icon={<LogOut className="h-5 w-5" />}
                 onClick={() => transition("CHECKED_OUT")}
               >
-                Record Vehicle Check-Out
+                {pick("Record Vehicle Check-Out", "Rekod Daftar Keluar Kenderaan")}
               </TactileButton>
             )}
 
             {gatePass.status === "CHECKED_OUT" && (
               <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-100 border border-emerald-300 p-4 text-sm font-black text-emerald-900">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700" /> Vehicle Successfully Checked Out
+                <CheckCircle2 className="h-5 w-5 text-emerald-700" /> {pick("Vehicle Successfully Checked Out", "Kenderaan Berjaya Didaftar Keluar")}
               </div>
             )}
 
@@ -297,7 +299,7 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
                 disabled={pending || !remarks.trim()}
                 onClick={() => transition("REJECTED")}
               >
-                Deny Entry (Remarks Required)
+                {pick("Deny Entry (Remarks Required)", "Tolak Kemasukan (Catatan Diperlukan)")}
               </TactileButton>
             )}
           </div>
@@ -307,13 +309,13 @@ export function SecurityGatePassControl({ gatePass }: { gatePass: Data }) {
       {/* Operational Rules Card */}
       <div className="rounded-2xl border border-cyan-200 bg-cyan-50/80 p-4 text-xs text-cyan-950 space-y-1">
         <div className="font-bold flex items-center gap-1.5 text-cyan-900">
-          <ShieldCheck className="h-4 w-4 text-cyan-700 shrink-0" /> Gatepost Security Rules:
+          <ShieldCheck className="h-4 w-4 text-cyan-700 shrink-0" /> {pick("Gatepost Security Rules:", "Peraturan Keselamatan Pondok Pengawal:")}
         </div>
         <p>
-          1. <strong>Check-In:</strong> Confirm physical plate number before opening the entry barrier.
+          1. <strong>{pick("Check-In:", "Daftar Masuk:")}</strong> {pick("Confirm physical plate number before opening the entry barrier.", "Sahkan nombor plat fizikal sebelum membuka palang masuk.")}
         </p>
         <p>
-          2. <strong>Check-Out:</strong> Requires loading confirmation from Warehouse, at least 1 linked DO, and a posted pallet ledger record if pallets were used.
+          2. <strong>{pick("Check-Out:", "Daftar Keluar:")}</strong> {pick("Requires loading confirmation from Warehouse, at least 1 linked DO, and a posted pallet ledger record if pallets were used.", "Memerlukan pengesahan pemuatan daripada Gudang, sekurang-kurangnya 1 DO dipautkan, dan rekod lejar palet yang direkodkan jika palet digunakan.")}
         </p>
       </div>
     </div>

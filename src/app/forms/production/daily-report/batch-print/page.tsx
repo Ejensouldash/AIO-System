@@ -9,6 +9,7 @@ import { DailyReportPrintView } from "@/components/forms/DailyReportPrintView"
 import { BatchPrintToolbar } from "@/components/forms/BatchPrintToolbar"
 import { FileX } from "lucide-react"
 import Link from "next/link"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const runtime = "nodejs"
 
@@ -52,6 +53,7 @@ export default async function BatchPrintDailyReportsPage({
 }) {
   const session = await auth()
   if (!session) redirect("/login")
+  const { pick } = await getServerI18n()
 
   const params = await searchParams
   const from = typeof params.from === "string" ? params.from.trim() : ""
@@ -95,10 +97,13 @@ export default async function BatchPrintDailyReportsPage({
     } else {
       startDate = "2020-01-01"
       endDate = new Date().toISOString().split("T")[0]
-      dateRangeStr = "All Time"
+      dateRangeStr = pick("All Time", "Sepanjang Masa")
     }
     const count = batchFilters.length || (batchNo ? batchNo.split(",").length : 1)
-    toolbarTitle = `Batch Print DPR — Multi-Batch Search (${count} Batches)`
+    toolbarTitle = pick(
+      `Batch Print DPR — Multi-Batch Search (${count} Batches)`,
+      `Cetak Berkelompok DPR — Carian Berbilang Kelompok (${count} Kelompok)`
+    )
   } else if (isCustom) {
     let cleanFrom = from
     let cleanTo = to
@@ -110,13 +115,16 @@ export default async function BatchPrintDailyReportsPage({
     startDate = cleanFrom
     endDate = cleanTo
     dateRangeStr = `${formatDateDMY(startDate)} - ${formatDateDMY(endDate)}`
-    toolbarTitle = `Batch Print DPR — ${dateRangeStr}`
+    toolbarTitle = pick(`Batch Print DPR — ${dateRangeStr}`, `Cetak Berkelompok DPR — ${dateRangeStr}`)
   } else {
     const range = getISOWeekDateRange(year, week)
     startDate = range.startDate
     endDate = range.endDate
     dateRangeStr = range.shortRange
-    toolbarTitle = `Batch Print DPR — Week ${String(week).padStart(2, "0")}, ${year}`
+    toolbarTitle = pick(
+      `Batch Print DPR — Week ${String(week).padStart(2, "0")}, ${year}`,
+      `Cetak Berkelompok DPR — Minggu ${String(week).padStart(2, "0")}, ${year}`
+    )
   }
 
   const start = new Date(`${startDate}T00:00:00.000Z`)
@@ -269,18 +277,18 @@ export default async function BatchPrintDailyReportsPage({
           <div className="bg-white rounded-2xl border border-slate-300 p-12 text-center shadow-lg my-12 print:hidden">
             <FileX className="w-16 h-16 mx-auto mb-4 text-slate-400" />
             <h2 className="text-xl font-black uppercase tracking-tight text-slate-800">
-              No Production Reports Found
+              {pick("No Production Reports Found", "Tiada Laporan Pengeluaran Ditemui")}
             </h2>
             <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto">
-              No Daily Production Reports matched {dateRangeStr}
-              {line !== "ALL" ? ` for ${line}` : ""}.
+              {pick("No Daily Production Reports matched", "Tiada Laporan Pengeluaran Harian yang sepadan dengan")} {dateRangeStr}
+              {line !== "ALL" ? pick(` for ${line}`, ` bagi ${line}`) : ""}.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
                 href="/forms/dashboard"
                 className="px-4 py-2 bg-slate-900 text-white text-xs font-bold uppercase rounded-lg hover:bg-slate-800"
               >
-                Back to Forms Dashboard
+                {pick("Back to Forms Dashboard", "Kembali ke Papan Pemuka Borang")}
               </Link>
             </div>
           </div>

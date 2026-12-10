@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useEffect } from "react"
 import { LayoutDashboard, Package, Truck, AlertOctagon, ClipboardCheck, ShieldCheck, FileBarChart } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 /**
  * `fullWarehouse` is false for production staff holding only RAW_MATERIAL_WITHDRAWAL. They get the
@@ -22,6 +23,7 @@ export function WarehouseTabs({
   reports?: boolean
 }) {
   const pathname = usePathname()
+  const { pick } = useI18n()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function WarehouseTabs({
               }`}
             >
               <LayoutDashboard className="w-5 h-5 mr-2" />
-              Dashboard
+              {pick("Dashboard", "Ringkasan")}
             </Link>
 
             <Link
@@ -58,7 +60,7 @@ export function WarehouseTabs({
               }`}
             >
               <Package className="w-5 h-5 mr-2" />
-              Inventory & Transfers
+              {pick("Inventory & Transfers", "Inventori & Pindahan")}
             </Link>
 
             <Link
@@ -71,7 +73,7 @@ export function WarehouseTabs({
               }`}
             >
               <Truck className="w-5 h-5 mr-2" />
-              Distribution (DO)
+              {pick("Distribution (DO)", "Pengedaran (DO)")}
             </Link>
 
             <Link
@@ -84,7 +86,7 @@ export function WarehouseTabs({
               }`}
             >
               <AlertOctagon className="w-5 h-5 mr-2" />
-              Quarantine / Returns
+              {pick("Quarantine / Returns", "Kuarantin & Pulangan")}
             </Link>
           </>
         )}
@@ -100,7 +102,7 @@ export function WarehouseTabs({
             }`}
           >
             <ClipboardCheck className="w-5 h-5 mr-2" />
-            Gatepass Planning
+            {pick("Gatepass Planning", "Perancangan Gatepass")}
           </Link>
         )}
 
@@ -115,7 +117,7 @@ export function WarehouseTabs({
             }`}
           >
             <ShieldCheck className="w-5 h-5 mr-2" />
-            Security Gate
+            {pick("Security Gate", "Pintu Keselamatan")}
           </Link>
         )}
 
@@ -130,7 +132,7 @@ export function WarehouseTabs({
             }`}
           >
             <FileBarChart className="w-5 h-5 mr-2" />
-            {fullWarehouse ? "Reports" : "Daily Raw Material"}
+            {fullWarehouse ? pick("Reports", "Laporan") : pick("Daily Raw Material", "Bahan Mentah Harian")}
           </Link>
         )}
       </div>

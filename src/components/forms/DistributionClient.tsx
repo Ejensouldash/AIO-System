@@ -17,6 +17,7 @@ import {
   Search,
   Truck,
 } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 type DistributionOrderRow = {
   id: string
@@ -31,6 +32,7 @@ type DistributionOrderRow = {
 }
 
 export function DistributionClient({ distributionOrders }: { distributionOrders: DistributionOrderRow[] }) {
+  const { pick, tStatus, formatDate } = useI18n()
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("ALL")
   const [sortField, setSortField] = useState("createdAt")
@@ -136,39 +138,39 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
   const paginatedDOs = filteredAndSortedDOs.slice(startIndex, startIndex + itemsPerPage)
 
   const filterTabs = [
-    { id: "ALL", label: "All Orders", count: counts.all },
-    { id: "IN_TRANSIT", label: "In Transit", count: counts.inTransit },
-    { id: "DELIVERED", label: "Delivered", count: counts.delivered },
-    { id: "PREPARING", label: "Preparing", count: counts.preparing },
-    { id: "RETURNED", label: "Returned", count: counts.returned },
+    { id: "ALL", label: pick("All Orders", "Semua Pesanan"), count: counts.all },
+    { id: "IN_TRANSIT", label: pick("In Transit", "Dalam Perjalanan"), count: counts.inTransit },
+    { id: "DELIVERED", label: pick("Delivered", "Telah Dihantar"), count: counts.delivered },
+    { id: "PREPARING", label: pick("Preparing", "Sedang Disediakan"), count: counts.preparing },
+    { id: "RETURNED", label: pick("Returned", "Dipulangkan"), count: counts.returned },
   ]
 
   const kpiCards = [
     {
-      label: "Total Orders",
+      label: pick("Total Orders", "Jumlah Pesanan"),
       value: counts.all,
-      hint: "All recorded dispatches",
+      hint: pick("All recorded dispatches", "Semua penghantaran direkod"),
       icon: Package,
       tone: "bg-indigo-50 text-indigo-700",
     },
     {
-      label: "In Transit",
+      label: pick("In Transit", "Dalam Perjalanan"),
       value: counts.inTransit,
-      hint: "En route on delivery trucks",
+      hint: pick("En route on delivery trucks", "Sedang dalam perjalanan lori"),
       icon: Truck,
       tone: "bg-sky-50 text-sky-700",
     },
     {
-      label: "Delivered",
+      label: pick("Delivered", "Telah Dihantar"),
       value: counts.delivered,
-      hint: "Successfully received",
+      hint: pick("Successfully received", "Berjaya diterima"),
       icon: CheckCircle2,
       tone: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "Returns / Issues",
+      label: pick("Returns / Issues", "Pulangan / Isu"),
       value: counts.returned,
-      hint: "Logged damages or returns",
+      hint: pick("Logged damages or returns", "Kerosakan atau pulangan direkod"),
       icon: AlertTriangle,
       tone: "bg-rose-50 text-rose-700",
     },
@@ -234,7 +236,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
             <input
               type="search"
               className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-4 text-xs font-semibold text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              placeholder="Search DO number, customer, or destination..."
+              placeholder={pick("Search DO number, customer, or destination...", "Cari nombor DO, pelanggan, atau destinasi...")}
               value={searchTerm}
               onChange={e => {
                 setSearchTerm(e.target.value)
@@ -255,7 +257,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                   onClick={() => handleSort("doNumber")}
                 >
                   <div className="flex items-center gap-1">
-                    DO Number
+                    {pick("DO Number", "Nombor DO")}
                     <ArrowUpDown className="h-3 w-3 text-slate-400" />
                   </div>
                 </th>
@@ -265,7 +267,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                   onClick={() => handleSort("customer")}
                 >
                   <div className="flex items-center gap-1">
-                    Customer
+                    {pick("Customer", "Pelanggan")}
                     <ArrowUpDown className="h-3 w-3 text-slate-400" />
                   </div>
                 </th>
@@ -275,7 +277,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                   onClick={() => handleSort("distributionDate")}
                 >
                   <div className="flex items-center gap-1">
-                    Date
+                    {pick("Date", "Tarikh")}
                     <ArrowUpDown className="h-3 w-3 text-slate-400" />
                   </div>
                 </th>
@@ -285,13 +287,13 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                   onClick={() => handleSort("destination")}
                 >
                   <div className="flex items-center gap-1">
-                    Destination
+                    {pick("Destination", "Destinasi")}
                     <ArrowUpDown className="h-3 w-3 text-slate-400" />
                   </div>
                 </th>
-                <th scope="col" className="px-5 py-3.5">Method</th>
-                <th scope="col" className="px-5 py-3.5 text-center">Status</th>
-                <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
+                <th scope="col" className="px-5 py-3.5">{pick("Method", "Kaedah")}</th>
+                <th scope="col" className="px-5 py-3.5 text-center">{pick("Status", "Status")}</th>
+                <th scope="col" className="px-5 py-3.5 text-right">{pick("Actions", "Tindakan")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -299,9 +301,9 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                 <tr>
                   <td colSpan={7} className="px-6 py-14 text-center">
                     <Package className="mx-auto mb-2.5 h-9 w-9 text-slate-300" />
-                    <p className="font-bold text-slate-700">No Distribution Orders found.</p>
+                    <p className="font-bold text-slate-700">{pick("No Distribution Orders found.", "Tiada Pesanan Penghantaran (DO) ditemui.")}</p>
                     <p className="mt-1 text-xs text-slate-400">
-                      Try clearing your search query or switching the status filter tab.
+                      {pick("Try clearing your search query or switching the status filter tab.", "Cuba kosongkan carian anda atau tukar tab penapis status.")}
                     </p>
                   </td>
                 </tr>
@@ -319,7 +321,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                             type="button"
                             onClick={() => copyDONumber(doOrder.doNumber)}
                             className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-blue-700 transition hover:text-blue-900"
-                            title="Click to copy DO Number"
+                            title={pick("Click to copy DO Number", "Klik untuk salin Nombor DO")}
                           >
                             {doOrder.doNumber}
                             {isCopied ? (
@@ -330,7 +332,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                           </button>
                           {isCopied && (
                             <span className="rounded-sm bg-emerald-50 px-1 py-0.5 text-[10px] font-bold text-emerald-700">
-                              Copied!
+                              {pick("Copied!", "Disalin!")}
                             </span>
                           )}
                         </div>
@@ -350,13 +352,13 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 italic">Direct / Ad-hoc</span>
+                          <span className="text-xs text-slate-400 italic">{pick("Direct / Ad-hoc", "Langsung / Ad-hoc")}</span>
                         )}
                       </td>
 
                       {/* Distribution Date */}
                       <td className="px-5 py-3.5 text-slate-600 font-medium tabular-nums whitespace-nowrap">
-                        {new Date(doOrder.distributionDate).toLocaleDateString("en-GB")}
+                        {formatDate(doOrder.distributionDate)}
                       </td>
 
                       {/* Destination */}
@@ -391,7 +393,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                           ) : (
                             <Clock className="h-3 w-3" />
                           )}
-                          {traceStatus}
+                          {tStatus(traceStatus)}
                         </span>
                       </td>
 
@@ -402,7 +404,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                             href={`/forms/warehouse/trace/do/${doOrder.id}`}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-blue-600 hover:bg-blue-600 hover:text-white"
                           >
-                            <MapPinned className="h-3.5 w-3.5" /> Trace
+                            <MapPinned className="h-3.5 w-3.5" /> {pick("Trace", "Jejak")}
                           </Link>
 
                           <Link
@@ -415,7 +417,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                           <Link
                             href={`/forms/warehouse/quarantine/new?doId=${doOrder.id}`}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
-                            title="Log Return / Damage"
+                            title={pick("Log Return / Damage", "Rekod Pulangan / Kerosakan")}
                           >
                             <AlertTriangle className="h-3.5 w-3.5" />
                           </Link>
@@ -448,7 +450,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                           : "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/20"
                       }`}
                     >
-                      {traceStatus}
+                      {tStatus(traceStatus)}
                     </span>
                     <button
                       type="button"
@@ -458,10 +460,10 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                       {doOrder.doNumber}
                       <Copy className="h-3 w-3 text-slate-400" />
                     </button>
-                    {isCopied && <span className="text-[10px] font-bold text-emerald-700">Copied!</span>}
+                    {isCopied && <span className="text-[10px] font-bold text-emerald-700">{pick("Copied!", "Disalin!")}</span>}
                   </div>
                   <div className="text-right text-xs text-slate-500 font-medium tabular-nums">
-                    {new Date(doOrder.distributionDate).toLocaleDateString("en-GB")}
+                    {formatDate(doOrder.distributionDate)}
                   </div>
                 </div>
 
@@ -483,7 +485,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                     href={`/forms/warehouse/trace/do/${doOrder.id}`}
                     className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-700 shadow-2xs"
                   >
-                    <MapPinned className="h-3.5 w-3.5" /> Trace
+                    <MapPinned className="h-3.5 w-3.5" /> {pick("Trace", "Jejak")}
                   </Link>
                   <Link
                     href={`/forms/warehouse/distribution/${doOrder.id}/pod`}
@@ -495,7 +497,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                     href={`/forms/warehouse/quarantine/new?doId=${doOrder.id}`}
                     className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-rose-600 shadow-2xs"
                   >
-                    <AlertTriangle className="h-3.5 w-3.5" /> Return
+                    <AlertTriangle className="h-3.5 w-3.5" /> {pick("Return", "Pulangan")}
                   </Link>
                 </div>
               </article>
@@ -505,7 +507,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
           {paginatedDOs.length === 0 && (
             <div className="py-8 text-center">
               <Package className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-              <p className="font-bold text-slate-700 text-xs">No Distribution Orders found.</p>
+              <p className="font-bold text-slate-700 text-xs">{pick("No Distribution Orders found.", "Tiada Pesanan Penghantaran (DO) ditemui.")}</p>
             </div>
           )}
         </div>
@@ -514,11 +516,11 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
         {filteredAndSortedDOs.length > 0 && totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-slate-200/80 bg-slate-50/50 px-4 py-3 sm:px-6">
             <p className="text-xs font-medium text-slate-500">
-              Showing <span className="font-bold text-slate-900">{startIndex + 1}</span> to{" "}
+              {pick("Showing", "Memaparkan")} <span className="font-bold text-slate-900">{startIndex + 1}</span> {pick("to", "hingga")}{" "}
               <span className="font-bold text-slate-900">
                 {Math.min(startIndex + itemsPerPage, filteredAndSortedDOs.length)}
               </span>{" "}
-              of <span className="font-bold text-slate-900">{filteredAndSortedDOs.length}</span> distribution orders
+              {pick("of", "daripada")} <span className="font-bold text-slate-900">{filteredAndSortedDOs.length}</span> {pick("distribution orders", "pesanan penghantaran")}
             </p>
 
             <div className="flex items-center gap-1.5">
@@ -527,7 +529,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={safeCurrentPage === 1}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-white"
-                aria-label="Previous page"
+                aria-label={pick("Previous page", "Halaman sebelumnya")}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -541,7 +543,7 @@ export function DistributionClient({ distributionOrders }: { distributionOrders:
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={safeCurrentPage === totalPages}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-white"
-                aria-label="Next page"
+                aria-label={pick("Next page", "Halaman seterusnya")}
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

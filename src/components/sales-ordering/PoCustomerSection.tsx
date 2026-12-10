@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { PdfPreviewModal } from "./PdfPreviewModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export type CustomerPoItem = {
   id: string
@@ -41,6 +42,7 @@ export type CustomerPoItem = {
 
 export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const [activeTab, setActiveTab] = useState<"APPROVED" | "PENDING">("APPROVED")
   const [sourceFilter, setSourceFilter] = useState<"ALL" | "PO" | "E_INVOICE" | "SALES_ORDER">("ALL")
   const [searchQuery, setSearchQuery] = useState("")
@@ -52,15 +54,18 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
   const safeItems = Array.isArray(items) ? items : []
 
   async function handleApproveEInvoice(id: string) {
-    if (!confirm("Confirm approve this E-Invoice? An Approved Sales Order will be created.")) return
+    if (!confirm(pick(
+      "Confirm approve this E-Invoice? An Approved Sales Order will be created.",
+      "Sahkan kelulusan E-Invoice ini? Pesanan Jualan (SO) Diluluskan akan dicipta."
+    ))) return
     setApprovingId(id)
     try {
       const res = await fetch(`/api/sales-ordering/e-invoice/${id}/approve`, { method: "POST" })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to approve E-Invoice.")
+      if (!res.ok) throw new Error(data.error || pick("Failed to approve E-Invoice.", "Gagal meluluskan E-Invoice."))
       router.refresh()
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Error approving E-Invoice.")
+      alert(err instanceof Error ? err.message : pick("Error approving E-Invoice.", "Ralat meluluskan E-Invoice."))
     } finally {
       setApprovingId(null)
     }
@@ -112,10 +117,10 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
         <div>
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-cyan-600" />
-            <h2 className="text-2xl font-black text-slate-950">Documents</h2>
+            <h2 className="text-2xl font-black text-slate-950">{pick("Documents", "Dokumen")}</h2>
           </div>
           <p className="mt-1 text-xs font-semibold text-slate-500">
-            Document and order tracking by approval status and source.
+            {pick("Document and order tracking by approval status and source.", "Penjejakan dokumen dan pesanan mengikut status kelulusan dan sumber.")}
           </p>
         </div>
 
@@ -126,7 +131,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search PO, Customer, IC..."
+            placeholder={pick("Search PO, Customer, IC...", "Cari PO, Pelanggan, MyKad...")}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 py-2 text-xs font-bold text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white focus:ring-2 focus:ring-cyan-100"
           />
         </div>
@@ -146,7 +151,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
               }`}
             >
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Approved ({approvedItems.length})
+              {pick("Approved", "Diluluskan")} ({approvedItems.length})
             </button>
             <button
               onClick={() => setActiveTab("PENDING")}
@@ -157,7 +162,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
               }`}
             >
               <Clock className="h-4 w-4 text-amber-600" />
-              Pending ({pendingItems.length})
+              {pick("Pending", "Menunggu")} ({pendingItems.length})
             </button>
           </div>
 
@@ -172,7 +177,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                   : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              All
+              {pick("All", "Semua")}
             </button>
             <button
               type="button"
@@ -183,7 +188,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                   : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              Purchase Orders
+              {pick("Purchase Orders", "Pesanan Belian (PO)")}
             </button>
             <button
               type="button"
@@ -194,7 +199,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                   : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              E-Invoice Forms
+              {pick("E-Invoice Forms", "Borang E-Invoice")}
             </button>
             <button
               type="button"
@@ -205,13 +210,13 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                   : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              Sales Orders
+              {pick("Sales Orders", "Pesanan Jualan (SO)")}
             </button>
           </div>
         </div>
 
         <div className="text-right">
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Subsection Total Value</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{pick("Subsection Total Value", "Jumlah Nilai Bahagian")}</p>
           <p className="text-base font-black text-slate-900">
             {formatCurrency(filteredList.reduce((acc, i) => acc + i.amount, 0))}
           </p>
@@ -246,25 +251,25 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-black text-slate-950 text-sm">{item.poNumber || "PO No. N/A"}</p>
+                        <p className="font-black text-slate-950 text-sm">{item.poNumber || pick("PO No. N/A", "No. PO Tiada")}</p>
                         {/* Source Badge */}
                         {item.documentType === "E_INVOICE_CORPORATE" || item.sourceType === "E_INVOICE" ? (
                           <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-black text-purple-800">
-                            E-Invoice Form
+                            {pick("E-Invoice Form", "Borang E-Invoice")}
                           </span>
                         ) : item.type === "SALES_ORDER" ? (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
-                            Sales Order
+                            {pick("Sales Order", "Pesanan Jualan (SO)")}
                           </span>
                         ) : (
                           <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-black text-cyan-800">
-                            PO Document
+                            {pick("PO Document", "Dokumen PO")}
                           </span>
                         )}
 
                         {item.isMultiPo && (
                           <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black text-sky-800">
-                            {item.subPoCount ? `${item.subPoCount} POs Batch` : "Multi-PO Batch"}
+                            {item.subPoCount ? pick(`${item.subPoCount} POs Batch`, `Kelompok ${item.subPoCount} PO`) : pick("Multi-PO Batch", "Kelompok Pelbagai PO")}
                           </span>
                         )}
                         {item.deliveryMode && (
@@ -281,7 +286,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                         <p className="font-black text-slate-700 text-sm">{item.customerName}</p>
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        Date: {item.documentDate || "N/A"} · Uploaded by {item.uploadedBy}
+                        {pick("Date:", "Tarikh:")} {item.documentDate || "N/A"} · {pick("Uploaded by", "Dimuat naik oleh")} {item.uploadedBy}
                       </p>
                     </div>
                   </div>
@@ -300,11 +305,11 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                       >
                         {isEInvoice
                           ? item.status === "APPROVED"
-                            ? "Approved"
-                            : "Pending Approval"
+                            ? pick("Approved", "Diluluskan")
+                            : pick("Pending Approval", "Menunggu Kelulusan")
                           : item.status === "APPROVED"
-                            ? "SOA Approved"
-                            : "Pending SOA"}
+                            ? pick("SOA Approved", "SOA Diluluskan")
+                            : pick("Pending SOA", "Menunggu SOA")}
                       </span>
                     </div>
 
@@ -318,9 +323,9 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                             onClick={() => {
                               const pdfId = item.sourceDocumentId || item.id
                               setPreviewKey(`/api/sales-ordering/pdf/e-invoice/${pdfId}?refresh=true`)
-                              setPreviewTitle(`E-Invoice Corporate - ${item.customerName} (${item.poNumber || item.icNumber || "Form"})`)
+                              setPreviewTitle(`${pick("E-Invoice Corporate", "E-Invoice Korporat")} - ${item.customerName} (${item.poNumber || item.icNumber || pick("Form", "Borang")})`)
                             }}
-                            title="View E-Invoice PDF"
+                            title={pick("View E-Invoice PDF", "Lihat PDF E-Invoice")}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-black text-purple-800 transition hover:bg-purple-100 shadow-sm"
                           >
                             <FileText className="h-4 w-4 text-purple-600" />
@@ -331,7 +336,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                               type="button"
                               onClick={() => handleApproveEInvoice(item.id)}
                               disabled={approvingId === item.id}
-                              title="Direct Approve E-Invoice"
+                              title={pick("Direct Approve E-Invoice", "Luluskan E-Invoice Terus")}
                               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700 shadow-sm transition disabled:opacity-50"
                             >
                               {approvingId === item.id ? (
@@ -339,7 +344,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                               ) : (
                                 <CheckCircle2 className="h-4 w-4" />
                               )}
-                              <span>Approve</span>
+                              <span>{pick("Approve", "Luluskan")}</span>
                             </button>
                           )}
                         </>
@@ -353,7 +358,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                             }}
                             aria-haspopup="menu"
                             aria-expanded={openMenuId === item.id}
-                            title="Manual PO PDF Variant Options"
+                            title={pick("Manual PO PDF Variant Options", "Pilihan Varian PDF PO Manual")}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-black text-cyan-800 transition hover:bg-cyan-100 shadow-sm"
                           >
                             <FileText className="h-4 w-4 text-cyan-600" />
@@ -381,7 +386,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                                   setOpenMenuId(null)
                                   const pdfId = item.sourceDocumentId || item.id
                                   setPreviewKey(`/api/sales-ordering/pdf/po/${pdfId}?variant=internal`)
-                                  setPreviewTitle(`Internal Copy - ${item.customerName} (${item.poNumber})`)
+                                  setPreviewTitle(`${pick("Internal Copy", "Salinan Dalaman")} - ${item.customerName} (${item.poNumber})`)
                                 }}
                                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 transition hover:bg-cyan-50 hover:text-cyan-900"
                               >
@@ -389,8 +394,8 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                                   IN
                                 </div>
                                 <div>
-                                  <p className="font-black text-slate-900 text-xs">Internal Copy</p>
-                                  <p className="text-[10px] text-slate-500 font-normal">SOA Review & Audit Trail</p>
+                                  <p className="font-black text-slate-900 text-xs">{pick("Internal Copy", "Salinan Dalaman")}</p>
+                                  <p className="text-[10px] text-slate-500 font-normal">{pick("SOA Review & Audit Trail", "Semakan SOA & Jejak Audit")}</p>
                                 </div>
                               </button>
 
@@ -401,7 +406,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                                   setOpenMenuId(null)
                                   const pdfId = item.sourceDocumentId || item.id
                                   setPreviewKey(`/api/sales-ordering/pdf/po/${pdfId}?variant=external`)
-                                  setPreviewTitle(`External Copy - ${item.customerName} (${item.poNumber})`)
+                                  setPreviewTitle(`${pick("External Copy", "Salinan Luaran")} - ${item.customerName} (${item.poNumber})`)
                                 }}
                                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 transition hover:bg-slate-100 hover:text-slate-900 mt-1"
                               >
@@ -409,8 +414,8 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                                   EX
                                 </div>
                                 <div>
-                                  <p className="font-black text-slate-900 text-xs">External Copy</p>
-                                  <p className="text-[10px] text-slate-500 font-normal">Official Customer Copy</p>
+                                  <p className="font-black text-slate-900 text-xs">{pick("External Copy", "Salinan Luaran")}</p>
+                                  <p className="text-[10px] text-slate-500 font-normal">{pick("Official Customer Copy", "Salinan Rasmi Pelanggan")}</p>
                                 </div>
                               </button>
                             </div>
@@ -421,9 +426,9 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                           type="button"
                           onClick={() => {
                             setPreviewKey(item.poR2ObjectKey || null)
-                            setPreviewTitle(`Original PO Preview - ${item.customerName} (${item.poNumber})`)
+                            setPreviewTitle(`${pick("Original PO Preview", "Pratonton PO Asal")} - ${item.customerName} (${item.poNumber})`)
                           }}
-                          title="Original PDF Preview"
+                          title={pick("Original PDF Preview", "Pratonton PDF Asal")}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-100 shadow-sm"
                         >
                           <Eye className="h-4 w-4 text-slate-500" />
@@ -431,7 +436,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                         </button>
                       ) : (
                         <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500">
-                          Form Order
+                          {pick("Form Order", "Pesanan Borang")}
                         </span>
                       )}
 
@@ -442,7 +447,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                           className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-black text-amber-800 transition hover:bg-amber-100 shadow-sm"
                         >
                           <PenSquare className="h-4 w-4 text-amber-600" />
-                          Review
+                          {pick("Review", "Semak")}
                         </Link>
                       )}
                       {item.type === "CREDIT_CASE" && (
@@ -451,7 +456,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-50 shadow-sm"
                         >
                           <Eye className="h-4 w-4 text-slate-500" />
-                          View
+                          {pick("View", "Lihat")}
                         </Link>
                       )}
                       {item.type === "SALES_ORDER" && (
@@ -460,7 +465,7 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
                           className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800 transition hover:bg-emerald-100 shadow-sm"
                         >
                           <Eye className="h-4 w-4 text-emerald-600" />
-                          View
+                          {pick("View", "Lihat")}
                         </Link>
                       )}
                     </div>
@@ -473,9 +478,9 @@ export function PoCustomerSection({ items = [] }: { items?: CustomerPoItem[] }) 
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-10 text-center">
             <FileText className="mx-auto h-8 w-8 text-slate-400" />
             <p className="mt-2 text-sm font-bold text-slate-600">
-              No documents found in this category.
+              {pick("No documents found in this category.", "Tiada dokumen ditemui dalam kategori ini.")}
             </p>
-            <p className="text-xs text-slate-400">Upload a new PO in AI Intake or submit an E-Invoice form to get started.</p>
+            <p className="text-xs text-slate-400">{pick("Upload a new PO in AI Intake or submit an E-Invoice form to get started.", "Muat naik PO baharu di Kemasukan AI atau hantar borang E-Invoice untuk bermula.")}</p>
           </div>
         )}
       </div>

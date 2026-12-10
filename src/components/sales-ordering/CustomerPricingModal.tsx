@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { X, Save, RotateCcw, Loader2, Tag, Building2, CheckCircle2 } from "lucide-react"
 import { getCustomerPricingAction, saveCustomerSkuPricesAction, deleteCustomerSkuPriceOverrideAction } from "@/app/actions/pricing"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 interface CustomerPricingModalProps {
   customerId: string | null
@@ -12,6 +13,7 @@ interface CustomerPricingModalProps {
 
 export function CustomerPricingModal({ customerId, onClose }: CustomerPricingModalProps) {
   const router = useRouter()
+  const { pick } = useI18n()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [customer, setCustomer] = useState<any>(null)
@@ -36,7 +38,7 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
         }
         setInputValues(initialMap)
       } else {
-        setErrorMsg(res.error || "Failed to load pricing")
+        setErrorMsg(res.error || pick("Failed to load pricing", "Gagal memuatkan harga"))
       }
       setLoading(false)
     })
@@ -74,13 +76,13 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
 
     const res = await saveCustomerSkuPricesAction(customerId, payload)
     if (res.success) {
-      setStatusMsg("Pricing updated successfully!")
+      setStatusMsg(pick("Pricing updated successfully!", "Harga berjaya dikemas kini!"))
       router.refresh()
       setTimeout(() => {
         onClose()
       }, 1000)
     } else {
-      setErrorMsg(res.error || "Failed to save prices")
+      setErrorMsg(res.error || pick("Failed to save prices", "Gagal menyimpan harga"))
     }
     setSaving(false)
   }
@@ -94,9 +96,9 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
               <Tag className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-slate-900">Custom SKU Pricing</h3>
+              <h3 className="text-lg font-black text-slate-900">{pick("Custom SKU Pricing", "Harga SKU Khas")}</h3>
               <p className="text-xs text-slate-500">
-                {customer?.legalName || "Loading customer..."} ({customer?.customerCode})
+                {customer?.legalName || pick("Loading customer...", "Memuatkan pelanggan...")} ({customer?.customerCode})
               </p>
             </div>
           </div>
@@ -111,14 +113,17 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
         {loading ? (
           <div className="flex flex-col items-center justify-center py-12 text-slate-400">
             <Loader2 className="h-8 w-8 animate-spin text-cyan-600" />
-            <p className="mt-3 text-xs font-bold uppercase tracking-wider">Loading price records...</p>
+            <p className="mt-3 text-xs font-bold uppercase tracking-wider">{pick("Loading price records...", "Memuatkan rekod harga...")}</p>
           </div>
         ) : errorMsg ? (
           <div className="p-4 text-center text-rose-600 font-bold text-sm">{errorMsg}</div>
         ) : (
           <div className="mt-5 space-y-4">
             <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs text-slate-600">
-              Enter negotiated unit price (RM) per carton. When warehouse delivers goods to this customer, the system automatically uses these rates.
+              {pick(
+                "Enter negotiated unit price (RM) per carton. When warehouse delivers goods to this customer, the system automatically uses these rates.",
+                "Masukkan harga seunit (RM) yang dipersetujui bagi setiap karton. Apabila gudang menghantar barang kepada pelanggan ini, sistem akan menggunakan kadar ini secara automatik."
+              )}
             </div>
 
             <div className="space-y-3">
@@ -135,15 +140,15 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
                       <p className="font-black text-slate-900 text-sm">{item.name}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-[11px] text-slate-500">
-                          Base Price: <strong className="font-mono">RM {item.defaultPrice.toFixed(2)}</strong> / {item.uom}
+                          {pick("Base Price:", "Harga Asas:")} <strong className="font-mono">RM {item.defaultPrice.toFixed(2)}</strong> / {item.uom}
                         </span>
                         {isDifferentFromDefault ? (
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-emerald-700">
-                            Custom Rate
+                            {pick("Custom Rate", "Kadar Khas")}
                           </span>
                         ) : (
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                            Default
+                            {pick("Default", "Lalai")}
                           </span>
                         )}
                       </div>
@@ -163,7 +168,7 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
                       </div>
                       <button
                         type="button"
-                        title="Reset to default company price"
+                        title={pick("Reset to default company price", "Tetapkan semula ke harga lalai syarikat")}
                         onClick={() => handleResetToDefault(item.sku, item.defaultPrice)}
                         className="rounded-xl border border-slate-200 p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                       >
@@ -187,7 +192,7 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
                 onClick={onClose}
                 className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-black text-slate-600 hover:bg-slate-50"
               >
-                Cancel
+                {pick("Cancel", "Batal")}
               </button>
               <button
                 type="button"
@@ -196,7 +201,7 @@ export function CustomerPricingModal({ customerId, onClose }: CustomerPricingMod
                 className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-6 py-2.5 text-sm font-black text-white hover:bg-cyan-700 disabled:opacity-60 shadow-sm"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {saving ? "Saving..." : "Save Prices"}
+                {saving ? pick("Saving...", "Menyimpan...") : pick("Save Prices", "Simpan Harga")}
               </button>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { PrintButton } from "@/components/ui/PrintButton"
 import { getRawMaterialReport, getReportEditability, getWithdrawnSplit } from "@/app/actions/warehouseRawMaterial"
 import { findSku, sectionRank, skuRank } from "@/lib/warehouse/rawMaterialSkus"
 import { RawMaterialActions } from "../RawMaterialActions"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const dmy = (d: Date) => {
   const iso = new Date(d).toISOString().split("T")[0]
@@ -21,6 +22,7 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
   if (!session) redirect("/login")
   const user = session.user as any
   const isSuperAdmin = user?.trueRole === "SUPERADMIN" || user?.role === "SUPERADMIN"
+  const { pick } = await getServerI18n()
 
   const { id } = await params
   const res = await getRawMaterialReport(id)
@@ -34,7 +36,10 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
   // reason, say so plainly rather than rendering an empty explanation.
   const lockReason =
     state.detail?.trim() ||
-    "This form is locked but the reason could not be determined. Please refresh the page and try again."
+    pick(
+      "This form is locked but the reason could not be determined. Please refresh the page and try again.",
+      "Borang ini dikunci tetapi sebabnya tidak dapat dikenal pasti. Sila muat semula halaman dan cuba lagi."
+    )
 
   // Group into the paper form's sections, keeping the paper's row order.
   const bySection = new Map<string, typeof report.items>()
@@ -70,7 +75,7 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
           href="/forms/warehouse/reports/raw-material"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-900"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke senarai
+          <ArrowLeft className="w-3.5 h-3.5" /> {pick("Back to list", "Kembali ke senarai")}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <RawMaterialActions
@@ -88,12 +93,14 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
           <Ban className="w-5 h-5 text-gray-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-black uppercase tracking-wide text-gray-700">
-              Form Voided (VOID)
+              {pick("Form Voided (VOID)", "Borang Dibatalkan (VOID)")}
               {report.voidedAt && ` · ${dmy(report.voidedAt)}`}
             </p>
             <p className="text-[11px] font-medium text-gray-600 mt-0.5 leading-snug">
-              Reason: {report.voidReason || "-"}. The generated DO has been removed and this form is excluded
-              from carry-forward calculations. Retained for audit trail.
+              {pick(
+                `Reason: ${report.voidReason || "-"}. The generated DO has been removed and this form is excluded from carry-forward calculations. Retained for audit trail.`,
+                `Sebab: ${report.voidReason || "-"}. DO yang dijana telah dikeluarkan dan borang ini dikecualikan daripada pengiraan baki bawa ke hadapan. Dikekalkan untuk jejak audit.`
+              )}
             </p>
           </div>
         </div>
@@ -114,12 +121,15 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
             <p className={`text-xs font-black uppercase tracking-wide ${state.editable ? "text-indigo-900" : "text-amber-900"}`}>
               {/* outItems counts every row with a stock-out; the DO only carries the hand-typed
                   remainder of each. Naming both stops the banner from over-claiming. */}
-              {report.linkedDoNumber} · {doRowCount} line(s) transferred to production
-              {doRowCount !== outItems.length && ` (from ${outItems.length} stock out lines)`}
+              {report.linkedDoNumber} · {doRowCount} {pick("line(s) transferred to production", "baris dipindahkan ke pengeluaran")}
+              {doRowCount !== outItems.length && pick(` (from ${outItems.length} stock out lines)`, ` (daripada ${outItems.length} baris stok keluar)`)}
             </p>
             <p className={`text-[11px] font-medium mt-0.5 leading-snug ${state.editable ? "text-indigo-700" : "text-amber-800"}`}>
               {state.editable
-                ? `This DO will appear under Transfer In for shift ${report.shift} on ${dmy(report.date)}. Not claimed yet.`
+                ? pick(
+                    `This DO will appear under Transfer In for shift ${report.shift} on ${dmy(report.date)}. Not claimed yet.`,
+                    `DO ini akan dipaparkan di bawah Pindahan Masuk untuk syif ${report.shift} pada ${dmy(report.date)}. Belum dituntut lagi.`
+                  )
                 : lockReason}
             </p>
           </div>
@@ -134,7 +144,7 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
             <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           )}
           <p className="text-[11px] font-medium text-gray-600 leading-snug">
-            No stock-out recorded in this form, so no DO was generated. {state.editable ? "" : lockReason}
+            {pick("No stock-out recorded in this form, so no DO was generated.", "Tiada stok keluar direkodkan dalam borang ini, jadi tiada DO dijana.")} {state.editable ? "" : lockReason}
           </p>
         </div>
       )}
@@ -164,12 +174,12 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-          <h1 className="text-lg font-black uppercase tracking-tight">Daily Raw Material (Warehouse)</h1>
+          <h1 className="text-lg font-black uppercase tracking-tight">{pick("Daily Raw Material (Warehouse)", "Bahan Mentah Harian (Gudang)")}</h1>
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
-            <span><b className="font-black">DATE :</b> {dmy(report.date)}</span>
-            <span><b className="font-black">NO. DO :</b> {report.linkedDoNumber || report.referenceDoNumber || "-"}</span>
-            <span><b className="font-black">TIME :</b> {report.time}</span>
-            <span><b className="font-black">SHIFT :</b> {report.shift}</span>
+            <span><b className="font-black">{pick("DATE :", "TARIKH :")}</b> {dmy(report.date)}</span>
+            <span><b className="font-black">{pick("NO. DO :", "NO. DO :")}</b> {report.linkedDoNumber || report.referenceDoNumber || "-"}</span>
+            <span><b className="font-black">{pick("TIME :", "MASA :")}</b> {report.time}</span>
+            <span><b className="font-black">{pick("SHIFT :", "SYIF :")}</b> {report.shift}</span>
             <span><b className="font-black">NO :</b> #{report.sequence}</span>
           </div>
         </div>
@@ -180,14 +190,14 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
               <thead>
                 <tr className="bg-gray-50">
                   <th className="border border-gray-500 px-2 py-1.5 text-left font-black uppercase w-[26%]">{section}</th>
-                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">Balance In Ware House</th>
-                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">Quantity Stock In</th>
-                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">Quantity Stock Out</th>
-                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">Balance Carry Forward</th>
-                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase w-[18%]">Remarks</th>
+                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">{pick("Balance In Ware House", "Baki Di Gudang")}</th>
+                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">{pick("Quantity Stock In", "Kuantiti Stok Masuk")}</th>
+                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">{pick("Quantity Stock Out", "Kuantiti Stok Keluar")}</th>
+                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase">{pick("Balance Carry Forward", "Baki Bawa Ke Hadapan")}</th>
+                  <th className="border border-gray-500 px-2 py-1.5 font-black uppercase w-[18%]">{pick("Remarks", "Catatan")}</th>
                 </tr>
                 <tr className="bg-gray-50">
-                  <th className="border border-gray-500 px-2 py-1 font-black uppercase text-[10px]">Batch Number</th>
+                  <th className="border border-gray-500 px-2 py-1 font-black uppercase text-[10px]">{pick("Batch Number", "Nombor Batch")}</th>
                   {[0, 1, 2].map(i => (
                     <th key={i} className="border border-gray-500 px-2 py-1 font-black uppercase text-[10px]">{unit}</th>
                   ))}
@@ -219,7 +229,7 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
                         return (
                           <div className="text-[9px] font-medium text-gray-500 leading-tight mt-0.5 text-right">
                             <div>
-                              {nf(s.withdrawnQty)} Ambil Bahan
+                              {nf(s.withdrawnQty)} {pick("Material Withdrawal", "Pengeluaran Bahan")}
                               {s.withdrawalNos.length > 0 && ` (${s.withdrawalNos.join(", ")})`}
                             </div>
                             {manual > 0 && (
@@ -242,18 +252,18 @@ export default async function RawMaterialViewPage({ params }: { params: Promise<
 
         {report.remarks && (
           <div className="mt-5 border border-gray-500 p-3">
-            <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Remarks</p>
+            <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{pick("Remarks", "Catatan")}</p>
             <p className="text-xs mt-1">{report.remarks}</p>
           </div>
         )}
 
         <div className="mt-10 flex justify-between text-xs">
           <div>
-            <p className="font-black">Prepared by :</p>
+            <p className="font-black">{pick("Prepared by :", "Disediakan oleh :")}</p>
             <p className="mt-6 border-t border-gray-500 pt-1 min-w-[200px]">{report.preparedBy}</p>
           </div>
           <div>
-            <p className="font-black">Verified by :</p>
+            <p className="font-black">{pick("Verified by :", "Disahkan oleh :")}</p>
             <p className="mt-6 border-t border-gray-500 pt-1 min-w-[200px]">{report.verifiedBy || ""}</p>
           </div>
         </div>

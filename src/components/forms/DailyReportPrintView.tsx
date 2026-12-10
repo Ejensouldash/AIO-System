@@ -1,4 +1,5 @@
 import React from "react"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const CAP_PCS_PER_BOX = 4000
 const CAP_BOX_WEIGHT_KG = 0.88
@@ -43,7 +44,8 @@ export interface DailyReportPrintViewProps {
   isBatchPrint?: boolean
 }
 
-export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = false }: DailyReportPrintViewProps) {
+export async function DailyReportPrintView({ report, transferIns = [], isBatchPrint = false }: DailyReportPrintViewProps) {
+  const { pick, formatDate } = await getServerI18n()
   const getInventoryForSection = (key: string) => (report.inventory || []).filter((i: any) => i.sectionKey === key)
 
   return (
@@ -84,7 +86,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
             {/* Row 2: Title */}
             <div className="p-3 sm:p-4 print:p-1 flex flex-col items-center justify-center text-center bg-blue-50/30 print:bg-transparent">
               <h1 className="text-xl sm:text-2xl print:text-[14pt] font-black uppercase tracking-tighter text-black leading-tight">
-                Daily Production Report ({report.line})
+                {pick("Daily Production Report", "Laporan Pengeluaran Harian")} ({report.line})
               </h1>
             </div>
 
@@ -92,7 +94,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
             <div className="flex flex-col text-xs print:text-[10pt] font-bold bg-white print:bg-transparent">
               <div className="flex border-b-2 border-black print:border-black items-stretch">
                 <div className="p-2 print:py-0.5 print:px-2 border-r-2 border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">
-                  Rec. No
+                  {pick("Rec. No", "No. Rekod")}
                 </div>
                 <div className="p-2 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">
                   SGMP/21/DPR1
@@ -100,7 +102,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               </div>
               <div className="flex border-b-2 border-black print:border-black items-stretch">
                 <div className="p-2 print:py-0.5 print:px-2 border-r-2 border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">
-                  Issue No
+                  {pick("Issue No", "No. Isu")}
                 </div>
                 <div className="p-2 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">
                   1/10/22
@@ -108,7 +110,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               </div>
               <div className="flex border-b-2 border-black print:border-black items-stretch">
                 <div className="p-2 print:py-0.5 print:px-2 border-r-2 border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">
-                  Rev No
+                  {pick("Rev No", "No. Semakan")}
                 </div>
                 <div className="p-2 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">
                   4
@@ -116,7 +118,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               </div>
               <div className="flex items-stretch">
                 <div className="p-2 print:py-0.5 print:px-2 border-r-2 border-black bg-gray-50 print:bg-transparent flex items-center w-1/3 sm:w-1/4">
-                  Effective Date
+                  {pick("Effective Date", "Tarikh Kuat Kuasa")}
                 </div>
                 <div className="p-2 print:py-0.5 print:px-2 font-black text-black flex-1 flex items-center">
                   01/07/2026
@@ -127,9 +129,9 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
 
           {/* System Tag */}
           <div className="border-t-[3px] print:border-t-2 border-black bg-gray-100 print:bg-transparent p-2 print:py-0.5 print:px-2 flex justify-between items-center text-[10px] print:text-[8pt] sm:text-xs font-black uppercase px-4 sm:px-6">
-            <span className="text-gray-500 print:text-black">Generated via Digital Operations</span>
+            <span className="text-gray-500 print:text-black">{pick("Generated via Digital Operations", "Dijana melalui Operasi Digital")}</span>
             <span className="text-gray-700 print:text-black bg-white print:bg-transparent border border-gray-300 print:border-none px-2 py-0.5 print:p-0">
-              System ID: {report.id?.split("-")[0]}
+              {pick("System ID", "ID Sistem")}: {report.id?.split("-")[0]}
             </span>
           </div>
         </div>
@@ -138,38 +140,38 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
           {/* Section 1: Shift Information */}
           <section className="print:break-inside-avoid mb-4 print:mb-2">
             <h2 className="text-base print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black pb-1 mb-2 print:mb-1 print:break-after-avoid">
-              1. Shift Information
+              {pick("1. Shift Information", "1. Maklumat Syif")}
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-6 print:grid-cols-6 gap-2 print:gap-1.5">
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Date
+                  {pick("Date", "Tarikh")}
                 </p>
                 <p className="font-bold text-sm print:text-[9.5pt]">
-                  {new Date(report.date).toLocaleDateString("en-GB")}
+                  {formatDate(report.date)}
                 </p>
               </div>
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Time
+                  {pick("Time", "Masa")}
                 </p>
                 <p className="font-bold text-sm print:text-[9.5pt]">{report.time || "-"}</p>
               </div>
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Shift
+                  {pick("Shift", "Syif")}
                 </p>
                 <p className="font-black text-sm print:text-[9.5pt] text-blue-700 print:text-black">{report.shift}</p>
               </div>
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Line
+                  {pick("Line", "Barisan")}
                 </p>
                 <p className="font-bold text-sm print:text-[9.5pt]">{report.line}</p>
               </div>
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Total Manpower
+                  {pick("Total Manpower", "Jumlah Tenaga Kerja")}
                 </p>
                 <p className="font-bold text-sm print:text-[9.5pt]">
                   {report.totalManpower ? `${report.totalManpower} / ${report.maxTotalManpower || 10}` : "-"}
@@ -177,7 +179,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               </div>
               <div className="bg-gray-50 print:bg-transparent border border-gray-300 print:border-black p-2.5 print:py-1 print:px-2">
                 <p className="text-[10px] print:text-[8pt] font-black uppercase text-gray-500 print:text-black mb-0.5">
-                  Prepared By
+                  {pick("Prepared By", "Disediakan Oleh")}
                 </p>
                 <p className="font-bold text-sm print:text-[9.5pt] uppercase truncate" title={report.preparedBy}>
                   {report.preparedBy}
@@ -191,12 +193,12 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
             {/* Section 2: Production */}
             <section className="print:break-inside-avoid">
               <h2 className="text-base print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black pb-1 mb-2 print:mb-1 print:break-after-avoid">
-                2. Production Output
+                {pick("2. Production Output", "2. Hasil Pengeluaran")}
               </h2>
               <div className="space-y-2 print:space-y-1">
                 {report.noProduction ? (
                   <div className="p-3 border-2 border-dashed border-gray-400 bg-gray-50 text-center font-bold uppercase text-gray-500 rounded print:border print:bg-transparent print:text-black text-xs">
-                    No Production Run For This Shift
+                    {pick("No Production Run For This Shift", "Tiada Operasi Pengeluaran Untuk Syif Ini")}
                   </div>
                 ) : (
                   (report.productions || [])
@@ -209,20 +211,20 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                         <div className="bg-gray-100 print:bg-transparent border-b-2 print:border-b border-black p-2 print:py-0.5 print:px-2 font-black uppercase flex justify-between items-center text-xs print:text-[9pt]">
                           <span>{prod.productType.replace("p800_", "800ml x ").replace("p425_", "425ml x ")}</span>
                           <span className="bg-black text-white print:bg-transparent print:text-black print:border-l print:border-black px-2.5 print:px-1 py-0.5 text-xs print:text-[9pt]">
-                            {prod.totalBox} Box
+                            {prod.totalBox} {pick("Box", "Kotak")}
                           </span>
                         </div>
                         <table className="w-full text-xs print:text-[9pt]">
                           <thead className="bg-gray-50 print:bg-gray-100 border-b border-gray-200 print:border-black">
                             <tr>
                               <th className="p-1.5 print:py-0.5 print:px-2 text-left font-bold text-gray-500 print:text-black uppercase text-[10px] print:text-[8pt]">
-                                Batch No
+                                {pick("Batch No", "No. Kelompok")}
                               </th>
                               <th className="p-1.5 print:py-0.5 print:px-2 text-center font-bold text-gray-500 print:text-black uppercase text-[10px] print:text-[8pt]">
-                                Type
+                                {pick("Type", "Jenis")}
                               </th>
                               <th className="p-1.5 print:py-0.5 print:px-2 text-right font-bold text-gray-500 print:text-black uppercase text-[10px] print:text-[8pt]">
-                                Qty
+                                {pick("Qty", "Kuantiti")}
                               </th>
                             </tr>
                           </thead>
@@ -236,7 +238,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                                 <td className="p-1.5 print:py-0.5 print:px-2 text-center text-blue-600 print:text-black">
                                   {b.type === "Others" ? b.otherType : b.type}
                                 </td>
-                                <td className="p-1.5 print:py-0.5 print:px-2 text-right">{b.qty} Box</td>
+                                <td className="p-1.5 print:py-0.5 print:px-2 text-right">{b.qty} {pick("Box", "Kotak")}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -250,23 +252,23 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
             {/* Section 3: Rejects */}
             <section className="print:break-inside-avoid">
               <h2 className="text-base print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black pb-1 mb-2 print:mb-1 print:break-after-avoid">
-                3. Reject Logs
+                {pick("3. Reject Logs", "3. Rekod Penolakan")}
               </h2>
               <div>
                 <table className="w-full border-2 print:border border-black text-xs print:text-[9pt]">
                   <thead className="bg-gray-100 print:bg-gray-100 border-b-2 print:border-b border-black">
                     <tr>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-left border-r-2 print:border-r border-black uppercase font-black">
-                        Item
+                        {pick("Item", "Item")}
                       </th>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black uppercase font-black">
-                        Before
+                        {pick("Before", "Sebelum")}
                       </th>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-center border-r-2 print:border-r border-black uppercase font-black">
-                        After
+                        {pick("After", "Selepas")}
                       </th>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-center bg-gray-200 print:bg-transparent uppercase font-black">
-                        Total
+                        {pick("Total", "Jumlah")}
                       </th>
                     </tr>
                   </thead>
@@ -311,34 +313,34 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
           {/* Section 4: Inventory Summary */}
           <section>
             <h2 className="text-base print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black pb-1 mb-2 print:mb-1 print:break-after-avoid">
-              4. Inventory Summary
+              {pick("4. Inventory Summary", "4. Ringkasan Inventori")}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full table-fixed text-xs print:text-[8pt] border-collapse border-2 border-black bg-white">
                 <thead className="bg-gray-100 font-black uppercase text-left border-b-2 border-black leading-tight text-[10px] print:text-[8pt]">
                   <tr>
                     <th className="w-[12%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>
-                      Material
+                      {pick("Material", "Bahan")}
                     </th>
                     <th className="w-[18%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>
-                      Storeroom Balance
+                      {pick("Storeroom Balance", "Baki Stor")}
                     </th>
                     <th className="w-[20%] p-1.5 print:p-1 border-r-2 border-black align-top" rowSpan={2}>
-                      Transfer In (DO)
+                      {pick("Transfer In (DO)", "Pindahan Masuk (DO)")}
                     </th>
                     <th className="w-[30%] p-1.5 print:p-1 border-r-2 border-b-2 border-black align-top text-center" colSpan={2}>
-                      Usage Log
+                      {pick("Usage Log", "Rekod Penggunaan")}
                     </th>
                     <th className="w-[20%] p-1.5 print:p-1 align-top" rowSpan={2}>
-                      Carry Forward
+                      {pick("Carry Forward", "Baki Dibawa Hadapan")}
                     </th>
                   </tr>
                   <tr>
                     <th className="w-[15%] p-1 print:p-0.5 border-r border-black bg-blue-50/50 print:bg-transparent text-center">
-                      Before
+                      {pick("Before", "Sebelum")}
                     </th>
                     <th className="w-[15%] p-1 print:p-0.5 border-r-2 border-black bg-blue-50/50 print:bg-transparent text-center">
-                      After
+                      {pick("After", "Selepas")}
                     </th>
                   </tr>
                 </thead>
@@ -615,7 +617,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
           {/* Section 5: Remarks / Downtime */}
           <section className="print:break-inside-avoid mb-2 print:mb-0">
             <h2 className="text-base print:text-[11pt] font-black uppercase tracking-tight border-b-2 border-black pb-1 mb-2 print:mb-1 print:break-after-avoid">
-              5. Remarks / Downtime
+              {pick("5. Remarks / Downtime", "5. Catatan / Masa Henti")}
             </h2>
             {report.breakdowns && report.breakdowns.length > 0 && (
               <div className="mb-2 print:mb-1">
@@ -623,13 +625,13 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                   <thead className="bg-gray-100 border-b-2 border-black">
                     <tr>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-left border-r-2 border-black uppercase font-black w-1/4">
-                        Section
+                        {pick("Section", "Bahagian")}
                       </th>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-center border-r-2 border-black uppercase font-black w-1/4">
-                        Downtime (Mins)
+                        {pick("Downtime (Mins)", "Masa Henti (Minit)")}
                       </th>
                       <th className="p-1.5 print:py-0.5 print:px-2 text-left uppercase font-black w-1/2">
-                        Reason / Remark
+                        {pick("Reason / Remark", "Sebab / Catatan")}
                       </th>
                     </tr>
                   </thead>
@@ -656,7 +658,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                 </p>
               ) : (
                 <p className="font-bold italic text-yellow-600/50 print:text-gray-400 print:text-black">
-                  No general remarks provided.
+                  {pick("No general remarks provided.", "Tiada catatan umum diberikan.")}
                 </p>
               )}
             </div>
@@ -678,7 +680,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                 />
               ) : (
                 <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">
-                  (Signature)
+                  {pick("(Signature)", "(Tandatangan)")}
                 </span>
               )}
             </div>
@@ -686,7 +688,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               {report.preparedBy}
             </h4>
             <p className="text-[10px] print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">
-              PREPARED BY
+              {pick("PREPARED BY", "DISEDIAKAN OLEH")}
             </p>
           </div>
 
@@ -701,7 +703,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
                 />
               ) : (
                 <span className="absolute bottom-1 print:bottom-0 left-0 right-0 text-gray-300 print:text-black italic text-sm print:text-[8pt]">
-                  (Signature)
+                  {pick("(Signature)", "(Tandatangan)")}
                 </span>
               )}
             </div>
@@ -709,7 +711,7 @@ export function DailyReportPrintView({ report, transferIns = [], isBatchPrint = 
               {report.verifiedBy || "_____________________"}
             </h4>
             <p className="text-[10px] print:text-[7pt] font-bold uppercase tracking-wider text-gray-500 print:text-black">
-              VERIFIED BY
+              {pick("VERIFIED BY", "DISAHKAN OLEH")}
             </p>
           </div>
         </div>

@@ -5,8 +5,10 @@ import { AlertTriangle } from "lucide-react"
 import type { DashboardBatch } from "@/lib/warehouse/dashboard-data"
 import { formatSKU } from "@/lib/warehouse/format"
 import { AGE_BUCKETS, CARD, EYEBROW, ageBucketOf, compact, fmt, skuColor, sortSkus } from "./shared"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
+  const { pick } = useI18n()
   const total = batches.reduce((sum, batch) => sum + batch.available, 0)
 
   const bySku = new Map<string, number>()
@@ -20,11 +22,11 @@ export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
 
   return (
     <section className={`${CARD} flex flex-col p-5`}>
-      <p className={EYEBROW}>Stock breakdown</p>
-      <h3 className="text-base font-semibold text-slate-900">Units by product</h3>
+      <p className={EYEBROW}>{pick("Stock breakdown", "Pecahan stok")}</p>
+      <h3 className="text-base font-semibold text-slate-900">{pick("Units by product", "Unit mengikut produk")}</h3>
 
       {total === 0 ? (
-        <p className="mt-8 flex-1 text-center text-sm text-slate-500">No available stock.</p>
+        <p className="mt-8 flex-1 text-center text-sm text-slate-500">{pick("No available stock.", "Tiada stok tersedia.")}</p>
       ) : (
         <>
           <div className="mt-2 flex items-center gap-4">
@@ -35,7 +37,7 @@ export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
                     {slices.map(slice => <Cell key={slice.sku} fill={skuColor(slice.sku)} />)}
                   </Pie>
                   <RechartsTooltip
-                    formatter={(value) => [`${fmt(Number(value))} units`, ""]}
+                    formatter={(value) => [`${fmt(Number(value))} ${pick("units", "unit")}`, ""]}
                     separator=""
                     contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12, padding: "6px 10px" }}
                   />
@@ -43,7 +45,7 @@ export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-lg font-bold text-slate-950 tabular-nums">{compact(total)}</span>
-                <span className="text-[10px] uppercase tracking-wider text-slate-400">units</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400">{pick("units", "unit")}</span>
               </div>
             </div>
             <ul className="min-w-0 flex-1 space-y-1.5">
@@ -64,14 +66,14 @@ export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
 
           <div className="mt-5 border-t border-slate-100 pt-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-slate-900">Batch aging (FEFO)</p>
-              <p className="text-[11px] text-slate-400">days since received</p>
+              <p className="text-sm font-semibold text-slate-900">{pick("Batch aging (FEFO)", "Usia batch (FEFO)")}</p>
+              <p className="text-[11px] text-slate-400">{pick("days since received", "hari sejak diterima")}</p>
             </div>
             <div className="mt-2.5 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100">
               {aging.filter(bucket => bucket.units > 0).map(bucket => (
                 <div
                   key={bucket.id}
-                  title={`${bucket.label}: ${fmt(bucket.units)} units in ${bucket.batches} batches`}
+                  title={`${pick(bucket.label, bucket.labelMs)}: ${fmt(bucket.units)} ${pick("units in", "unit dalam")} ${bucket.batches} ${pick("batches", "batch")}`}
                   className="h-full first:rounded-l-full last:rounded-r-full"
                   style={{ width: `${(bucket.units / total) * 100}%`, backgroundColor: bucket.color }}
                 />
@@ -82,11 +84,11 @@ export function StockBreakdownCard({ batches }: { batches: DashboardBatch[] }) {
                 <li key={bucket.id} className="min-w-0">
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
                     <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: bucket.color }} />
-                    {bucket.label}
-                    {bucket.id === "old" && bucket.units > 0 && <AlertTriangle className="h-3 w-3 text-amber-500" aria-label="FEFO priority" />}
+                    {pick(bucket.label, bucket.labelMs)}
+                    {bucket.id === "old" && bucket.units > 0 && <AlertTriangle className="h-3 w-3 text-amber-500" aria-label={pick("FEFO priority", "Keutamaan FEFO")} />}
                   </span>
                   <p className="text-sm font-semibold text-slate-900 tabular-nums">{((bucket.units / total) * 100).toFixed(0)}%</p>
-                  <p className="text-[11px] text-slate-400 tabular-nums">{bucket.batches} batches</p>
+                  <p className="text-[11px] text-slate-400 tabular-nums">{bucket.batches} {pick("batches", "batch")}</p>
                 </li>
               ))}
             </ul>

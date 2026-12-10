@@ -2,10 +2,12 @@ import { redirect } from "next/navigation"
 import { Package } from "lucide-react"
 import { WarehouseTabs } from "@/components/warehouse/WarehouseTabs"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function WarehouseLayout({ children }: { children: React.ReactNode }) {
   const access = await getAccessInfo()
   if (!access) redirect("/login")
+  const { pick } = await getServerI18n()
 
   // RAW_MATERIAL_WITHDRAWAL is a narrow grant for production staff who take material off the
   // rack themselves. It opens the Daily Raw Material screens only; every other warehouse page
@@ -25,8 +27,8 @@ export default async function WarehouseLayout({ children }: { children: React.Re
       <div className="flex items-center mb-6 print:hidden">
         <Package className="h-10 w-10 mr-4 text-emerald-700" />
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">Warehouse & Distribution</h1>
-          <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">Module V3</p>
+          <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">{pick("Warehouse & Distribution", "Gudang & Pengedaran")}</h1>
+          <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">{pick("Module V3", "Modul V3")}</p>
         </div>
       </div>
       

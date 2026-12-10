@@ -6,6 +6,7 @@ import Link from "next/link"
 import { ClipboardList, Eye, PackagePlus, History } from "lucide-react"
 import { TransferInHistoryClient } from "@/components/forms/TransferInHistoryClient"
 import { getAccessInfo, hasAnyModule } from "@/lib/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function TransferInHistoryPage({
   searchParams,
@@ -20,6 +21,7 @@ export default async function TransferInHistoryPage({
     redirect("/forms")
   }
 
+  const { pick } = await getServerI18n()
   const role = access.isSuperAdmin ? "SUPERADMIN" : access.role
   const modules = access.modules
 
@@ -40,14 +42,14 @@ export default async function TransferInHistoryPage({
           <div>
             <h1 className="text-3xl font-black uppercase tracking-tight flex items-center mb-2">
               <History className="w-8 h-8 mr-3 text-emerald-400" />
-              Transfer In History
+              {pick("Transfer In History", "Sejarah Pindahan Masuk")}
             </h1>
             <p className="text-emerald-200 font-medium max-w-2xl text-lg">
-              View historical logs of Delivery Orders (Transfer In).
+              {pick("View historical logs of Delivery Orders (Transfer In).", "Lihat rekod sejarah Pesanan Penghantaran (Pindahan Masuk).")}
             </p>
           </div>
           <Link href="/forms/production/transfer-in" className="flex items-center bg-white text-emerald-900 px-6 py-3 rounded-xl font-bold hover:bg-emerald-50 transition-colors shadow-lg">
-            <PackagePlus className="w-5 h-5 mr-2" /> Log New DO
+            <PackagePlus className="w-5 h-5 mr-2" /> {pick("Log New DO", "Rekod DO Baharu")}
           </Link>
         </div>
       </div>
@@ -56,15 +58,15 @@ export default async function TransferInHistoryPage({
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
           <h2 className="text-lg font-black uppercase tracking-tight text-gray-900 flex items-center">
             <ClipboardList className="w-5 h-5 mr-3 text-emerald-600" />
-            DO Logs
+            {pick("DO Logs", "Rekod DO")}
           </h2>
         </div>
 
         {transfers.length === 0 ? (
           <div className="p-12 text-center flex flex-col items-center">
             <ClipboardList className="h-12 w-12 text-gray-300 mb-3" />
-            <h3 className="text-lg font-medium text-gray-900">No DOs Found</h3>
-            <p className="text-gray-500 mt-1">No delivery orders have been logged yet.</p>
+            <h3 className="text-lg font-medium text-gray-900">{pick("No DOs Found", "Tiada DO Ditemui")}</h3>
+            <p className="text-gray-500 mt-1">{pick("No delivery orders have been logged yet.", "Tiada pesanan penghantaran direkodkan lagi.")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -85,19 +87,19 @@ export default async function TransferInHistoryPage({
                 href={`/forms/production/transfer-in/history?page=${Math.max(1, page - 1)}`}
                 className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 ${page === 1 ? 'pointer-events-none opacity-50' : ''}`}
               >
-                Previous
+                {pick("Previous", "Sebelumnya")}
               </Link>
               <Link
                 href={`/forms/production/transfer-in/history?page=${Math.min(totalPages, page + 1)}`}
                 className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 ${page === totalPages ? 'pointer-events-none opacity-50' : ''}`}
               >
-                Next
+                {pick("Next", "Seterusnya")}
               </Link>
             </div>
             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm text-gray-700">
-                  Showing page <span className="font-medium">{page}</span> of <span className="font-medium">{totalPages}</span>
+                  {pick("Showing page", "Memaparkan halaman")} <span className="font-medium">{page}</span> {pick("of", "daripada")} <span className="font-medium">{totalPages}</span>
                 </p>
               </div>
               <div>
@@ -106,15 +108,15 @@ export default async function TransferInHistoryPage({
                     href={`/forms/production/transfer-in/history?page=${Math.max(1, page - 1)}`}
                     className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 ${page === 1 ? 'pointer-events-none opacity-50' : ''}`}
                   >
-                    <span className="sr-only">Previous</span>
-                    Previous
+                    <span className="sr-only">{pick("Previous", "Sebelumnya")}</span>
+                    {pick("Previous", "Sebelumnya")}
                   </Link>
                   <Link
                     href={`/forms/production/transfer-in/history?page=${Math.min(totalPages, page + 1)}`}
                     className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 ${page === totalPages ? 'pointer-events-none opacity-50' : ''}`}
                   >
-                    <span className="sr-only">Next</span>
-                    Next
+                    <span className="sr-only">{pick("Next", "Seterusnya")}</span>
+                    {pick("Next", "Seterusnya")}
                   </Link>
                 </nav>
               </div>

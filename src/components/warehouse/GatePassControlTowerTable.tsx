@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react"
 import Link from "next/link"
 import { Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowUpDown, Filter } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export type GatePassItemRow = {
   plannedQty: number
@@ -53,6 +54,7 @@ const statusClass: Record<string, string> = {
 }
 
 export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePassRow[] }) {
+  const { pick, tStatus, formatDateTime } = useI18n()
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("ALL")
   const [sortField, setSortField] = useState<"gatePassNo" | "requestedPickupAt" | "customerName">("requestedPickupAt")
@@ -134,7 +136,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
           <input
             type="text"
             className="block w-full pl-9 pr-3 py-2 text-xs md:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:border-cyan-600 font-semibold text-slate-800 placeholder-slate-400 shadow-sm"
-            placeholder="Search Gatepass No., DO, Destination, Truck..."
+            placeholder={pick("Search Gatepass No., DO, Destination, Truck...", "Cari No. Gatepass, DO, Destinasi, Lori...")}
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value)
@@ -154,22 +156,22 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               }}
               className="text-xs md:text-sm border border-slate-300 rounded-xl px-3 py-2 font-bold bg-white text-slate-700 outline-none focus:ring-2 focus:ring-cyan-600 shadow-sm"
             >
-              <option value="ALL">All Statuses ({gatePasses.length})</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="READY_FOR_PICKUP">Ready for Pickup</option>
-              <option value="CHECKED_IN">Checked In</option>
-              <option value="LOADING">Loading</option>
-              <option value="CHECKED_OUT">Checked Out</option>
-              <option value="PREPARING">Preparing</option>
-              <option value="WAREHOUSE_ACKNOWLEDGED">Acknowledged</option>
-              <option value="CUSTOMER_SUBMITTED">Customer Submitted</option>
-              <option value="AWAITING_CUSTOMER">Awaiting Customer</option>
-              <option value="DRAFT">Draft</option>
+              <option value="ALL">{pick(`All Statuses (${gatePasses.length})`, `Semua Status (${gatePasses.length})`)}</option>
+              <option value="COMPLETED">{tStatus("COMPLETED")}</option>
+              <option value="READY_FOR_PICKUP">{tStatus("READY_FOR_PICKUP")}</option>
+              <option value="CHECKED_IN">{tStatus("CHECKED_IN")}</option>
+              <option value="LOADING">{tStatus("LOADING")}</option>
+              <option value="CHECKED_OUT">{tStatus("CHECKED_OUT")}</option>
+              <option value="PREPARING">{tStatus("PREPARING")}</option>
+              <option value="WAREHOUSE_ACKNOWLEDGED">{pick("Acknowledged", "Disahkan Gudang")}</option>
+              <option value="CUSTOMER_SUBMITTED">{tStatus("CUSTOMER_SUBMITTED")}</option>
+              <option value="AWAITING_CUSTOMER">{tStatus("AWAITING_CUSTOMER")}</option>
+              <option value="DRAFT">{tStatus("DRAFT")}</option>
             </select>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-            <span>Rows:</span>
+            <span>{pick("Rows:", "Baris:")}</span>
             <select
               value={itemsPerPage}
               onChange={(e) => {
@@ -198,7 +200,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                 onClick={() => handleSort("gatePassNo")}
               >
                 <div className="flex items-center gap-1.5">
-                  Gatepass
+                  {pick("Gatepass", "Gatepass")}
                   <ArrowUpDown className="h-3 w-3 text-slate-400" />
                 </div>
               </th>
@@ -207,7 +209,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                 onClick={() => handleSort("requestedPickupAt")}
               >
                 <div className="flex items-center gap-1.5">
-                  Pickup Time
+                  {pick("Pickup Time", "Masa Pengambilan")}
                   <ArrowUpDown className="h-3 w-3 text-slate-400" />
                 </div>
               </th>
@@ -216,14 +218,14 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                 onClick={() => handleSort("customerName")}
               >
                 <div className="flex items-center gap-1.5">
-                  Customer / Destination
+                  {pick("Customer / Destination", "Pelanggan / Destinasi")}
                   <ArrowUpDown className="h-3 w-3 text-slate-400" />
                 </div>
               </th>
-              <th className="px-6 py-3.5 font-black">Vehicle No.</th>
-              <th className="px-6 py-3.5 font-black">Planned Load</th>
-              <th className="px-6 py-3.5 font-black">Status</th>
-              <th className="px-6 py-3.5 text-right font-black">Actions</th>
+              <th className="px-6 py-3.5 font-black">{pick("Vehicle No.", "No. Kenderaan")}</th>
+              <th className="px-6 py-3.5 font-black">{pick("Planned Load", "Muatan Dirancang")}</th>
+              <th className="px-6 py-3.5 font-black">{pick("Status", "Status")}</th>
+              <th className="px-6 py-3.5 text-right font-black">{pick("Actions", "Tindakan")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -240,22 +242,22 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                       {row.gatePassNo}
                     </Link>
                     <div className="text-xs text-slate-500 font-medium">
-                      {row.deliveryOrders.map((link) => link.distributionOrder.doNumber).join(", ") || "No linked DO"}
+                      {row.deliveryOrders.map((link) => link.distributionOrder.doNumber).join(", ") || pick("No linked DO", "Tiada DO dipautkan")}
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 font-semibold text-slate-700 text-xs">
-                    {pickupDate.toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" })}
+                    {formatDateTime(pickupDate, false)}
                   </td>
                   <td className="px-6 py-4">
                     <div className="font-bold text-slate-900">{row.customerName}</div>
                     <div className="max-w-xs truncate text-xs text-slate-500">{row.destination}</div>
                   </td>
                   <td className="px-6 py-4 font-mono text-xs font-bold text-slate-800">
-                    {row.vehicleNo || "Awaiting driver"}
+                    {row.vehicleNo || pick("Awaiting driver", "Menunggu pemandu")}
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-bold text-slate-900">{planned} units/boxes</div>
-                    <div className="text-xs text-cyan-800 font-semibold">{row.plannedPalletQty} wooden pallets</div>
+                    <div className="font-bold text-slate-900">{planned} {pick("units/boxes", "unit/kotak")}</div>
+                    <div className="text-xs text-cyan-800 font-semibold">{row.plannedPalletQty} {pick("wooden pallets", "palet kayu")}</div>
                   </td>
                   <td className="px-6 py-4">
                     <span
@@ -263,7 +265,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                         statusClass[row.status] || "bg-slate-100 text-slate-700"
                       }`}
                     >
-                      {row.status.replaceAll("_", " ")}
+                      {tStatus(row.status)}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
@@ -271,7 +273,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
                       href={`/forms/warehouse/gatepass/${row.id}`}
                       className="inline-flex items-center gap-1 text-xs font-black text-cyan-700 hover:text-cyan-900 group-hover:translate-x-0.5 transition-transform"
                     >
-                      Open ➔
+                      {pick("Open ➔", "Buka ➔")}
                     </Link>
                   </td>
                 </tr>
@@ -281,8 +283,8 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               <tr>
                 <td colSpan={7} className="px-6 py-12 text-center text-slate-500 font-medium">
                   {searchTerm || statusFilter !== "ALL"
-                    ? "No Gatepass records match your search / filter criteria."
-                    : "No Gatepass records yet. Start by clicking the New Gatepass Request button."}
+                    ? pick("No Gatepass records match your search / filter criteria.", "Tiada rekod Gatepass sepadan dengan kriteria carian / penapis anda.")
+                    : pick("No Gatepass records yet. Start by clicking the New Gatepass Request button.", "Tiada rekod Gatepass lagi. Mulakan dengan mengklik butang Permintaan Gatepass Baharu.")}
                 </td>
               </tr>
             )}
@@ -294,9 +296,9 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
       {totalItems > 0 && (
         <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-xs md:text-sm font-semibold text-slate-600">
-            Showing <span className="font-black text-slate-900">{startIndex + 1}</span> to{" "}
-            <span className="font-black text-slate-900">{Math.min(startIndex + itemsPerPage, totalItems)}</span> of{" "}
-            <span className="font-black text-slate-900">{totalItems}</span> Gatepass records
+            {pick("Showing", "Memaparkan")} <span className="font-black text-slate-900">{startIndex + 1}</span> {pick("to", "hingga")}{" "}
+            <span className="font-black text-slate-900">{Math.min(startIndex + itemsPerPage, totalItems)}</span> {pick("of", "daripada")}{" "}
+            <span className="font-black text-slate-900">{totalItems}</span> {pick("Gatepass records", "rekod Gatepass")}
           </div>
 
           <div className="flex items-center gap-1">
@@ -304,7 +306,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               onClick={() => onPageChange(1)}
               disabled={safePage === 1}
               className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="First Page"
+              title={pick("First Page", "Halaman Pertama")}
             >
               <ChevronsLeft className="h-4 w-4" />
             </button>
@@ -312,7 +314,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               onClick={() => onPageChange(safePage - 1)}
               disabled={safePage === 1}
               className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="Previous"
+              title={pick("Previous", "Sebelumnya")}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -325,7 +327,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               onClick={() => onPageChange(safePage + 1)}
               disabled={safePage === totalPages}
               className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="Next"
+              title={pick("Next", "Seterusnya")}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -333,7 +335,7 @@ export function GatePassControlTowerTable({ gatePasses }: { gatePasses: GatePass
               onClick={() => onPageChange(totalPages)}
               disabled={safePage === totalPages}
               className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="Last Page"
+              title={pick("Last Page", "Halaman Terakhir")}
             >
               <ChevronsRight className="h-4 w-4" />
             </button>

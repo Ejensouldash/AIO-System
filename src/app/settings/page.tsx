@@ -4,11 +4,13 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import { SettingsLayoutClient } from "./SettingsLayoutClient"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function SettingsPage() {
   const session = await auth()
   if (!session) redirect("/login")
 
+  const { t } = await getServerI18n()
   const isSuperAdmin = session.user.role === "SUPERADMIN"
 
   // Fetch current user details
@@ -27,8 +29,8 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-10">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-gray-900">User Settings</h1>
-        <p className="text-sm text-gray-500 mt-1 font-medium">Manage your personal profile and account credentials.</p>
+        <h1 className="text-2xl font-black tracking-tight text-gray-900">{t("auth.userSettingsTitle")}</h1>
+        <p className="text-sm text-gray-500 mt-1 font-medium">{t("auth.userSettingsSubtitle")}</p>
       </div>
 
       <SettingsLayoutClient

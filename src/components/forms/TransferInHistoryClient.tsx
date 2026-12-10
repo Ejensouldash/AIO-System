@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Eye, Pencil, Trash2, Loader2, CheckSquare, Square, Lock } from "lucide-react"
 import { deleteTransferIn, bulkDeleteTransferIn } from "@/app/actions/transferIn"
 import { isSystemDo } from "@/lib/warehouse/systemDo"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function TransferInHistoryClient({ 
   transfers, 
@@ -13,19 +14,20 @@ export function TransferInHistoryClient({
   transfers: any[], 
   hasAdminAccess: boolean 
 }) {
+  const { locale, pick } = useI18n()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [isBulkDeleting, setIsBulkDeleting] = useState(false)
 
   const handleDelete = async (id: string, doNumber: string) => {
-    if (!confirm(`Are you sure you want to delete DO ${doNumber}? This will also remove all its items from stock.`)) {
+    if (!confirm(pick(`Are you sure you want to delete DO ${doNumber}? This will also remove all its items from stock.`, `Adakah anda pasti mahu memadam DO ${doNumber}? Ini juga akan membuang semua itemnya daripada stok.`))) {
       return
     }
 
     setDeletingId(id)
     const res = await deleteTransferIn(id)
     if (!res.success) {
-      alert("Failed to delete: " + res.error)
+      alert(pick("Failed to delete: ", "Gagal memadam: ") + res.error)
       setDeletingId(null)
     } else {
       setSelectedIds(prev => prev.filter(selectedId => selectedId !== id))
@@ -34,14 +36,14 @@ export function TransferInHistoryClient({
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return
-    if (!confirm(`Are you sure you want to delete ${selectedIds.length} DOs? This will also remove all their items from stock.`)) {
+    if (!confirm(pick(`Are you sure you want to delete ${selectedIds.length} DOs? This will also remove all their items from stock.`, `Adakah anda pasti mahu memadam ${selectedIds.length} DO? Ini juga akan membuang semua itemnya daripada stok.`))) {
       return
     }
 
     setIsBulkDeleting(true)
     const res = await bulkDeleteTransferIn(selectedIds)
     if (!res.success) {
-      alert("Failed to bulk delete: " + res.error)
+      alert(pick("Failed to bulk delete: ", "Gagal memadam secara pukal: ") + res.error)
       setIsBulkDeleting(false)
     } else {
       setSelectedIds([])
@@ -81,12 +83,12 @@ export function TransferInHistoryClient({
               )}
             </button>
           </th>
-          <th scope="col" className="w-32 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">Date</th>
-          <th scope="col" className="w-24 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">Time</th>
-          <th scope="col" className="w-24 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">Shift</th>
-          <th scope="col" className="w-48 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">DO Number</th>
-          <th scope="col" className="w-48 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">Receiver Name</th>
-          <th scope="col" className="w-32 px-6 py-4 text-right text-xs font-black text-gray-500 uppercase tracking-wider">Actions</th>
+          <th scope="col" className="w-32 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">{pick("Date", "Tarikh")}</th>
+          <th scope="col" className="w-24 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">{pick("Time", "Masa")}</th>
+          <th scope="col" className="w-24 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">{pick("Shift", "Syif")}</th>
+          <th scope="col" className="w-48 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">{pick("DO Number", "Nombor DO")}</th>
+          <th scope="col" className="w-48 px-6 py-4 text-left text-xs font-black text-gray-500 uppercase tracking-wider">{pick("Receiver Name", "Nama Penerima")}</th>
+          <th scope="col" className="w-32 px-6 py-4 text-right text-xs font-black text-gray-500 uppercase tracking-wider">{pick("Actions", "Tindakan")}</th>
         </tr>
       </thead>
       <tbody className="bg-white divide-y divide-gray-200">
@@ -101,7 +103,7 @@ export function TransferInHistoryClient({
             <tr key={t.id} className={`transition-colors ${isDeleting || (isBulkDeleting && isSelected) ? 'opacity-50' : 'hover:bg-gray-50'} ${isSelected ? 'bg-emerald-50/50' : ''}`}>
               <td className="px-6 py-4 whitespace-nowrap">
                 {isLocked ? (
-                  <Lock className="w-5 h-5 text-gray-300" aria-label="DO dijana sistem" />
+                  <Lock className="w-5 h-5 text-gray-300" aria-label={pick("System-generated DO", "DO dijana sistem")} />
                 ) : (
                   <button onClick={() => toggleSelect(t.id)} className="text-gray-400 hover:text-emerald-600 focus:outline-none">
                     {isSelected ? (
@@ -117,7 +119,7 @@ export function TransferInHistoryClient({
                     renders 7/28/2026 on the Node server and 28/07/2026 in an en-GB
                     browser, which fails hydration on every row. receiveDate is a
                     @db.Date, so UTC is the calendar day that was actually stored. */}
-                <div className="text-sm font-bold text-gray-900">{new Date(t.receiveDate).toLocaleDateString("en-GB", { timeZone: "UTC" })}</div>
+                <div className="text-sm font-bold text-gray-900">{new Date(t.receiveDate).toLocaleDateString(locale === "ms" ? "ms-MY" : "en-GB", { timeZone: "UTC" })}</div>
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="text-sm text-gray-500">{t.receiveTime}</div>
@@ -132,9 +134,9 @@ export function TransferInHistoryClient({
                 {isLocked && (
                   <div
                     className="mt-1 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded"
-                    title="Dijana sistem. Betulkan rekod asal di Ambil Bahan / borang Daily Raw Material."
+                    title={pick("System-generated. Edit the original record in Material Withdrawal / Daily Raw Material form.", "Dijana sistem. Betulkan rekod asal di Ambil Bahan / borang Bahan Mentah Harian.")}
                   >
-                    <Lock className="w-3 h-3" /> Sistem
+                    <Lock className="w-3 h-3" /> {pick("System", "Sistem")}
                   </div>
                 )}
               </td>
@@ -145,19 +147,19 @@ export function TransferInHistoryClient({
                 {isEditable && (
                   <>
                     <Link href={`/forms/production/transfer-in/${t.id}/edit`} className="text-amber-600 hover:text-amber-900 font-black flex items-center bg-amber-50 px-3 py-2 rounded-lg hover:bg-amber-100 transition-colors">
-                      <Pencil className="w-4 h-4 mr-1" /> Edit
+                      <Pencil className="w-4 h-4 mr-1" /> {pick("Edit", "Sunting")}
                     </Link>
                     <button 
                       onClick={() => handleDelete(t.id, t.doNumber)}
                       disabled={isDeleting || isBulkDeleting}
                       className="text-red-600 hover:text-red-900 font-black flex items-center bg-red-50 px-3 py-2 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
                     >
-                      {isDeleting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1" />} Delete
+                      {isDeleting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1" />} {pick("Delete", "Padam")}
                     </button>
                   </>
                 )}
                 <Link href={`/forms/production/transfer-in/${t.id}`} className="text-emerald-600 hover:text-emerald-900 font-black flex items-center bg-emerald-50 px-3 py-2 rounded-lg hover:bg-emerald-100 transition-colors">
-                  <Eye className="w-4 h-4 mr-1" /> View
+                  <Eye className="w-4 h-4 mr-1" /> {pick("View", "Lihat")}
                 </Link>
               </td>
             </tr>
@@ -170,7 +172,7 @@ export function TransferInHistoryClient({
             <td colSpan={6} className="px-6 py-4 whitespace-nowrap">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-red-800">
-                  {selectedIds.length} item(s) selected
+                  {selectedIds.length} {pick("item(s) selected", "item dipilih")}
                 </span>
                 <button
                   onClick={handleBulkDelete}
@@ -178,7 +180,7 @@ export function TransferInHistoryClient({
                   className="bg-red-600 text-white px-4 py-2 rounded-lg font-black uppercase tracking-wider text-sm hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50 flex items-center"
                 >
                   {isBulkDeleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-                  Delete Selected
+                  {pick("Delete Selected", "Padam Dipilih")}
                 </button>
               </div>
             </td>

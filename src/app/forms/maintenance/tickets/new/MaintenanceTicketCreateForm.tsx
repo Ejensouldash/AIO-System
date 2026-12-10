@@ -27,6 +27,7 @@ import {
   ExternalLink
 } from "lucide-react"
 import Link from "next/link"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 /**
  * Automatically compress photos on mobile before upload to prevent network timeouts
@@ -126,6 +127,7 @@ export function MaintenanceTicketCreateForm({
   defaultEmail?: string
 }) {
   const router = useRouter()
+  const { pick } = useI18n()
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const pdfInputRef = useRef<HTMLInputElement>(null)
@@ -177,13 +179,13 @@ export function MaintenanceTicketCreateForm({
       }
 
       if (hasExceededSize) {
-        setError("Some photos exceed the 10MB limit and were skipped.")
+        setError(pick("Some photos exceed the 10MB limit and were skipped.", "Sesetengah foto melebihi had 10MB dan telah dilangkau."))
       }
 
       setPhotoItems((prev) => [...prev, ...validNewItems].slice(0, 10))
     } catch (err: any) {
       console.error("handleImageChange error:", err)
-      setError("Failed to process images. Please try again.")
+      setError(pick("Failed to process images. Please try again.", "Gagal memproses gambar. Sila cuba lagi."))
     } finally {
       setIsCompressingImage(false)
       e.target.value = ""
@@ -203,7 +205,7 @@ export function MaintenanceTicketCreateForm({
     if (!file) return
 
     if (file.type !== "application/pdf") {
-      setError("Please select a valid PDF document.")
+      setError(pick("Please select a valid PDF document.", "Sila pilih dokumen PDF yang sah."))
       return
     }
 
@@ -246,7 +248,7 @@ export function MaintenanceTicketCreateForm({
       setPdfExtractionWarnings(d.warnings || [])
       setActiveTab("MANUAL")
     } else {
-      setError(res.error || "Failed to extract PDF data.")
+      setError(res.error || pick("Failed to extract PDF data.", "Gagal mengekstrak data PDF."))
     }
   }
 
@@ -255,12 +257,12 @@ export function MaintenanceTicketCreateForm({
     if (!file) return
 
     if (file.type !== "application/pdf") {
-      setError("Please select a valid PDF document.")
+      setError(pick("Please select a valid PDF document.", "Sila pilih dokumen PDF yang sah."))
       return
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      setError("PDF document exceeds 15MB limit.")
+      setError(pick("PDF document exceeds 15MB limit.", "Dokumen PDF melebihi had 15MB."))
       return
     }
 
@@ -315,13 +317,13 @@ export function MaintenanceTicketCreateForm({
     setIsSubmitting(false)
 
     if (res.success) {
-      setSuccess(`Work request submitted successfully! Ref: ${res.logNumber}`)
+      setSuccess(`${pick("Work request submitted successfully! Ref:", "Permintaan kerja berjaya dihantar! Ruj:")} ${res.logNumber}`)
       setTimeout(() => {
         router.push("/forms/maintenance/tickets")
         router.refresh()
       }, 1200)
     } else {
-      setError(res.error || "Failed to submit work request.")
+      setError(res.error || pick("Failed to submit work request.", "Gagal menghantar permintaan kerja."))
     }
   }
 
@@ -332,7 +334,7 @@ export function MaintenanceTicketCreateForm({
           href="/forms/maintenance/tickets"
           className="inline-flex items-center text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to FMS Work Request
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> {pick("Back to FMS Work Request", "Kembali ke Permintaan Kerja FMS")}
         </Link>
 
         {/* Tab switch */}
@@ -347,7 +349,7 @@ export function MaintenanceTicketCreateForm({
             }`}
           >
             <Wrench className="h-3.5 w-3.5" />
-            <span>Standard Form</span>
+            <span>{pick("Standard Form", "Borang Standard")}</span>
           </button>
           <button
             type="button"
@@ -359,7 +361,7 @@ export function MaintenanceTicketCreateForm({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 text-blue-600" />
-            <span>Scan PDF / Memo (AI)</span>
+            <span>{pick("Scan PDF / Memo (AI)", "Imbas PDF / Memo (AI)")}</span>
           </button>
         </div>
       </div>
@@ -369,13 +371,13 @@ export function MaintenanceTicketCreateForm({
           <div className="h-12 w-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
             {isExtractingPdf ? <Loader2 className="h-6 w-6 animate-spin" /> : <FileText className="h-6 w-6" />}
           </div>
-          <h3 className="text-sm font-bold text-slate-900">Upload Work Order or Breakdown Memo</h3>
+          <h3 className="text-sm font-bold text-slate-900">{pick("Upload Work Order or Breakdown Memo", "Muat Naik Arahan Kerja atau Memo Kerosakan")}</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Our Gemini AI will scan the document, pre-fill all form fields, and automatically attach the PDF to this work request.
+            {pick("Our Gemini AI will scan the document, pre-fill all form fields, and automatically attach the PDF to this work request.", "Gemini AI kami akan mengimbas dokumen, pra-mengisi semua medan borang, dan melampirkan PDF tersebut secara automatik pada permintaan kerja ini.")}
           </p>
           <label className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-sm transition-all">
             <Upload className="h-4 w-4" />
-            <span>{isExtractingPdf ? "Analyzing Document & Attaching PDF..." : "Choose PDF Document"}</span>
+            <span>{isExtractingPdf ? pick("Analyzing Document & Attaching PDF...", "Menganalisis Dokumen & Melampirkan PDF...") : pick("Choose PDF Document", "Pilih Dokumen PDF")}</span>
             <input
               type="file"
               accept="application/pdf"
@@ -392,9 +394,9 @@ export function MaintenanceTicketCreateForm({
         className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6"
       >
         <div>
-          <h1 className="text-xl font-black text-slate-900">New FMS Work Request</h1>
+          <h1 className="text-xl font-black text-slate-900">{pick("New FMS Work Request", "Permintaan Kerja FMS Baru")}</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Log equipment breakdown or repair request into LWI BLUE facilities ledger (AIO-FMS-001 / QR01).
+            {pick("Log equipment breakdown or repair request into LWI BLUE facilities ledger (AIO-FMS-001 / QR01).", "Rekod kerosakan peralatan atau permintaan pembaikan ke dalam lejar fasiliti LWI BLUE (AIO-FMS-001 / QR01).")}
           </p>
         </div>
 
@@ -416,7 +418,7 @@ export function MaintenanceTicketCreateForm({
           <div className="p-4 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
               <Info className="h-4 w-4 text-amber-600 shrink-0" />
-              <span>Extracted by Gemini AI - Please verify details below:</span>
+              <span>{pick("Extracted by Gemini AI - Please verify details below:", "Diekstrak oleh Gemini AI - Sila sahkan butiran di bawah:")}</span>
             </div>
             <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-700">
               {pdfExtractionWarnings.map((w, i) => (
@@ -429,14 +431,14 @@ export function MaintenanceTicketCreateForm({
         {/* Category */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-            Category of Issue <span className="text-red-500">*</span>
+            {pick("Category of Issue", "Kategori Masalah")} <span className="text-red-500">*</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
-              { id: "MECHANICAL", label: "Mechanical", icon: Cog },
-              { id: "CIVIL", label: "Civil & Facility", icon: Building },
-              { id: "ELECTRICAL", label: "Electrical", icon: Zap },
-              { id: "OTHERS", label: "Others", icon: HelpCircle },
+              { id: "MECHANICAL", label: pick("Mechanical", "Mekanikal"), icon: Cog },
+              { id: "CIVIL", label: pick("Civil & Facility", "Sivil & Fasiliti"), icon: Building },
+              { id: "ELECTRICAL", label: pick("Electrical", "Elektrikal"), icon: Zap },
+              { id: "OTHERS", label: pick("Others", "Lain-lain"), icon: HelpCircle },
             ].map((cat) => {
               const Icon = cat.icon
               const isSelected = ticketType === cat.id
@@ -464,14 +466,14 @@ export function MaintenanceTicketCreateForm({
         {/* Work Description */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Work Description / Machine Issue <span className="text-red-500">*</span>
+            {pick("Work Description / Machine Issue", "Keterangan Kerja / Masalah Mesin")} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Pump 2 leaking, conveyor motor vibrating"
+            placeholder={pick("e.g. Pump 2 leaking, conveyor motor vibrating", "cth. Pam 2 bocor, motor konveyor bergetar")}
             className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all font-medium text-slate-800"
           />
         </div>
@@ -479,13 +481,13 @@ export function MaintenanceTicketCreateForm({
         {/* Reason */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-            Symptoms &amp; Observations <span className="text-slate-400 text-[10px] font-normal">(Optional)</span>
+            {pick("Symptoms & Observations", "Gejala & Pemerhatian")} <span className="text-slate-400 text-[10px] font-normal">({pick("Optional", "Pilihan")})</span>
           </label>
           <textarea
             rows={2}
             value={reasonOfWork}
             onChange={(e) => setReasonOfWork(e.target.value)}
-            placeholder="Describe symptoms, error codes, water leaks, or safety risks..."
+            placeholder={pick("Describe symptoms, error codes, water leaks, or safety risks...", "Terangkan gejala, kod ralat, kebocoran air, atau risiko keselamatan...")}
             className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
           />
         </div>
@@ -494,7 +496,7 @@ export function MaintenanceTicketCreateForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Plant Location <span className="text-red-500">*</span>
+              {pick("Plant Location", "Lokasi Kilang")} <span className="text-red-500">*</span>
             </label>
             <select
               value={location}
@@ -512,7 +514,7 @@ export function MaintenanceTicketCreateForm({
                 type="text"
                 value={customLocation}
                 onChange={(e) => setCustomLocation(e.target.value)}
-                placeholder="Specify location"
+                placeholder={pick("Specify location", "Nyatakan lokasi")}
                 className="mt-2 w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             )}
@@ -520,13 +522,13 @@ export function MaintenanceTicketCreateForm({
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Specific Area / Line / Asset
+              {pick("Specific Area / Line / Asset", "Kawasan Khusus / Barisan / Aset")}
             </label>
             <input
               type="text"
               value={specificArea}
               onChange={(e) => setSpecificArea(e.target.value)}
-              placeholder="e.g. Blow Moulder BM3, Changing Room"
+              placeholder={pick("e.g. Blow Moulder BM3, Changing Room", "cth. Blow Moulder BM3, Bilik Persalinan")}
               className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800"
             />
           </div>
@@ -535,14 +537,14 @@ export function MaintenanceTicketCreateForm({
         {/* Priority */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-            Urgency / Priority
+            {pick("Urgency / Priority", "Tahap Kesegeraan / Keutamaan")}
           </label>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { id: "LOW", label: "Low", target: "7 Days" },
-              { id: "MEDIUM", label: "Medium", target: "5 Days" },
-              { id: "HIGH", label: "High", target: "3 Days" },
-              { id: "URGENT", label: "Urgent", target: "1 Day" },
+              { id: "LOW", label: pick("Low", "Rendah"), target: pick("7 Days", "7 Hari") },
+              { id: "MEDIUM", label: pick("Medium", "Sederhana"), target: pick("5 Days", "5 Hari") },
+              { id: "HIGH", label: pick("High", "Tinggi"), target: pick("3 Days", "3 Hari") },
+              { id: "URGENT", label: pick("Urgent", "Segera"), target: pick("1 Day", "1 Hari") },
             ].map((p) => {
               const isSelected = priority === p.id
               return (
@@ -572,11 +574,11 @@ export function MaintenanceTicketCreateForm({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Attached Document / Work Order Memo <span className="text-slate-400 text-[10px] font-normal">(PDF, Max 15MB)</span>
+              {pick("Attached Document / Work Order Memo", "Dokumen Dilampirkan / Memo Arahan Kerja")} <span className="text-slate-400 text-[10px] font-normal">({pick("PDF, Max 15MB", "PDF, Maks 15MB")})</span>
             </label>
             {attachedPdf && (
               <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" /> PDF Attached
+                <CheckCircle2 className="h-3.5 w-3.5" /> {pick("PDF Attached", "PDF Dilampirkan")}
               </span>
             )}
           </div>
@@ -602,7 +604,7 @@ export function MaintenanceTicketCreateForm({
                   <p className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
                     {attachedPdf.size > 0 && <span>{formatFileSize(attachedPdf.size)}</span>}
                     {attachedPdf.size > 0 && <span>•</span>}
-                    <span className="text-blue-700 font-semibold">Saved as work request attachment</span>
+                    <span className="text-blue-700 font-semibold">{pick("Saved as work request attachment", "Disimpan sebagai lampiran permintaan kerja")}</span>
                   </p>
                 </div>
               </div>
@@ -622,7 +624,7 @@ export function MaintenanceTicketCreateForm({
                     className="px-3 py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5 shadow-xs"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-                    <span>Preview</span>
+                    <span>{pick("Preview", "Pratonton")}</span>
                   </button>
                 )}
                 <button
@@ -631,13 +633,13 @@ export function MaintenanceTicketCreateForm({
                   className="px-3 py-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5 shadow-xs"
                 >
                   <Upload className="h-3.5 w-3.5 text-slate-500" />
-                  <span>Replace</span>
+                  <span>{pick("Replace", "Ganti")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAttachedPdf(null)}
                   className="p-1.5 text-xs font-bold rounded-xl bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 text-slate-500 transition-colors shadow-xs"
-                  title="Remove PDF attachment"
+                  title={pick("Remove PDF attachment", "Buang lampiran PDF")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -654,15 +656,15 @@ export function MaintenanceTicketCreateForm({
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-700 group-hover:text-blue-800 transition-colors">
-                    Upload PDF memo or work order
+                    {pick("Upload PDF memo or work order", "Muat naik memo PDF atau arahan kerja")}
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    PDF will be saved as an official attachment with this work request
+                    {pick("PDF will be saved as an official attachment with this work request", "PDF akan disimpan sebagai lampiran rasmi bersama permintaan kerja ini")}
                   </p>
                 </div>
               </div>
               <span className="text-xs font-bold text-blue-600 group-hover:underline px-2">
-                + Choose PDF
+                {pick("+ Choose PDF", "+ Pilih PDF")}
               </span>
             </div>
           )}
@@ -672,11 +674,11 @@ export function MaintenanceTicketCreateForm({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Site/Item Photos <span className="text-slate-400 text-[10px] font-normal">(Optional, Max 10MB each)</span>
+              {pick("Site/Item Photos", "Foto Tapak/Item")} <span className="text-slate-400 text-[10px] font-normal">({pick("Optional, Max 10MB each", "Pilihan, Maks 10MB setiap satu")})</span>
             </label>
             {photoItems.length > 0 && (
               <span className="text-xs font-bold text-blue-600">
-                {photoItems.length} {photoItems.length === 1 ? "photo" : "photos"} selected
+                {photoItems.length} {pick(photoItems.length === 1 ? "photo selected" : "photos selected", "foto dipilih")}
               </span>
             )}
           </div>
@@ -704,7 +706,7 @@ export function MaintenanceTicketCreateForm({
           {isCompressingImage && (
             <div className="p-3 mb-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-              <span>Memproses & memampatkan imej kamera...</span>
+              <span>{pick("Processing & compressing camera image...", "Memproses & memampatkan imej kamera...")}</span>
             </div>
           )}
 
@@ -721,10 +723,10 @@ export function MaintenanceTicketCreateForm({
                   <Camera className="h-6 w-6" />
                 </div>
                 <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
-                  Buka Kamera (Snap Foto)
+                  {pick("Open Camera (Snap Photo)", "Buka Kamera (Snap Foto)")}
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 max-w-[200px]">
-                  Terus buka kamera telefon untuk tangkap foto kerosakan di tapak
+                  {pick("Open phone camera directly to snap breakdown photo on site", "Terus buka kamera telefon untuk tangkap foto kerosakan di tapak")}
                 </span>
               </button>
 
@@ -739,10 +741,10 @@ export function MaintenanceTicketCreateForm({
                   <ImageIcon className="h-6 w-6" />
                 </div>
                 <span className="text-xs font-bold text-slate-900 group-hover:text-slate-800 transition-colors">
-                  Pilih Dari Galeri
+                  {pick("Choose from Gallery", "Pilih Dari Galeri")}
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 max-w-[200px]">
-                  Pilih berbilang gambar (multiple photos) dari album / storan peranti
+                  {pick("Select multiple photos from device album / storage", "Pilih berbilang gambar dari album / storan peranti")}
                 </span>
               </button>
             </div>
@@ -760,7 +762,7 @@ export function MaintenanceTicketCreateForm({
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}
                       className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/75 hover:bg-red-600 text-white transition-colors shadow-md"
-                      title="Remove photo"
+                      title={pick("Remove photo", "Buang foto")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -779,7 +781,7 @@ export function MaintenanceTicketCreateForm({
                       className="aspect-square border-2 border-dashed border-blue-300 hover:border-blue-500 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-colors bg-blue-50/40 hover:bg-blue-100/50 text-center p-2 group"
                     >
                       <Camera className="h-5 w-5 text-blue-600 mb-0.5" />
-                      <span className="text-[10px] font-bold text-blue-700">Snap Kamera</span>
+                      <span className="text-[10px] font-bold text-blue-700">{pick("Camera", "Snap Kamera")}</span>
                     </button>
                     <button
                       type="button"
@@ -788,7 +790,7 @@ export function MaintenanceTicketCreateForm({
                       className="aspect-square border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-colors bg-slate-50/70 hover:bg-slate-100 text-center p-2 group"
                     >
                       <Plus className="h-5 w-5 text-slate-500 mb-0.5" />
-                      <span className="text-[10px] font-bold text-slate-700">+ Galeri</span>
+                      <span className="text-[10px] font-bold text-slate-700">{pick("+ Gallery", "+ Galeri")}</span>
                     </button>
                   </>
                 )}
@@ -800,7 +802,7 @@ export function MaintenanceTicketCreateForm({
         {/* Requester Info */}
         <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">Your Name</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">{pick("Your Name", "Nama Anda")}</label>
             <input
               type="text"
               required
@@ -810,12 +812,12 @@ export function MaintenanceTicketCreateForm({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">Phone Number</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">{pick("Phone Number", "Nombor Telefon")}</label>
             <input
               type="tel"
               value={requesterPhone}
               onChange={(e) => setRequesterPhone(e.target.value)}
-              placeholder="e.g. 012-3456789"
+              placeholder={pick("e.g. 012-3456789", "cth. 012-3456789")}
               className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
@@ -829,12 +831,12 @@ export function MaintenanceTicketCreateForm({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Logging Work Request...</span>
+              <span>{pick("Logging Work Request...", "Merekod Permintaan Kerja...")}</span>
             </>
           ) : (
             <>
               <Send className="h-4 w-4" />
-              <span>Submit Work Request</span>
+              <span>{pick("Submit Work Request", "Hantar Permintaan Kerja")}</span>
             </>
           )}
         </button>

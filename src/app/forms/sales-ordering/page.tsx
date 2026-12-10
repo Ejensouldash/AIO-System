@@ -8,12 +8,14 @@ import { OrderProgressChart, type ProgressMetrics } from "@/components/sales-ord
 import { LiveStockOverview } from "@/components/sales-ordering/LiveStockOverview"
 import { getLiveStockOverview } from "@/lib/sales-ordering/stock-service"
 import { canAccessSalesOrderingTab, firstSalesOrderingPath, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default async function SalesOrderingDashboard() {
   const access = await getSalesOrderingAccess()
   if (!access) redirect("/dashboard")
   if (!canAccessSalesOrderingTab(access, "dashboard")) redirect(firstSalesOrderingPath(access))
   const canUseIntake = canAccessSalesOrderingTab(access, "intake")
+  const { pick, tStatus } = await getServerI18n()
 
   const [customers, reviewCount, totalIntakes, approvedIntakes, salesOrders, creditCases, stockData] = await Promise.all([
     prisma.customer.count(),
@@ -50,10 +52,10 @@ export default async function SalesOrderingDashboard() {
   }
 
   const cards = [
-    { label: "Customer Master", value: customers, icon: Users, tone: "bg-violet-50 text-violet-700" },
-    { label: "Needs Review", value: reviewCount, icon: FileClock, tone: "bg-amber-50 text-amber-700" },
-    { label: "Approved SOA (Pass)", value: approvedCases.length, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-700" },
-    { label: "Rejected POs (Alert)", value: rejectedCases.length, icon: AlertOctagon, tone: "bg-rose-50 text-rose-700" },
+    { label: pick("Customer Master", "Induk Pelanggan"), value: customers, icon: Users, tone: "bg-violet-50 text-violet-700" },
+    { label: pick("Needs Review", "Perlu Semakan"), value: reviewCount, icon: FileClock, tone: "bg-amber-50 text-amber-700" },
+    { label: pick("Approved SOA (Pass)", "SOA Diluluskan (Lulus)"), value: approvedCases.length, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-700" },
+    { label: pick("Rejected POs (Alert)", "PO Ditolak (Amaran)"), value: rejectedCases.length, icon: AlertOctagon, tone: "bg-rose-50 text-rose-700" },
   ]
 
   return (
@@ -63,10 +65,10 @@ export default async function SalesOrderingDashboard() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-cyan-950/90 border border-cyan-800/50 px-3 py-1 text-xs font-black uppercase tracking-widest text-cyan-400">
-              <Sparkles className="h-3.5 w-3.5" /> Order Intake & Fulfilment Hub
+              <Sparkles className="h-3.5 w-3.5" /> {pick("Order Intake & Fulfilment Hub", "Hab Kemasukan & Pemenuhan Pesanan")}
             </div>
             <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-              Customer Document Control & Credit Check
+              {pick("Customer Document Control & Credit Check", "Kawalan Dokumen Pelanggan & Semakan Kredit")}
             </h2>
           </div>
           {canUseIntake && (
@@ -74,7 +76,7 @@ export default async function SalesOrderingDashboard() {
               href="/forms/sales-ordering/intake"
               className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-cyan-300 transition shadow-lg"
             >
-              Open PO Upload Queue <ArrowRight className="h-4 w-4" />
+              {pick("Open PO Upload Queue", "Buka Giliran Muat Naik PO")} <ArrowRight className="h-4 w-4" />
             </Link>
           )}
         </div>
@@ -92,13 +94,16 @@ export default async function SalesOrderingDashboard() {
             </div>
             <div className="flex-1">
               <h3 className="text-sm font-black text-rose-950 sm:text-base">
-                Warning: There are {rejectedCases.length} PO records that were REJECTED
+                {pick(
+                  `Warning: There are ${rejectedCases.length} PO records that were REJECTED`,
+                  `Amaran: Terdapat ${rejectedCases.length} rekod PO yang telah DITOLAK`
+                )}
               </h3>
               <p className="mt-0.5 text-xs font-bold text-rose-800 hidden sm:block">
-                Click to view full list and notify customer.
+                {pick("Click to view full list and notify customer.", "Klik untuk lihat senarai penuh dan maklumkan kepada pelanggan.")}
               </p>
             </div>
-            <div className="text-rose-600 text-sm font-bold opacity-70 group-open:hidden shrink-0">View List &darr;</div>
+            <div className="text-rose-600 text-sm font-bold opacity-70 group-open:hidden shrink-0">{pick("View List", "Lihat Senarai")} &darr;</div>
           </summary>
           <div className="px-5 md:px-6 pt-2">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -109,11 +114,11 @@ export default async function SalesOrderingDashboard() {
                   <div key={item.id} className="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="font-black text-xs text-rose-900">{poData.poNumber || item.poFileName}</span>
-                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-700">REJECTED</span>
+                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-700">{tStatus("REJECTED")}</span>
                     </div>
-                    <p className="mt-1 text-xs font-bold text-slate-800">{poData.customerName || "Customer Unknown"}</p>
+                    <p className="mt-1 text-xs font-bold text-slate-800">{poData.customerName || pick("Customer Unknown", "Pelanggan Tidak Diketahui")}</p>
                     <p className="mt-2 text-xs font-semibold text-rose-700 line-clamp-2">
-                      Reason: {resultData.primaryReason || item.justification || "Outstanding balance exceeds credit terms."}
+                      {pick("Reason:", "Sebab:")} {resultData.primaryReason || item.justification || pick("Outstanding balance exceeds credit terms.", "Baki tertunggak melebihi terma kredit.")}
                     </p>
                   </div>
                 )

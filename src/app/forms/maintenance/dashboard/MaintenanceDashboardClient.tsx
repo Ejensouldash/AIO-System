@@ -16,6 +16,7 @@ import {
   editMaintenanceItemMaster
 } from "@/app/actions/maintenance-inventory"
 import { MaintenanceItemDetailModal, InventoryItem } from "@/components/forms/maintenance/MaintenanceItemDetailModal"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 function getPaginationItems(currentPage: number, totalPages: number): (number | string)[] {
   const items: (number | string)[] = []
@@ -81,6 +82,7 @@ export function MaintenanceDashboardClient({
   userModules = [],
   isSuperAdmin = false,
 }: Props) {
+  const { pick, formatDateTime } = useI18n()
   const canEditItem = isSuperAdmin || userModules.includes("MAINTENANCE_INVENTORY_EDIT")
   const [items, setItems] = useState<Item[]>(initialItems)
   const [logs, setLogs] = useState<StockLog[]>(initialLogs as any)
@@ -194,27 +196,27 @@ export function MaintenanceDashboardClient({
     setErrorMsg("")
 
     if (!isNewItem && !selectedAddItemId) {
-      setErrorMsg("Please select an item to restock.")
+      setErrorMsg(pick("Please select an item to restock.", "Sila pilih item untuk ditambah stok."))
       setSubmitting(false)
       return
     }
 
     if (isNewItem && !newItemName.trim()) {
-      setErrorMsg("Please enter a name for the new item.")
+      setErrorMsg(pick("Please enter a name for the new item.", "Sila masukkan nama untuk item baru."))
       setSubmitting(false)
       return
     }
 
     const priceNum = parseFloat(addTotalPrice)
     if (isNaN(priceNum) || priceNum <= 0) {
-      setErrorMsg("Total price is mandatory and must be greater than RM 0.00.")
+      setErrorMsg(pick("Total price is mandatory and must be greater than RM 0.00.", "Jumlah harga adalah wajib dan mestilah melebihi RM 0.00."))
       setSubmitting(false)
       return
     }
 
     const qtyNum = Number(addQty)
     if (isNaN(qtyNum) || qtyNum <= 0) {
-      setErrorMsg("Quantity must be at least 1.")
+      setErrorMsg(pick("Quantity must be at least 1.", "Kuantiti mestilah sekurang-kurangnya 1."))
       setSubmitting(false)
       return
     }
@@ -248,11 +250,11 @@ export function MaintenanceDashboardClient({
 
     const res = await addMaintenanceStock(payload)
     if (res.success && res.data) {
-      triggerMessage("success", `Stock successfully added!`)
+      triggerMessage("success", pick("Stock successfully added!", "Stok berjaya ditambah!"))
       // Refresh local list
       window.location.reload()
     } else {
-      setErrorMsg(res.error || "Failed to add stock.")
+      setErrorMsg(res.error || pick("Failed to add stock.", "Gagal menambah stok."))
     }
     setSubmitting(false)
   }
@@ -283,7 +285,7 @@ export function MaintenanceDashboardClient({
     })
 
     if (res.success && res.data) {
-      triggerMessage("success", `Item master details updated successfully!`)
+      triggerMessage("success", pick("Item master details updated successfully!", "Butiran induk item berjaya dikemas kini!"))
       setItems((prev) =>
         prev.map((i) =>
           i.id === editingItem.id
@@ -301,7 +303,7 @@ export function MaintenanceDashboardClient({
       setIsEditModalOpen(false)
       setEditingItem(null)
     } else {
-      setErrorMsg(res.error || "Failed to update item master details.")
+      setErrorMsg(res.error || pick("Failed to update item master details.", "Gagal mengemas kini butiran induk item."))
     }
     setEditSubmitting(false)
   }
@@ -313,14 +315,14 @@ export function MaintenanceDashboardClient({
     setErrorMsg("")
 
     if (!selectedWithdrawItemId) {
-      setErrorMsg("Please select an item to withdraw.")
+      setErrorMsg(pick("Please select an item to withdraw.", "Sila pilih item untuk dikeluarkan."))
       setSubmitting(false)
       return
     }
 
     const selectedItem = items.find(i => i.id === selectedWithdrawItemId)
     if (selectedItem && selectedItem.quantity < withdrawQty) {
-      setErrorMsg(`Insufficient stock. Available: ${selectedItem.quantity} ${selectedItem.unit}`)
+      setErrorMsg(pick(`Insufficient stock. Available: ${selectedItem.quantity} ${selectedItem.unit}`, `Stok tidak mencukupi. Tersedia: ${selectedItem.quantity} ${selectedItem.unit}`))
       setSubmitting(false)
       return
     }
@@ -333,25 +335,25 @@ export function MaintenanceDashboardClient({
     })
 
     if (res.success) {
-      triggerMessage("success", `Stock successfully withdrawn!`)
+      triggerMessage("success", pick("Stock successfully withdrawn!", "Stok berjaya dikeluarkan!"))
       window.location.reload()
     } else {
-      setErrorMsg(res.error || "Failed to withdraw stock.")
+      setErrorMsg(res.error || pick("Failed to withdraw stock.", "Gagal mengeluarkan stok."))
     }
     setSubmitting(false)
   }
 
   // Handle Delete Item
   const handleDeleteItem = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}" from the inventory list? All stock logs relating to this item will be removed.`)) {
+    if (!confirm(pick(`Are you sure you want to delete "${name}" from the inventory list? All stock logs relating to this item will be removed.`, `Adakah anda pasti mahu memadam "${name}" daripada senarai inventori? Semua log stok berkaitan item ini akan dipadam.`))) {
       return
     }
     const res = await deleteMaintenanceItem(id)
     if (res.success) {
       setItems(prev => prev.filter(item => item.id !== id))
-      triggerMessage("success", `Item successfully deleted.`)
+      triggerMessage("success", pick("Item successfully deleted.", "Item berjaya dipadam."))
     } else {
-      triggerMessage("error", res.error || "Failed to delete item.")
+      triggerMessage("error", res.error || pick("Failed to delete item.", "Gagal memadam item."))
     }
   }
 
@@ -368,7 +370,7 @@ export function MaintenanceDashboardClient({
     if (res.success && res.data) {
       setReportLogs(res.data as any)
     } else {
-      setErrorMsg(res.error || "Failed to generate report.")
+      setErrorMsg(res.error || pick("Failed to generate report.", "Gagal menjana laporan."))
     }
     setLoadingReport(false)
   }
@@ -391,10 +393,10 @@ export function MaintenanceDashboardClient({
             <PackageOpen className="h-10 w-10 text-blue-700" />
             <div>
               <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter text-gray-900">
-                FMS Inventory
+                {pick("FMS Inventory", "Inventori FMS")}
               </h1>
               <p className="font-bold text-gray-500 uppercase tracking-widest text-xs mt-1">
-                Log check-ins, check-outs, and stock audits
+                {pick("Log check-ins, check-outs, and stock audits", "Rekod daftar masuk, daftar keluar, dan audit stok")}
               </p>
             </div>
           </div>
@@ -524,7 +526,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200/60 hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Unique Items</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Unique Items", "Item Unik")}</p>
                   <p className="text-2xl font-black text-gray-800 mt-1">{totalUniqueItems}</p>
                 </div>
                 <div className="bg-blue-50 p-2.5 rounded-lg border border-blue-100 text-blue-600">
@@ -536,7 +538,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200/60 hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Stock Qty</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Total Stock Qty", "Jumlah Kuantiti Stok")}</p>
                   <p className="text-2xl font-black text-gray-800 mt-1">{totalStockQty}</p>
                 </div>
                 <div className="bg-purple-50 p-2.5 rounded-lg border border-purple-100 text-purple-600">
@@ -548,7 +550,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200/60 hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Inward (30 Days)</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Inward (30 Days)", "Masuk (30 Hari)")}</p>
                   <p className="text-2xl font-black text-emerald-700 mt-1">+{recentInCount}</p>
                 </div>
                 <div className="bg-emerald-50 p-2.5 rounded-lg border border-emerald-100 text-emerald-600">
@@ -560,7 +562,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200/60 hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Outward (30 Days)</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{pick("Outward (30 Days)", "Keluar (30 Hari)")}</p>
                   <p className="text-2xl font-black text-red-700 mt-1">-{recentOutCount}</p>
                 </div>
                 <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 text-red-600">
@@ -585,7 +587,7 @@ export function MaintenanceDashboardClient({
               }}
               className="flex items-center px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-sm font-black uppercase tracking-wider transition-colors shadow-md hover:shadow-lg"
             >
-              <Plus className="w-4 h-4 mr-2" /> Add Stock (IN)
+              <Plus className="w-4 h-4 mr-2" /> {pick("Add Stock (IN)", "Tambah Stok (MASUK)")}
             </button>
             
             <button
@@ -597,7 +599,7 @@ export function MaintenanceDashboardClient({
               }}
               className="flex items-center px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-black uppercase tracking-wider transition-colors shadow-md hover:shadow-lg"
             >
-              <Minus className="w-4 h-4 mr-2" /> Withdraw Stock (OUT)
+              <Minus className="w-4 h-4 mr-2" /> {pick("Withdraw Stock (OUT)", "Keluarkan Stok (KELUAR)")}
             </button>
 
             <button
@@ -612,7 +614,7 @@ export function MaintenanceDashboardClient({
               }`}
             >
               <FileText className="w-4 h-4 mr-2" /> 
-              {isReportSectionOpen ? "Close Stock Report" : "Generate Stock Report"}
+              {isReportSectionOpen ? pick("Close Stock Report", "Tutup Laporan Stok") : pick("Generate Stock Report", "Jana Laporan Stok")}
             </button>
           </div>
 
@@ -621,11 +623,11 @@ export function MaintenanceDashboardClient({
             <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200/60 animate-in slide-in-from-top-4 duration-300">
               <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-indigo-600" />
-                Generate Stock Movement Report
+                {pick("Generate Stock Movement Report", "Jana Laporan Pergerakan Stok")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-end mb-6">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Start Date</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{pick("Start Date", "Tarikh Mula")}</label>
                   <input
                     type="date"
                     value={reportStartDate}
@@ -634,7 +636,7 @@ export function MaintenanceDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">End Date</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{pick("End Date", "Tarikh Tamat")}</label>
                   <input
                     type="date"
                     value={reportEndDate}
@@ -651,7 +653,7 @@ export function MaintenanceDashboardClient({
                     {loadingReport ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      "Filter Logs"
+                      pick("Filter Logs", "Tapis Log")
                     )}
                   </button>
                   {reportLogs.length > 0 && (
@@ -659,7 +661,7 @@ export function MaintenanceDashboardClient({
                       onClick={handlePrintReport}
                       className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors shadow-sm flex items-center gap-1.5"
                     >
-                      <Printer className="w-4 h-4" /> Print
+                      <Printer className="w-4 h-4" /> {pick("Print", "Cetak")}
                     </button>
                   )}
                 </div>
@@ -671,21 +673,21 @@ export function MaintenanceDashboardClient({
                   <table className="w-full text-sm text-left text-gray-700">
                     <thead className="bg-gray-50 border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-500">
                       <tr>
-                        <th className="px-6 py-3">Date & Time</th>
-                        <th className="px-6 py-3">Item Name</th>
-                        <th className="px-6 py-3">Location</th>
-                        <th className="px-6 py-3 text-center">Type</th>
-                        <th className="px-6 py-3 text-right">Quantity</th>
-                        <th className="px-6 py-3">Unit</th>
-                        <th className="px-6 py-3">Handled By</th>
-                        <th className="px-6 py-3">Remarks</th>
+                        <th className="px-6 py-3">{pick("Date & Time", "Tarikh & Masa")}</th>
+                        <th className="px-6 py-3">{pick("Item Name", "Nama Item")}</th>
+                        <th className="px-6 py-3">{pick("Location", "Lokasi")}</th>
+                        <th className="px-6 py-3 text-center">{pick("Type", "Jenis")}</th>
+                        <th className="px-6 py-3 text-right">{pick("Quantity", "Kuantiti")}</th>
+                        <th className="px-6 py-3">{pick("Unit", "Unit")}</th>
+                        <th className="px-6 py-3">{pick("Handled By", "Dikendalikan Oleh")}</th>
+                        <th className="px-6 py-3">{pick("Remarks", "Catatan")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 font-medium">
                       {reportLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-gray-50/50">
                           <td className="px-6 py-4 whitespace-nowrap text-gray-500">
-                            {new Date(log.createdAt).toLocaleString("en-GB")}
+                            {formatDateTime(log.createdAt)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap font-bold text-gray-900">
                             {log.item?.name}
@@ -697,7 +699,7 @@ export function MaintenanceDashboardClient({
                             <span className={`px-2.5 py-1 rounded-full text-xs font-black tracking-wide uppercase ${
                               log.type === "IN" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
                             }`}>
-                              {log.type}
+                              {log.type === "IN" ? pick("IN", "MASUK") : pick("OUT", "KELUAR")}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right font-black text-gray-900">
@@ -725,8 +727,8 @@ export function MaintenanceDashboardClient({
           <div className="bg-white rounded-2xl shadow-md border border-gray-200/60 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Active Inventory Items</h2>
-                <p className="text-gray-500 text-sm font-medium mt-0.5">Manage and track live quantities</p>
+                <h2 className="text-xl font-bold text-gray-900">{pick("Active Inventory Items", "Item Inventori Aktif")}</h2>
+                <p className="text-gray-500 text-sm font-medium mt-0.5">{pick("Manage and track live quantities", "Urus dan jejak kuantiti semasa")}</p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
                 {/* Department filter tabs */}
@@ -742,7 +744,7 @@ export function MaintenanceDashboardClient({
                           : "text-gray-500 hover:text-gray-900"
                       }`}
                     >
-                      {dept}
+                      {dept === "ALL" ? pick("ALL", "SEMUA") : dept}
                     </button>
                   ))}
                 </div>
@@ -750,7 +752,7 @@ export function MaintenanceDashboardClient({
                   <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search item name..."
+                    placeholder={pick("Search item name...", "Cari nama item...")}
                     value={searchTerm}
                     onChange={(e) => handleSearchChange(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold bg-white outline-none focus:border-blue-500"
@@ -762,13 +764,13 @@ export function MaintenanceDashboardClient({
             {/* Results summary and Page size */}
             <div className="px-6 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
               <span>
-                Showing <strong className="text-slate-800">{totalFiltered === 0 ? 0 : startIndex + 1}</strong> to{" "}
-                <strong className="text-slate-800">{endIndex}</strong> of{" "}
-                <strong className="text-slate-800">{totalFiltered}</strong> items
+                {pick("Showing", "Memaparkan")} <strong className="text-slate-800">{totalFiltered === 0 ? 0 : startIndex + 1}</strong> {pick("to", "hingga")}{" "}
+                <strong className="text-slate-800">{endIndex}</strong> {pick("of", "daripada")}{" "}
+                <strong className="text-slate-800">{totalFiltered}</strong> {pick("items", "item")}
               </span>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs">Per page:</span>
+                <span className="text-xs">{pick("Per page:", "Setiap halaman:")}</span>
                 {[10, 25, 50].map((size) => (
                   <button
                     key={size}
@@ -790,21 +792,21 @@ export function MaintenanceDashboardClient({
               <table className="min-w-full divide-y divide-gray-100 text-sm text-left text-gray-700">
                 <thead className="bg-gray-50 border-b border-gray-100 text-xs font-black uppercase tracking-wider text-gray-500 sticky top-0 z-10 shadow-xs">
                   <tr>
-                    <th className="px-6 py-3.5 w-64 max-w-[260px]">Item Name</th>
-                    <th className="px-6 py-3.5 text-center">Brand</th>
-                    <th className="px-6 py-3.5">Location</th>
-                    <th className="px-6 py-3.5 text-right">Current Stock</th>
-                    <th className="px-6 py-3.5">Unit</th>
-                    <th className="px-6 py-3.5 text-right">Price / Unit</th>
-                    <th className="px-6 py-3.5">Last Updated</th>
-                    <th className="px-6 py-3.5 text-center">Actions</th>
+                    <th className="px-6 py-3.5 w-64 max-w-[260px]">{pick("Item Name", "Nama Item")}</th>
+                    <th className="px-6 py-3.5 text-center">{pick("Brand", "Jenama")}</th>
+                    <th className="px-6 py-3.5">{pick("Location", "Lokasi")}</th>
+                    <th className="px-6 py-3.5 text-right">{pick("Current Stock", "Stok Semasa")}</th>
+                    <th className="px-6 py-3.5">{pick("Unit", "Unit")}</th>
+                    <th className="px-6 py-3.5 text-right">{pick("Price / Unit", "Harga / Unit")}</th>
+                    <th className="px-6 py-3.5">{pick("Last Updated", "Kemas Kini Terakhir")}</th>
+                    <th className="px-6 py-3.5 text-center">{pick("Actions", "Tindakan")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
                   {totalFiltered === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-6 py-10 text-center text-gray-500 font-medium bg-gray-50/20">
-                        No inventory items found. Add stock to register items.
+                        {pick("No inventory items found. Add stock to register items.", "Tiada item inventori ditemui. Tambah stok untuk mendaftar item.")}
                       </td>
                     </tr>
                   ) : (
@@ -859,7 +861,7 @@ export function MaintenanceDashboardClient({
                           RM {(item.pricePerUnit || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-500 text-xs">
-                          {new Date(item.updatedAt).toLocaleString("en-GB")}
+                          {formatDateTime(item.updatedAt)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -870,7 +872,7 @@ export function MaintenanceDashboardClient({
                                   handleOpenEditModal(item)
                                 }}
                                 className="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
-                                title="Edit Item Master Details"
+                                title={pick("Edit Item Master Details", "Edit Butiran Induk Item")}
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
@@ -881,7 +883,7 @@ export function MaintenanceDashboardClient({
                                 handleDeleteItem(item.id, item.name)
                               }}
                               className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-                              title="Delete Item"
+                              title={pick("Delete Item", "Padam Item")}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -898,7 +900,7 @@ export function MaintenanceDashboardClient({
             {totalFiltered > 0 && (
               <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-slate-500">
-                  Page {safeCurrentPage} of {totalPages}
+                  {pick("Page", "Halaman")} {safeCurrentPage} {pick("of", "daripada")} {totalPages}
                 </span>
 
                 <div className="flex items-center gap-1.5">
@@ -950,7 +952,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200">
               <div className="bg-blue-700 px-6 py-4 flex items-center justify-between text-white">
                 <h3 className="font-black uppercase tracking-wider text-sm flex items-center gap-2">
-                  <Plus className="w-5 h-5" /> Add Stock (IN)
+                  <Plus className="w-5 h-5" /> {pick("Add Stock (IN)", "Tambah Stok (MASUK)")}
                 </h3>
                 <button onClick={() => setIsAddModalOpen(false)} className="text-white/80 hover:text-white">
                   <X className="w-5 h-5" />
@@ -967,7 +969,7 @@ export function MaintenanceDashboardClient({
                     className="h-4 w-4 rounded text-blue-600 border-gray-300"
                   />
                   <label htmlFor="new-item-check" className="text-xs font-black uppercase text-gray-600 cursor-pointer">
-                    Register New Item
+                    {pick("Register New Item", "Daftar Item Baru")}
                   </label>
                 </div>
 
@@ -975,20 +977,20 @@ export function MaintenanceDashboardClient({
                   <>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Item Name *</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Item Name *", "Nama Item *")}</label>
                         <input
                           type="text"
-                          placeholder="e.g. LED LIGHT BULB 12W"
+                          placeholder={pick("e.g. LED LIGHT BULB 12W", "cth. MENTOL LED 12W")}
                           value={newItemName}
                           onChange={(e) => setNewItemName(e.target.value.toUpperCase())}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Brand / Manufacturer</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Brand / Manufacturer", "Jenama / Pengilang")}</label>
                         <input
                           type="text"
-                          placeholder="e.g. PHILIPS, SCHNEIDER"
+                          placeholder={pick("e.g. PHILIPS, SCHNEIDER", "cth. PHILIPS, SCHNEIDER")}
                           value={addBrand}
                           onChange={(e) => setAddBrand(e.target.value.toUpperCase())}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
@@ -997,7 +999,7 @@ export function MaintenanceDashboardClient({
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Unit</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Unit", "Unit")}</label>
                         <select
                           value={addUnit}
                           onChange={(e) => setAddUnit(e.target.value)}
@@ -1013,7 +1015,7 @@ export function MaintenanceDashboardClient({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Location</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Location", "Lokasi")}</label>
                         <select
                           value={addLocation}
                           onChange={(e) => setAddLocation(e.target.value)}
@@ -1025,7 +1027,7 @@ export function MaintenanceDashboardClient({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Department</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Department", "Jabatan")}</label>
                         <select
                           value={addDepartment}
                           onChange={(e) => setAddDepartment(e.target.value)}
@@ -1040,7 +1042,7 @@ export function MaintenanceDashboardClient({
                 ) : (
                   <div className="grid grid-cols-3 gap-3">
                     <div className="col-span-2">
-                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Select Item</label>
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Select Item", "Pilih Item")}</label>
                       <select
                         value={selectedAddItemId}
                         onChange={(e) => {
@@ -1053,16 +1055,16 @@ export function MaintenanceDashboardClient({
                         }}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-blue-500"
                       >
-                        <option value="">-- Choose Item --</option>
+                        <option value="">{pick("-- Choose Item --", "-- Pilih Item --")}</option>
                         {items.map(item => (
                           <option key={item.id} value={item.id}>
-                            {item.name} [{item.department || "BOS"}] ({item.location}) ({item.quantity} {item.unit} available)
+                            {item.name} [{item.department || "BOS"}] ({item.location}) ({item.quantity} {item.unit} {pick("available", "tersedia")})
                           </option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Department</label>
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Department", "Jabatan")}</label>
                       <select
                         value={addDepartment}
                         onChange={(e) => setAddDepartment(e.target.value)}
@@ -1077,7 +1079,7 @@ export function MaintenanceDashboardClient({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Quantity</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Quantity", "Kuantiti")}</label>
                     <input
                       type="number"
                       min={1}
@@ -1087,7 +1089,7 @@ export function MaintenanceDashboardClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Handled By</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Handled By", "Dikendalikan Oleh")}</label>
                     <div className="relative">
                       <User className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                       <input
@@ -1102,12 +1104,12 @@ export function MaintenanceDashboardClient({
 
                 <div className="grid grid-cols-2 gap-4 items-start">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Total Price (RM)</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Total Price (RM)", "Jumlah Harga (RM)")}</label>
                     <input
                       type="number"
                       step="0.01"
                       min="0.01"
-                      placeholder="e.g. 150.00"
+                      placeholder={pick("e.g. 150.00", "cth. 150.00")}
                       value={addTotalPrice}
                       onChange={(e) => setAddTotalPrice(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-blue-500"
@@ -1117,7 +1119,7 @@ export function MaintenanceDashboardClient({
                       <div className="mt-1.5 space-y-1">
                         <p className="text-xs font-bold text-emerald-600 flex items-center gap-1">
                           <Tag className="w-3.5 h-3.5" />
-                          Batch Unit Price: RM {(parseFloat(addTotalPrice) / addQty).toFixed(2)} / {isNewItem ? addUnit : (items.find(i => i.id === selectedAddItemId)?.unit || "unit")}
+                          {pick("Batch Unit Price:", "Harga Seunit Kelompok:")} RM {(parseFloat(addTotalPrice) / addQty).toFixed(2)} / {isNewItem ? addUnit : (items.find(i => i.id === selectedAddItemId)?.unit || "unit")}
                         </p>
                         {!isNewItem && selectedAddItemId && (() => {
                           const existing = items.find(i => i.id === selectedAddItemId);
@@ -1127,7 +1129,7 @@ export function MaintenanceDashboardClient({
                             const avgPrice = newTotalVal / newTotalQty;
                             return (
                               <p className="text-[11px] font-semibold text-blue-700 bg-blue-50/80 px-2 py-0.5 rounded border border-blue-200 inline-block">
-                                Est. Weighted Avg: RM {avgPrice.toFixed(2)} / {existing.unit || "unit"} (Curr: RM {existing.pricePerUnit.toFixed(2)})
+                                {pick("Est. Weighted Avg:", "Angg. Purata Berwajaran:")} RM {avgPrice.toFixed(2)} / {existing.unit || "unit"} ({pick("Curr:", "Semasa:")} RM {existing.pricePerUnit.toFixed(2)})
                               </p>
                             );
                           }
@@ -1137,11 +1139,11 @@ export function MaintenanceDashboardClient({
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Item Photo (optional)</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Item Photo (optional)", "Foto Item (pilihan)")}</label>
                     <div className="flex flex-col gap-1">
                       <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-lg cursor-pointer border border-blue-200 transition-colors w-full text-center">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>Choose File</span>
+                        <span>{pick("Choose File", "Pilih Fail")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -1157,8 +1159,8 @@ export function MaintenanceDashboardClient({
                           className="sr-only"
                         />
                       </label>
-                      <p className="text-[11px] text-gray-500 truncate" title={addPhotoFile ? addPhotoFile.name : "No file chosen"}>
-                        {addPhotoFile ? addPhotoFile.name : "No file chosen"}
+                      <p className="text-[11px] text-gray-500 truncate" title={addPhotoFile ? addPhotoFile.name : pick("No file chosen", "Tiada fail dipilih")}>
+                        {addPhotoFile ? addPhotoFile.name : pick("No file chosen", "Tiada fail dipilih")}
                       </p>
                     </div>
                     {addPhotoPreview && (
@@ -1167,11 +1169,11 @@ export function MaintenanceDashboardClient({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Remarks</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Remarks", "Catatan")}</label>
                   <div className="relative">
                     <MessageSquare className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                     <textarea
-                      placeholder="Enter supplier, purchase invoice details etc."
+                      placeholder={pick("Enter supplier, purchase invoice details etc.", "Masukkan pembekal, butiran invois pembelian dll.")}
                       value={addRemarks}
                       onChange={(e) => setAddRemarks(e.target.value)}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-blue-500 h-20 resize-none"
@@ -1185,7 +1187,7 @@ export function MaintenanceDashboardClient({
                     onClick={() => setIsAddModalOpen(false)}
                     className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-black uppercase tracking-wider"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -1193,7 +1195,7 @@ export function MaintenanceDashboardClient({
                     className="flex-1 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     {submitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Add Stock
+                    {pick("Add Stock", "Tambah Stok")}
                   </button>
                 </div>
               </form>
@@ -1207,7 +1209,7 @@ export function MaintenanceDashboardClient({
             <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200">
               <div className="bg-rose-600 px-6 py-4 flex items-center justify-between text-white">
                 <h3 className="font-black uppercase tracking-wider text-sm flex items-center gap-2">
-                  <Minus className="w-5 h-5" /> Withdraw Stock (OUT)
+                  <Minus className="w-5 h-5" /> {pick("Withdraw Stock (OUT)", "Keluarkan Stok (KELUAR)")}
                 </h3>
                 <button onClick={() => setIsWithdrawModalOpen(false)} className="text-white/80 hover:text-white">
                   <X className="w-5 h-5" />
@@ -1216,16 +1218,16 @@ export function MaintenanceDashboardClient({
 
               <form onSubmit={handleWithdrawStock} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Select Item</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Select Item", "Pilih Item")}</label>
                   <select
                     value={selectedWithdrawItemId}
                     onChange={(e) => setSelectedWithdrawItemId(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-rose-500"
                   >
-                    <option value="">-- Choose Item --</option>
+                    <option value="">{pick("-- Choose Item --", "-- Pilih Item --")}</option>
                     {items.map(item => (
                       <option key={item.id} value={item.id} disabled={item.quantity === 0}>
-                        {item.name} ({item.location}) ({item.quantity} {item.unit} available) {item.quantity === 0 ? "(OUT OF STOCK)" : ""}
+                        {item.name} ({item.location}) ({item.quantity} {item.unit} {pick("available", "tersedia")}) {item.quantity === 0 ? pick("(OUT OF STOCK)", "(KEHABISAN STOK)") : ""}
                       </option>
                     ))}
                   </select>
@@ -1233,7 +1235,7 @@ export function MaintenanceDashboardClient({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Quantity</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Quantity", "Kuantiti")}</label>
                     <input
                       type="number"
                       min={1}
@@ -1243,7 +1245,7 @@ export function MaintenanceDashboardClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Handled By</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Handled By", "Dikendalikan Oleh")}</label>
                     <div className="relative">
                       <User className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                       <input
@@ -1257,11 +1259,11 @@ export function MaintenanceDashboardClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Remarks</label>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{pick("Remarks", "Catatan")}</label>
                   <div className="relative">
                     <MessageSquare className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" />
                     <textarea
-                      placeholder="Who took the item / for which machine/area?"
+                      placeholder={pick("Who took the item / for which machine/area?", "Siapa yang mengambil item / untuk mesin atau kawasan mana?")}
                       value={withdrawRemarks}
                       onChange={(e) => setWithdrawRemarks(e.target.value)}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold outline-none focus:border-rose-500 h-20 resize-none"
@@ -1275,7 +1277,7 @@ export function MaintenanceDashboardClient({
                     onClick={() => setIsWithdrawModalOpen(false)}
                     className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-black uppercase tracking-wider"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -1283,7 +1285,7 @@ export function MaintenanceDashboardClient({
                     className="flex-1 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     {submitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Withdraw Stock
+                    {pick("Withdraw Stock", "Keluarkan Stok")}
                   </button>
                 </div>
               </form>
@@ -1348,7 +1350,7 @@ export function MaintenanceDashboardClient({
                 <div className="flex items-center gap-2">
                   <Pencil className="w-5 h-5 text-blue-400" />
                   <h3 className="font-black uppercase tracking-wider text-sm">
-                    Edit Master Item Details
+                    {pick("Edit Master Item Details", "Edit Butiran Induk Item")}
                   </h3>
                 </div>
                 <button
@@ -1365,7 +1367,7 @@ export function MaintenanceDashboardClient({
               <form onSubmit={handleSaveEditMaster} className="p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                    Item Name *
+                    {pick("Item Name *", "Nama Item *")}
                   </label>
                   <input
                     type="text"
@@ -1373,33 +1375,33 @@ export function MaintenanceDashboardClient({
                     value={editName}
                     onChange={(e) => setEditName(e.target.value.toUpperCase())}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
-                    placeholder="e.g. MOTOR BEARING 6204-2Z"
+                    placeholder={pick("e.g. MOTOR BEARING 6204-2Z", "cth. BEARING MOTOR 6204-2Z")}
                   />
                   <p className="text-[11px] text-gray-400 mt-1">
-                    Standardized in capital letters. Rename carefully as it affects inventory records.
+                    {pick("Standardized in capital letters. Rename carefully as it affects inventory records.", "Diseragamkan dalam huruf besar. Tukar nama dengan teliti kerana ia mempengaruhi rekod inventori.")}
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                    Brand / Manufacturer
+                    {pick("Brand / Manufacturer", "Jenama / Pengilang")}
                   </label>
                   <input
                     type="text"
                     value={editBrand}
                     onChange={(e) => setEditBrand(e.target.value.toUpperCase())}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-bold uppercase outline-none focus:border-blue-500"
-                    placeholder="e.g. SKF, NSK, SCHNEIDER, MITSUBISHI"
+                    placeholder={pick("e.g. SKF, NSK, SCHNEIDER, MITSUBISHI", "cth. SKF, NSK, SCHNEIDER, MITSUBISHI")}
                   />
                   <p className="text-[11px] text-gray-400 mt-1">
-                    Dedicated brand slot for spare parts specification.
+                    {pick("Dedicated brand slot for spare parts specification.", "Ruangan jenama khusus untuk spesifikasi alat ganti.")}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                      Unit
+                      {pick("Unit", "Unit")}
                     </label>
                     <select
                       value={editUnit}
@@ -1418,7 +1420,7 @@ export function MaintenanceDashboardClient({
 
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                      Location
+                      {pick("Location", "Lokasi")}
                     </label>
                     <select
                       value={editLocation}
@@ -1433,7 +1435,7 @@ export function MaintenanceDashboardClient({
 
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                      Department
+                      {pick("Department", "Jabatan")}
                     </label>
                     <select
                       value={editDepartment}
@@ -1455,7 +1457,7 @@ export function MaintenanceDashboardClient({
                     }}
                     className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-xs font-black uppercase tracking-wider transition-colors"
                   >
-                    Cancel
+                    {pick("Cancel", "Batal")}
                   </button>
                   <button
                     type="submit"
@@ -1463,7 +1465,7 @@ export function MaintenanceDashboardClient({
                     className="flex-1 px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     {editSubmitting && <RefreshCw className="w-4 h-4 animate-spin" />}
-                    Save Changes
+                    {pick("Save Changes", "Simpan Perubahan")}
                   </button>
                 </div>
               </form>

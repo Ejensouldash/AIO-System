@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import Link from "next/link"
 import { AlertTriangle, ArrowRight, CheckCircle2, Loader2, X } from "lucide-react"
 import type { Factory } from "lucide-react"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export type StageStatus = "ok" | "active" | "attention"
 
@@ -26,6 +27,7 @@ const STATUS_CONFIG: Record<StageStatus, {
   banner: string
   icon: typeof CheckCircle2
   label: string
+  labelMs: string
 }> = {
   ok: {
     dot: "bg-emerald-500",
@@ -33,6 +35,7 @@ const STATUS_CONFIG: Record<StageStatus, {
     banner: "border-emerald-200 bg-emerald-50 text-emerald-900",
     icon: CheckCircle2,
     label: "Normal Flow",
+    labelMs: "Aliran Normal",
   },
   active: {
     dot: "bg-blue-500",
@@ -40,6 +43,7 @@ const STATUS_CONFIG: Record<StageStatus, {
     banner: "border-blue-200 bg-blue-50 text-blue-900",
     icon: Loader2,
     label: "In Progress",
+    labelMs: "Dalam Proses",
   },
   attention: {
     dot: "bg-amber-500",
@@ -47,6 +51,7 @@ const STATUS_CONFIG: Record<StageStatus, {
     banner: "border-amber-200 bg-amber-50 text-amber-900",
     icon: AlertTriangle,
     label: "Needs Attention",
+    labelMs: "Perlu Perhatian",
   },
 }
 
@@ -57,6 +62,7 @@ export function StageModal({
   stage: StageData | null
   onClose: () => void
 }) {
+  const { pick } = useI18n()
   useEffect(() => {
     if (!stage) return
     const onKey = (event: KeyboardEvent) => {
@@ -98,7 +104,7 @@ export function StageModal({
           type="button"
           onClick={onClose}
           className="absolute right-4 top-4 rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close modal"
+          aria-label={pick("Close modal", "Tutup tetingkap")}
         >
           <X className="h-5 w-5" />
         </button>
@@ -111,7 +117,7 @@ export function StageModal({
           <div className="min-w-0 pr-8">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                Stage {stage.step} of 6
+                {pick(`Stage ${stage.step} of 6`, `Peringkat ${stage.step} daripada 6`)}
               </span>
               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${config.badge}`}>
                 <StatusIcon className={`h-3 w-3 ${stage.status === "active" ? "animate-spin motion-reduce:animate-none" : ""}`} />
@@ -128,7 +134,7 @@ export function StageModal({
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Primary Volume
+              {pick("Primary Volume", "Jumlah Utama")}
             </p>
             <p className="mt-1 text-2xl font-black tracking-tight text-slate-950 tabular-nums">
               {stage.primary}
@@ -136,7 +142,7 @@ export function StageModal({
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Flow Status
+              {pick("Flow Status", "Status Aliran")}
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-800">
               {stage.statusLabel}
@@ -146,7 +152,7 @@ export function StageModal({
 
         {/* Secondary Detail Text */}
         <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-          <p className="font-medium text-slate-900">Period Performance:</p>
+          <p className="font-medium text-slate-900">{pick("Period Performance:", "Prestasi Tempoh:")}</p>
           <p className="mt-0.5">{stage.secondary}</p>
         </div>
 
@@ -155,7 +161,7 @@ export function StageModal({
           <div className="flex gap-2">
             <StatusIcon className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-semibold">{config.label}</p>
+              <p className="font-semibold">{pick(config.label, config.labelMs)}</p>
               <p className="mt-0.5 opacity-90">{stage.tooltip}</p>
             </div>
           </div>
@@ -168,14 +174,14 @@ export function StageModal({
             onClick={onClose}
             className="rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            Close
+            {pick("Close", "Tutup")}
           </button>
           <Link
             href={stage.href}
             onClick={onClose}
             className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            Open {stage.title} Module
+            {pick(`Open ${stage.title} Module`, `Buka Modul ${stage.title}`)}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

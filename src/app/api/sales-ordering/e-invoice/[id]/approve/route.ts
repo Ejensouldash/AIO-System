@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { canManageSalesOrderingDocuments, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
 import { generateAndSaveEInvoicePdfToR2 } from "@/lib/sales-ordering/einvoice-pdf"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export const runtime = "nodejs"
 
@@ -11,17 +12,18 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const { pick } = await getServerI18n()
   const access = await getSalesOrderingAccess()
   if (!access) {
-    return NextResponse.json({ error: "Unauthorized access." }, { status: 403 })
+    return NextResponse.json({ error: pick("Unauthorized access.", "Akses tidak dibenarkan.") }, { status: 403 })
   }
   if (!canManageSalesOrderingDocuments(access)) {
-    return NextResponse.json({ error: "Permission required to approve documents." }, { status: 403 })
+    return NextResponse.json({ error: pick("Permission required to approve documents.", "Kebenaran diperlukan untuk meluluskan dokumen.") }, { status: 403 })
   }
 
   const { id } = await params
   if (!id) {
-    return NextResponse.json({ error: "Document ID is required." }, { status: 400 })
+    return NextResponse.json({ error: pick("Document ID is required.", "ID Dokumen diperlukan.") }, { status: 400 })
   }
 
   try {
@@ -34,13 +36,13 @@ export async function POST(
     })
 
     if (!intake) {
-      return NextResponse.json({ error: "E-Invoice document not found." }, { status: 404 })
+      return NextResponse.json({ error: pick("E-Invoice document not found.", "Dokumen E-Invoice tidak ditemui.") }, { status: 404 })
     }
 
     if (intake.status === "APPROVED") {
       return NextResponse.json({
         success: true,
-        message: "E-Invoice is already approved.",
+        message: pick("E-Invoice is already approved.", "E-Invoice telah diluluskan."),
         intakeId: intake.id,
       })
     }
@@ -89,14 +91,14 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: "E-Invoice successfully approved and PDF finalized!",
+      message: pick("E-Invoice successfully approved and PDF finalized!", "E-Invoice berjaya diluluskan dan PDF dimuktamadkan!"),
       intakeId: intake.id,
       pdfKey,
     })
   } catch (error) {
     console.error(`[Approve E-Invoice] Error approving intake ${id}:`, error)
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to approve E-Invoice." },
+      { error: error instanceof Error ? error.message : pick("Failed to approve E-Invoice.", "Gagal meluluskan E-Invoice.") },
       { status: 500 }
     )
   }

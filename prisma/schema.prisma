@@ -115,6 +115,7 @@ model User {
   googleEmail                String?
   signatureUrl               String?
   signatureUpdatedAt         DateTime?
+  preferredLocale            String                      @default("en")
   dailyReports               DailyReport[]               @relation("DailyReportCreator")
   createdDOs                 DistributionOrder[]         @relation("DOCreator")
   distributionTrackingEvents DistributionTrackingEvent[] @relation("DistributionTrackingActor")

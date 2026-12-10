@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CheckCircle2, X } from "lucide-react"
 import { SignaturePadClient } from "@/components/ui/SignaturePadClient"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function GenericSignatureModal({ 
   isOpen, 
@@ -23,6 +24,7 @@ export function GenericSignatureModal({
   description?: string
   defaultSignatureUrl?: string | null
 }) {
+  const { pick } = useI18n()
   const [signature, setSignature] = useState<string | null>(defaultSignatureUrl || null)
   const [useCustomPad, setUseCustomPad] = useState<boolean>(!defaultSignatureUrl)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -52,14 +54,14 @@ export function GenericSignatureModal({
         
         <h2 className="text-2xl font-black uppercase mb-2 border-b-[3px] border-black pb-2">{title}</h2>
         <p className="text-sm font-bold text-gray-600 mb-6 uppercase tracking-wider">
-          {description || "By signing below, you verify the accuracy of this document."}
+          {description || pick("By signing below, you verify the accuracy of this document.", "Dengan menandatangani di bawah, anda mengesahkan ketepatan dokumen ini.")}
         </p>
 
         {defaultSignatureUrl && !useCustomPad ? (
           <div className="mb-6 space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-black uppercase tracking-wider text-gray-500">
-                Tandatangan Berdaftar ({userName} - {role})
+                {pick("Saved Signature", "Tandatangan Berdaftar")} ({userName} - {role})
               </label>
               <button
                 type="button"
@@ -69,7 +71,7 @@ export function GenericSignatureModal({
                 }}
                 className="text-xs text-blue-600 font-bold underline hover:text-blue-800"
               >
-                Lukis tandatangan lain
+                {pick("Draw another signature", "Lukis tandatangan lain")}
               </button>
             </div>
             <div className="h-32 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 flex items-center justify-center p-2">
@@ -81,7 +83,7 @@ export function GenericSignatureModal({
           <div className="mb-6 space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-black uppercase tracking-wider text-gray-500">
-                Signature ({role})
+                {pick("Signature", "Tandatangan")} ({role})
               </label>
               {defaultSignatureUrl && (
                 <button
@@ -92,7 +94,7 @@ export function GenericSignatureModal({
                   }}
                   className="text-xs text-blue-600 font-bold underline hover:text-blue-800"
                 >
-                  Gunakan tandatangan berdaftar
+                  {pick("Use saved signature", "Gunakan tandatangan berdaftar")}
                 </button>
               )}
             </div>
@@ -110,7 +112,7 @@ export function GenericSignatureModal({
             className="bg-emerald-600 text-white px-6 py-3 font-black uppercase tracking-wider border-2 border-emerald-800 hover:bg-emerald-700 transition-all shadow-[4px_4px_0px_0px_rgba(6,78,59,1)] hover:shadow-none hover:translate-y-[4px] hover:translate-x-[4px] disabled:opacity-50 flex items-center cursor-pointer"
           >
             <CheckCircle2 className="w-5 h-5 mr-2" />
-            {isSubmitting ? "Mengesahkan..." : "Confirm & Sign"}
+            {isSubmitting ? pick("Confirming...", "Mengesahkan...") : pick("Confirm & Sign", "Sahkan & Tandatangan")}
           </button>
         </div>
       </div>

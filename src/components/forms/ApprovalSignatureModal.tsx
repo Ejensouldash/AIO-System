@@ -5,8 +5,10 @@ import { CheckCircle2, X } from "lucide-react"
 import { SignaturePadClient } from "@/components/ui/SignaturePadClient"
 import { approveDailyReport } from "@/app/actions/dailyReport"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/i18n/I18nProvider"
 
 export function ApprovalSignatureModal({ reportId }: { reportId: string }) {
+  const { pick } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -22,7 +24,7 @@ export function ApprovalSignatureModal({ reportId }: { reportId: string }) {
       // refresh to show approved status
       router.refresh()
     } else {
-      alert("Failed to approve: " + res.error)
+      alert(pick("Failed to approve: ", "Gagal meluluskan: ") + res.error)
     }
   }
 
@@ -32,7 +34,7 @@ export function ApprovalSignatureModal({ reportId }: { reportId: string }) {
         onClick={() => setIsOpen(true)}
         className="inline-flex items-center text-sm font-black uppercase tracking-wider border-2 border-emerald-600 text-emerald-600 px-4 py-2 bg-white hover:bg-emerald-600 hover:text-white transition-all shadow-[4px_4px_0px_0px_rgba(5,150,105,1)] hover:shadow-none hover:translate-y-[2px] hover:translate-x-[2px]"
       >
-        <CheckCircle2 className="h-4 w-4 mr-2" /> Approve
+        <CheckCircle2 className="h-4 w-4 mr-2" /> {pick("Approve", "Luluskan")}
       </button>
 
       {isOpen && (
@@ -45,15 +47,15 @@ export function ApprovalSignatureModal({ reportId }: { reportId: string }) {
               <X className="w-6 h-6" />
             </button>
             
-            <h2 className="text-2xl font-black uppercase mb-2 border-b-[3px] border-black pb-2">Supervisor Approval</h2>
+            <h2 className="text-2xl font-black uppercase mb-2 border-b-[3px] border-black pb-2">{pick("Supervisor Approval", "Kelulusan Penyelia")}</h2>
             <p className="text-sm font-bold text-gray-600 mb-6 uppercase tracking-wider">
-              By signing below, you verify that the production and inventory data in this report is accurate.
+              {pick("By signing below, you verify that the production and inventory data in this report is accurate.", "Dengan menandatangani di bawah, anda mengesahkan bahawa data pengeluaran dan inventori dalam laporan ini adalah tepat.")}
             </p>
 
             <div className="bg-gray-50 border-[3px] border-black p-4 mb-6">
               <SignaturePadClient 
                 onSave={setSignature} 
-                label="Supervisor Signature"
+                label={pick("Supervisor Signature", "Tandatangan Penyelia")}
               />
             </div>
 
@@ -62,14 +64,14 @@ export function ApprovalSignatureModal({ reportId }: { reportId: string }) {
                 onClick={() => setIsOpen(false)}
                 className="px-6 py-3 font-black uppercase tracking-wider border-2 border-black hover:bg-gray-100 transition-colors"
               >
-                Cancel
+                {pick("Cancel", "Batal")}
               </button>
               <button 
                 disabled={!signature || isSubmitting}
                 onClick={handleApprove}
                 className="bg-emerald-600 text-white px-6 py-3 font-black uppercase tracking-wider border-2 border-emerald-800 hover:bg-emerald-700 transition-all shadow-[4px_4px_0px_0px_rgba(6,78,59,1)] hover:shadow-none hover:translate-y-[4px] hover:translate-x-[4px] disabled:opacity-50 flex items-center"
               >
-                {isSubmitting ? "Approving..." : "Confirm Approval"}
+                {isSubmitting ? pick("Approving...", "Meluluskan...") : pick("Confirm Approval", "Sahkan Kelulusan")}
               </button>
             </div>
           </div>
