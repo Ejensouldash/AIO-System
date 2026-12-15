@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma"
 
 type EmailPayload = {
-  to: string
+  to: string | string[]
   subject: string
   html: string
   from?: string
@@ -46,7 +46,7 @@ export async function sendEmailNotification({ to, subject, html, from }: EmailPa
 
   if (!apiKey) {
     console.log(`[MOCK EMAIL SENT - NO RESEND API KEY]`)
-    console.log(`From: ${sender} | To: ${to} | Subject: ${subject}`)
+    console.log(`From: ${sender} | To: ${[to].flat().join(", ")} | Subject: ${subject}`)
     return { success: true, mocked: true }
   }
 
@@ -59,7 +59,7 @@ export async function sendEmailNotification({ to, subject, html, from }: EmailPa
       },
       body: JSON.stringify({
         from: sender,
-        to: [to],
+        to: [to].flat().filter(Boolean),
         subject,
         html,
       }),

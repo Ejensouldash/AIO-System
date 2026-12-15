@@ -24,6 +24,10 @@ export default async function SettingsPage() {
   if (isSuperAdmin) {
     const settingsList = await prisma.setting.findMany()
     settingsList.forEach(s => { settingsMap[s.key] = s.value })
+    // Secrets are write-only: only tell the client whether one is set.
+    settingsMap["RESEND_API_KEY_SET"] = settingsMap["RESEND_API_KEY"] || process.env.RESEND_API_KEY ? "1" : ""
+    delete settingsMap["RESEND_API_KEY"]
+    delete settingsMap["SMTP_PASSWORD"]
   }
 
   return (

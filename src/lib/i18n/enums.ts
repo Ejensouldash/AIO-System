@@ -75,6 +75,17 @@ const STATUS_LABELS: Record<string, { en: string; ms: string }> = {
   REVERSAL: { en: "Reversal", ms: "Pembalikan" },
 
   // Sales Ordering
+  AWAITING_INVOICE: { en: "Awaiting Invoice", ms: "Menunggu Invois" },
+  AWAITING_PAYMENT: { en: "Awaiting Payment", ms: "Menunggu Bayaran" },
+  SUBMITTED_TO_WAREHOUSE: { en: "Released to Warehouse", ms: "Dilepaskan ke Gudang" },
+  FULFILLED: { en: "Fulfilled", ms: "Dipenuhi" },
+  UNPAID: { en: "Unpaid", ms: "Belum Dibayar" },
+  PARTIAL: { en: "Partially Paid", ms: "Dibayar Separa" },
+  PAID: { en: "Paid", ms: "Dibayar" },
+  SO_CREATED: { en: "SO Created", ms: "SO Dicipta" },
+  APPROVED_INTAKE: { en: "Sent to PO-SOA Check", ms: "Dihantar ke Semakan PO-SOA" },
+  PENDING_SOA: { en: "Pending SOA", ms: "Menunggu SOA" },
+  READY_FOR_SO: { en: "Ready for SO", ms: "Sedia untuk SO" },
   UPLOADED: { en: "Uploaded", ms: "Dimuat Naik" },
   PROCESSING: { en: "Processing", ms: "Sedang Diproses" },
   PROCESSED: { en: "Processed", ms: "Telah Diproses" },

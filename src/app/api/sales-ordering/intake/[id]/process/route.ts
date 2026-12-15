@@ -46,6 +46,26 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       })
     }
 
+    // Same customer + same PO number already in the queue → flag so the PO is not ordered twice.
+    const poNumber = extracted.poNumber?.trim()
+    if (poNumber && validation.customer?.id) {
+      const samePo = await prisma.salesDocumentIntake.findFirst({
+        where: {
+          id: { not: id },
+          matchedCustomerId: validation.customer.id,
+          extractedData: { path: ["poNumber"], equals: poNumber },
+        },
+        select: { logNo: true, fileName: true },
+      })
+      if (samePo) {
+        validation.issues.unshift({
+          code: "DUPLICATE_PO",
+          severity: "ERROR",
+          message: `PO ${poNumber} for this customer already exists as ${samePo.logNo || samePo.fileName}.`,
+        })
+      }
+    }
+
     const updated = await prisma.salesDocumentIntake.update({
       where: { id },
       data: {

@@ -33,14 +33,12 @@ export function IntakeReview({
   initialCustomer,
   issues,
   canManageDocuments,
-  canCreateSalesOrder,
 }: {
   intakeId: string
   initialDocument: ExtractedSalesDocument
   initialCustomer: CustomerOption | null
   issues: SalesValidationIssue[]
   canManageDocuments: boolean
-  canCreateSalesOrder: boolean
 }) {
   const router = useRouter()
   const { pick } = useI18n()
@@ -165,25 +163,6 @@ export function IntakeReview({
         totals
       }
     })
-  }
-
-  async function createSalesOrder() {
-    if (!customer) { setError(pick("Select a customer from Customer Master first.", "Pilih pelanggan daripada Induk Pelanggan terlebih dahulu.")); return }
-    setBusy(true)
-    setError("")
-    try {
-      const response = await fetch(`/api/sales-ordering/intake/${intakeId}/create-so`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerId: customer.id, document }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || pick("Create SO failed.", "Gagal mencipta SO."))
-      router.push(`/forms/sales-ordering/orders/${result.salesOrder.id}`)
-      router.refresh()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : pick("Create SO failed.", "Gagal mencipta SO."))
-    } finally { setBusy(false) }
   }
 
   async function saveReview() {
@@ -726,16 +705,6 @@ export function IntakeReview({
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Approve & Send to PO-SOA Check", "Lulus & Hantar ke Semakan PO-SOA")}
               </button>
-              {canCreateSalesOrder && (
-                <button
-                  type="button"
-                  onClick={createSalesOrder}
-                  disabled={busy || !customer}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-500 disabled:bg-slate-300"
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Create SO", "Cipta SO")}
-                </button>
-              )}
             </>
           )}
         </div>

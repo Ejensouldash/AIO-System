@@ -180,7 +180,7 @@ export function MobileAppDrawer({
           },
         ]
       : []),
-    ...(hasAny(["SALES_ORDERING", "SALES_ORDERING_DASHBOARD", "SALES_ORDERING_CUSTOMERS", "SALES_ORDERING_DOCUMENTS", "SALES_ORDERING_INTAKE", "SALES_ORDERING_CREDIT_CHECK", "SALES_ORDERING_ORDERS"])
+    ...(hasAny(["SALES_ORDERING", "SALES_ORDERING_DASHBOARD", "SALES_ORDERING_CUSTOMERS", "SALES_ORDERING_DOCUMENTS", "SALES_ORDERING_INTAKE", "SALES_ORDERING_CREDIT_CHECK", "SALES_ORDERING_ORDERS", "SALES_ORDERING_FINANCE"])
       ? [
           {
             key: "salesOrdering",
@@ -193,7 +193,7 @@ export function MobileAppDrawer({
               ...(canSODTab("SALES_ORDERING_DOCUMENTS") ? [{ label: t("nav.documents"), href: "/forms/sales-ordering/documents" }] : []),
               ...(canSODTab("SALES_ORDERING_INTAKE") ? [{ label: t("nav.poUpload"), href: "/forms/sales-ordering/intake" }] : []),
               ...(canSODTab("SALES_ORDERING_CREDIT_CHECK") ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check" }] : []),
-              ...(canSODTab("SALES_ORDERING_ORDERS") ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders" }] : []),
+              ...(canSODTab("SALES_ORDERING_ORDERS") || hasAccess("SALES_ORDERING_FINANCE") ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders" }] : []),
             ],
           },
         ]

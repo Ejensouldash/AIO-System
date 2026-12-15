@@ -8,6 +8,7 @@ import type { CheckMode } from "@/lib/sales-ordering/decision-engine"
 import { readR2Object } from "@/lib/sales-ordering/r2"
 import { normalizeExtractedDocument, type ExtractedSalesDocument } from "@/lib/sales-ordering/types"
 import { SALES_AI_MODEL } from "@/lib/sales-ordering/extract"
+import { promoteCaseToSalesOrder } from "@/lib/sales-ordering/so-service"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
@@ -53,7 +54,14 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     const updated = await prisma.creditCheckCase.update({ where: { id }, data: { status: finalStatus, recommendation: result.recommendation, poData: po, soaData: soa, result: result as unknown as object, aiModel: SALES_AI_MODEL, finalDecision: null, justification: null, decidedById: null, decidedAt: null } })
 
     await prisma.auditLog.create({ data: { userId: access.userId, userName: access.name || "Sales Ordering User", action: "PO_SOA_CREDIT_CHECKED", details: JSON.stringify({ creditCheckId: id, recommendation: result.recommendation }) } })
-    return NextResponse.json({ success: true, item: updated })
+    // Auto-approved by the credit engine → Sales Order goes straight to Finance for invoicing.
+    const salesOrder = result.recommendation === "APPROVE"
+      ? await promoteCaseToSalesOrder(id, { userId: access.userId, name: access.name }).catch(error => {
+          console.error("Auto SO creation after PO-SOA approval failed", { id, error })
+          return null
+        })
+      : null
+    return NextResponse.json({ success: true, item: updated, salesOrder })
   } catch (error) {
     const message = error instanceof Error ? error.message : "AI evaluation failed"
     console.error("PO-SOA credit check processing failed", { id, message })

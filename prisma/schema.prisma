@@ -145,6 +145,7 @@ model User {
   uploadedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentUploader")
   reviewedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentReviewer")
   createdSalesOrders SalesOrder[]          @relation("SalesOrderCreator")
+  salesOrderAttachments SalesOrderAttachment[] @relation("SalesOrderAttachmentUploader")
 
   // Assets & Facilities Maintenance (FMS) relations
   assetAssignments               AssetAssignment[]
@@ -908,6 +909,7 @@ model CustomerAddress {
 
 model SalesDocumentIntake {
   id                String    @id @default(uuid())
+  logNo             String?   @unique // Running number, e.g. POL-2026-00001
   fileName          String
   r2ObjectKey       String    @unique
   mimeType          String
@@ -931,6 +933,7 @@ model SalesDocumentIntake {
   uploadedBy      User        @relation("SalesDocumentUploader", fields: [uploadedById], references: [id])
   reviewedBy      User?       @relation("SalesDocumentReviewer", fields: [reviewedById], references: [id])
   salesOrder      SalesOrder?
+  creditCheckCase CreditCheckCase?
 
   @@index([status, createdAt])
   @@index([matchedCustomerId])
@@ -963,13 +966,24 @@ model SalesOrder {
   orderRemarks            String?   @db.Text
   createdById             String
   submittedToWarehouseAt  DateTime?
+  creditCheckCaseId       String?   @unique
+  // Finance workflow: AWAITING_INVOICE -> (COD) AWAITING_PAYMENT -> SUBMITTED_TO_WAREHOUSE
+  paymentRequired         Boolean   @default(true) // COD / cash customers must pay before dispatch
+  paymentStatus           String    @default("UNPAID") // UNPAID, PARTIAL, PAID
+  paidTotal               Decimal   @default(0) @db.Decimal(14, 2)
+  invoiceNo               String?
+  invoicedAt              DateTime?
+  paidAt                  DateTime?
+  financeNotifiedAt       DateTime?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
-  customer       Customer             @relation(fields: [customerId], references: [id])
-  sourceDocument SalesDocumentIntake? @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
-  createdBy      User                 @relation("SalesOrderCreator", fields: [createdById], references: [id])
-  items          SalesOrderLineItem[]
+  customer        Customer               @relation(fields: [customerId], references: [id])
+  sourceDocument  SalesDocumentIntake?   @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  creditCheckCase CreditCheckCase?       @relation(fields: [creditCheckCaseId], references: [id], onDelete: SetNull)
+  createdBy       User                   @relation("SalesOrderCreator", fields: [createdById], references: [id])
+  items           SalesOrderLineItem[]
+  attachments     SalesOrderAttachment[]
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -1002,6 +1016,8 @@ model SalesOrderLineItem {
 
 model CreditCheckCase {
   id                  String    @id @default(uuid())
+  caseNo              String?   @unique // Running number, e.g. PSC-2026-00001
+  intakeId            String?   @unique
   poFileName          String
   poR2ObjectKey       String    @unique
   soaFileName         String
@@ -1025,8 +1041,51 @@ model CreditCheckCase {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
+  intake     SalesDocumentIntake? @relation(fields: [intakeId], references: [id], onDelete: SetNull)
+  salesOrder SalesOrder?
+
   @@index([status, createdAt])
   @@index([recommendation, createdAt])
+}
+
+// Invoice (from UBS) and customer payment receipts attached to a Sales Order.
+model SalesOrderAttachment {
+  id            String    @id @default(uuid())
+  salesOrderId  String
+  kind          String // INVOICE, RECEIPT
+  fileName      String
+  r2ObjectKey   String    @unique
+  mimeType      String
+  fileSize      Int
+  fileHash      String?
+  // Invoice fields
+  invoiceNo     String?
+  invoiceDate   DateTime? @db.Date
+  // Receipt / payment fields
+  paymentRef    String?
+  paymentDate   DateTime? @db.Date
+  payerName     String?
+  bankName      String?
+  paymentMethod String?
+  amount        Decimal?  @db.Decimal(14, 2)
+  extractedData Json?
+  remarks       String?   @db.Text
+  uploadedById  String
+  createdAt     DateTime  @default(now())
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  uploadedBy User       @relation("SalesOrderAttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([salesOrderId, kind])
+  @@index([paymentRef])
+  @@index([fileHash])
+}
+
+// Yearly running-number counters (key e.g. "POL-2026").
+model DocumentSequence {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------------------------

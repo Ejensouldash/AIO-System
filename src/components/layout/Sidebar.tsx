@@ -111,6 +111,7 @@ export function Sidebar({
     "SALES_ORDERING_INTAKE",
     "SALES_ORDERING_CREDIT_CHECK",
     "SALES_ORDERING_ORDERS",
+    "SALES_ORDERING_FINANCE",
   ]
 
   const showSOD = hasAnyAccess(sodModules)
@@ -168,7 +169,7 @@ export function Sidebar({
               ...(canSODTab("SALES_ORDERING_CREDIT_CHECK")
                 ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check", isActive: (p: string) => p.startsWith("/forms/sales-ordering/credit-check") }]
                 : []),
-              ...(canSODTab("SALES_ORDERING_ORDERS")
+              ...(canSODTab("SALES_ORDERING_ORDERS") || hasAccess("SALES_ORDERING_FINANCE")
                 ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders", isActive: (p: string) => p.startsWith("/forms/sales-ordering/orders") }]
                 : []),
             ],

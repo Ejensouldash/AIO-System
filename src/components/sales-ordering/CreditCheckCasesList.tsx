@@ -15,6 +15,9 @@ type CaseItem = {
   financeRemarks: string | null
   createdAt: Date | string
   poData?: any
+  caseNo?: string | null
+  intake?: { logNo: string | null } | null
+  salesOrder?: { id: string; internalSoNo: string } | null
 }
 
 export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
@@ -103,6 +106,7 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
                 return (
                   <tr key={item.id} className="border-t border-slate-100 hover:bg-slate-50 transition">
                     <td className="px-4 py-3 font-bold text-slate-900">
+                      {item.caseNo && <div className="font-mono text-[10px] font-black text-cyan-700">{item.caseNo}{item.intake?.logNo ? ` · ${item.intake.logNo}` : ""}</div>}
                       <div>{poNumber}</div>
                       {customerName && <div className="text-[10px] text-slate-500 font-semibold">{customerName}</div>}
                     </td>
@@ -127,6 +131,11 @@ export function CreditCheckCasesList({ items }: { items: CaseItem[] }) {
                         <p className="text-[10px] text-slate-500 truncate max-w-[200px]" title={item.financeRemarks}>
                           {item.financeRemarks}
                         </p>
+                      )}
+                      {item.salesOrder && (
+                        <Link href={`/forms/sales-ordering/orders/${item.salesOrder.id}`} className="mt-1 inline-block font-mono text-[10px] font-black text-emerald-700 hover:underline">
+                          → {item.salesOrder.internalSoNo}
+                        </Link>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">

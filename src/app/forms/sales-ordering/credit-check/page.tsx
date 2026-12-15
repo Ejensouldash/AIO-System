@@ -36,6 +36,9 @@ export default async function CreditCheckPage({ searchParams }: { searchParams: 
       financeRemarks: true,
       createdAt: true,
       poData: true,
+      caseNo: true,
+      intake: { select: { logNo: true } },
+      salesOrder: { select: { id: true, internalSoNo: true } },
     }
   })
 

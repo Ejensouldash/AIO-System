@@ -40,6 +40,7 @@ const MODULE_CATEGORIES: CategoryDef[] = [
       { id: "SALES_ORDERING_CREDIT_CHECK", name: "PO-SOA Check Tab", description: "Review customer PO against SOA, evaluate credit terms/aging breakdown, and approve/reject credit clearance.", icon: ShieldCheck },
       { id: "SALES_ORDERING_ORDERS", name: "Sales Orders Tab", description: "View Sales Orders and allow approved intake data to create a draft Sales Order.", icon: ShoppingCart },
       { id: "SALES_ORDERING_CUSTOMERS_MANAGE", name: "Customer Master Admin", description: "Import or update customer master records.", icon: FilePenLine },
+      { id: "SALES_ORDERING_FINANCE", name: "SO Finance (Invoice & Receipt)", description: "Receive the 'invoice required' email, attach UBS invoices and customer payment receipts to Sales Orders.", icon: Receipt },
       { id: "SALES_ORDERING_DOCUMENT_MANAGE", name: "Edit / Delete Documents", description: "Correct AI-extracted document data, save review changes, retry AI and delete an intake.", icon: Trash2 },
     ],
   },

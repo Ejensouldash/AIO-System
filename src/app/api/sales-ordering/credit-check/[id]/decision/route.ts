@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { canManageSalesOrderingDocuments, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
 import { sendEmailNotification, generateCreditCheckRejectedEmail } from "@/lib/email"
 import { getServerI18n } from "@/lib/i18n/server"
+import { promoteCaseToSalesOrder } from "@/lib/sales-ordering/so-service"
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
     const body = (await request.json().catch(() => ({}))) as {
       decision?: string
+      customerId?: string
       justification?: string
       financeRemarks?: string
       financeEvidenceUrl?: string
@@ -103,10 +105,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       }
     }
 
+    // Approved → create the Sales Order automatically and email Finance for the invoice.
+    let salesOrder: Awaited<ReturnType<typeof promoteCaseToSalesOrder>> | null = null
+    if (decision === "PROCEED" || decision === "APPROVE_EXCEPTION") {
+      salesOrder = await promoteCaseToSalesOrder(id, { userId: access.userId, name: access.name }, { customerId: body.customerId }).catch(error => {
+        console.error("SO creation after PO-SOA decision failed", { id, error })
+        return { ok: false as const, code: "NOT_FOUND" as const, error: error instanceof Error ? error.message : "Failed to create Sales Order." }
+      })
+    }
+
     return NextResponse.json({
       success: true,
       message: pick(`Finance decision (${decision}) successfully saved.`, `Keputusan kewangan (${decision}) berjaya disimpan.`),
-      item: updated
+      item: updated,
+      salesOrder,
     })
   } catch (error) {
     console.error("Credit Check Decision Error:", error)

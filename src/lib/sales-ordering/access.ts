@@ -13,6 +13,8 @@ export const SALES_ORDERING_TAB_MODULES = {
 
 export const SALES_ORDERING_CUSTOMER_MANAGE_MODULE = "SALES_ORDERING_CUSTOMERS_MANAGE"
 export const SALES_ORDERING_DOCUMENT_MANAGE_MODULE = "SALES_ORDERING_DOCUMENT_MANAGE"
+/** Finance: receives the "attach invoice" email and uploads UBS invoices + customer receipts. */
+export const SALES_ORDERING_FINANCE_MODULE = "SALES_ORDERING_FINANCE"
 
 export type SalesOrderingTab = keyof typeof SALES_ORDERING_TAB_MODULES
 
@@ -21,6 +23,7 @@ const SALES_ORDERING_MODULES = [
   ...Object.values(SALES_ORDERING_TAB_MODULES),
   SALES_ORDERING_CUSTOMER_MANAGE_MODULE,
   SALES_ORDERING_DOCUMENT_MANAGE_MODULE,
+  SALES_ORDERING_FINANCE_MODULE,
 ]
 
 export async function getSalesOrderingAccess() {
@@ -41,12 +44,21 @@ export function canManageSalesOrderingDocuments(access: AccessInfo) {
   return access.isSuperAdmin || access.modules.includes(SALES_ORDERING_LEGACY_MODULE) || access.modules.includes(SALES_ORDERING_DOCUMENT_MANAGE_MODULE)
 }
 
+export function canManageSalesOrderFinance(access: AccessInfo) {
+  return access.isSuperAdmin || access.modules.includes(SALES_ORDERING_LEGACY_MODULE) || access.modules.includes(SALES_ORDERING_FINANCE_MODULE)
+}
+
+/** Finance users can always open Sales Orders even without the Orders tab module. */
+export function canViewSalesOrders(access: AccessInfo) {
+  return canAccessSalesOrderingTab(access, "orders") || canManageSalesOrderFinance(access)
+}
+
 export function firstSalesOrderingPath(access: AccessInfo) {
   if (canAccessSalesOrderingTab(access, "dashboard")) return "/forms/sales-ordering"
   if (canAccessSalesOrderingTab(access, "customers")) return "/forms/sales-ordering/customers"
   if (canAccessSalesOrderingTab(access, "documents")) return "/forms/sales-ordering/documents"
   if (canAccessSalesOrderingTab(access, "intake")) return "/forms/sales-ordering/intake"
   if (canAccessSalesOrderingTab(access, "creditCheck")) return "/forms/sales-ordering/credit-check"
-  if (canAccessSalesOrderingTab(access, "orders")) return "/forms/sales-ordering/orders"
+  if (canViewSalesOrders(access)) return "/forms/sales-ordering/orders"
   return "/dashboard"
 }
