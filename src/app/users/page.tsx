@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import { AddUserForm, DeleteUserButton, EditUserButton } from "./UserForms"
 import { UserSignatureButton } from "./UserSignatureModal"
-import { Users, ShieldAlert, KeyRound, CheckCircle2 } from "lucide-react"
+import { Users, ShieldAlert, KeyRound, CheckCircle2, Network } from "lucide-react"
 import Link from "next/link"
 import { SearchInput } from "@/components/ui/SearchInput"
 import { Pagination } from "@/components/ui/Pagination"
@@ -56,6 +56,13 @@ export default async function UsersPage(props: { searchParams?: Promise<{ query?
           <div className="w-full sm:w-64">
             <SearchInput placeholder={pick("Search users...", "Cari pengguna...")} />
           </div>
+          <Link
+            href="/organization"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 shadow-sm whitespace-nowrap"
+          >
+            <Network className="h-4 w-4 text-emerald-600" />
+            {pick("Branches & Departments", "Cawangan & Jabatan")}
+          </Link>
           <AddUserForm branches={branches} units={units} />
         </div>
       </div>

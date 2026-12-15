@@ -17,6 +17,7 @@ import {
   Package,
   Wrench,
   Loader2,
+  Network,
   type LucideIcon,
 } from "lucide-react"
 
@@ -502,6 +503,30 @@ export function Sidebar({
               {!isCollapsed && <span className="truncate">{t("nav.userManagement")}</span>}
             </span>
             {!isCollapsed && isPending("/users") && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+            )}
+          </Link>
+        )}
+
+        {/* Administration: Branches & Departments */}
+        {hasAccess("ORGANIZATION_MANAGE") && (
+          <Link
+            href="/organization"
+            prefetch={true}
+            onMouseEnter={() => prefetchRoute("/organization")}
+            onClick={() => handleLinkClick("/organization")}
+            className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              currentPath.startsWith("/organization")
+                ? "bg-cyan-600 text-white shadow-sm"
+                : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+            }`}
+            title={t("nav.organization")}
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Network className="h-5 w-5 shrink-0" />
+              {!isCollapsed && <span className="truncate">{t("nav.organization")}</span>}
+            </span>
+            {!isCollapsed && isPending("/organization") && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
             )}
           </Link>

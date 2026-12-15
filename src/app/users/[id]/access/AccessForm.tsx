@@ -98,6 +98,7 @@ const MODULE_CATEGORIES: CategoryDef[] = [
     iconClass: "bg-purple-50 text-purple-600 border-purple-100",
     modules: [
       { id: "USERS", name: "User Management", description: "Manage user accounts, roles, and operational module permissions.", icon: Users },
+      { id: "ORGANIZATION_MANAGE", name: "Branches & Departments Setup", description: "Create, edit and delete company branches and departments / units.", icon: Building2 },
       { id: "SETTINGS", name: "System Settings", description: "Configure system company profile and preferences.", icon: Settings },
     ],
   },

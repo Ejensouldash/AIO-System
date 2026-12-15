@@ -23,6 +23,7 @@ import {
   ChevronDown,
   Loader2,
   LayoutDashboard,
+  Network,
   type LucideIcon,
 } from "lucide-react"
 
@@ -421,6 +422,17 @@ export function MobileAppDrawer({
                   >
                     <Users className="h-4 w-4 text-cyan-400" />
                     {t("nav.users")}
+                  </Link>
+                )}
+                {hasAccess("ORGANIZATION_MANAGE") && (
+                  <Link
+                    href="/organization"
+                    prefetch={true}
+                    onClick={() => handleNavigate("/organization")}
+                    className="col-span-2 flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700/80"
+                  >
+                    <Network className="h-4 w-4 text-emerald-400" />
+                    {t("nav.organization")}
                   </Link>
                 )}
                 <Link

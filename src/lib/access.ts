@@ -44,6 +44,9 @@ export const FMS_MODULES = [
 
 export const ASSET_MODULES = ["ASSETS"]
 
+/** Branch & Department (Unit) setup. SuperAdmin always has it. */
+export const ORGANIZATION_MODULE = "ORGANIZATION_MANAGE"
+
 export const WAREHOUSE_MODULES = [
   "WAREHOUSE",
   "GATEPASS_REQUESTER",
