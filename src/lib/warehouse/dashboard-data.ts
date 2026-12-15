@@ -65,6 +65,10 @@ export type DashboardSalesOrder = {
   submittedAt: string
   deliveryAddress?: string | null
   items: DashboardSalesOrderItem[]
+  invoiceNo?: string | null
+  paymentStatus?: string
+  paymentRequired?: boolean
+  documents?: { id: string; kind: string; label: string }[]
 }
 
 export type WarehouseDashboardData = {
@@ -184,6 +188,10 @@ export async function getWarehouseDashboardData() {
             lineTotal: true,
           },
         },
+        attachments: {
+          select: { id: true, kind: true, invoiceNo: true, paymentRef: true },
+          orderBy: { createdAt: "asc" },
+        },
       },
       orderBy: { submittedToWarehouseAt: "desc" },
       take: 20,
@@ -302,6 +310,14 @@ export async function getWarehouseDashboardData() {
         uom: it.uom || "CTN",
         unitPrice: Number(it.unitPrice || 0),
         lineTotal: Number(it.lineTotal || 0),
+      })),
+      invoiceNo: so.invoiceNo || null,
+      paymentStatus: so.paymentStatus,
+      paymentRequired: so.paymentRequired,
+      documents: so.attachments.map(a => ({
+        id: a.id,
+        kind: a.kind,
+        label: (a.kind === "INVOICE" ? a.invoiceNo : a.paymentRef) || a.kind,
       })),
     })),
     inTransit: inTransitOrders.map(order => ({

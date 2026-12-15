@@ -81,6 +81,20 @@ export type DOData = {
 
 export async function createDistributionOrder(data: DOData) {
   const { pick } = await getServerI18n()
+  if (data.soId) {
+    // Finance gate: a DO may only be created for an SO Finance has released.
+    const so = await prisma.salesOrder.findUnique({ where: { id: data.soId }, select: { status: true, internalSoNo: true } })
+    if (!so) return { success: false, error: pick("Sales Order not found.", "Pesanan Jualan tidak ditemui.") }
+    if (so.status !== "SUBMITTED_TO_WAREHOUSE") {
+      return {
+        success: false,
+        error: pick(
+          `${so.internalSoNo} is not released to the warehouse yet (invoice / payment pending).`,
+          `${so.internalSoNo} belum dilepaskan ke gudang (invois / bayaran belum selesai).`,
+        ),
+      }
+    }
+  }
   try {
     await prisma.$transaction(async (tx) => {
       // Generate DO Number logic (e.g. DO-YYYYMMDD-XXXX)

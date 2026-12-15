@@ -29,7 +29,7 @@ const MOTION_CSS = `
 `
 
 export function WarehouseDashboardClient({ data }: { data: WarehouseDashboardData }) {
-  const { pick, formatDateTime } = useI18n()
+  const { pick, formatDateTime, tStatus } = useI18n()
   const [period, setPeriod] = useState<Period>("7d")
   const [selection, setSelection] = useState<HeatmapSelection | null>(null)
   const [selectedSo, setSelectedSo] = useState<DashboardSalesOrder | null>(null)
@@ -360,6 +360,39 @@ export function WarehouseDashboardClient({ data }: { data: WarehouseDashboardDat
                   </table>
                 </div>
               </div>
+            </div>
+
+            {/* SO / Invoice / Receipt documents */}
+            <div>
+              <p className="text-xs font-black uppercase text-slate-800 mb-1.5">{pick("Documents", "Dokumen")}</p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <a
+                  href={`/api/sales-ordering/pdf/so/${selectedSo.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <FileText className="w-3.5 h-3.5 text-cyan-600" /> SO {selectedSo.internalSoNo}
+                </a>
+                {(selectedSo.documents || []).map(doc => (
+                  <a
+                    key={doc.id}
+                    href={`/api/sales-ordering/orders/${selectedSo.id}/attachments/${doc.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    <FileText className={`w-3.5 h-3.5 ${doc.kind === "INVOICE" ? "text-indigo-600" : "text-emerald-600"}`} />
+                    {doc.kind === "INVOICE" ? pick("Invoice", "Invois") : pick("Receipt", "Resit")} {doc.label}
+                  </a>
+                ))}
+              </div>
+              {selectedSo.paymentStatus && (
+                <p className={`mt-1.5 text-[10px] font-black uppercase ${selectedSo.paymentStatus === "PAID" ? "text-emerald-700" : "text-slate-500"}`}>
+                  {pick("Payment:", "Bayaran:")} {tStatus(selectedSo.paymentStatus)}
+                  {!selectedSo.paymentRequired && selectedSo.paymentStatus !== "PAID" ? ` · ${pick("credit term", "terma kredit")}` : ""}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

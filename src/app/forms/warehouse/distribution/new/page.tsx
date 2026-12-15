@@ -9,6 +9,8 @@ import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { getServerI18n } from "@/lib/i18n/server"
+import { SalesOrderFinancePanel } from "@/components/sales-ordering/SalesOrderFinancePanel"
+import { getFinancePanelData } from "@/lib/sales-ordering/finance-data"
 
 export default async function NewDistributionOrderPage({
   searchParams,
@@ -18,7 +20,7 @@ export default async function NewDistributionOrderPage({
   const session = await auth()
   if (!session) redirect("/login")
   const user = session.user as any
-  const { pick } = await getServerI18n()
+  const { pick, tStatus } = await getServerI18n()
 
   const { soId } = (await searchParams) || {}
 
@@ -43,6 +45,35 @@ export default async function NewDistributionOrderPage({
         })
       : null,
   ])
+
+  // Finance gate: only orders released by Finance (invoice, and receipt for COD) can be dispatched.
+  const blockedSalesOrder =
+    salesOrder && salesOrder.status !== "SUBMITTED_TO_WAREHOUSE" ? salesOrder : null
+  const finance = salesOrder ? await getFinancePanelData(salesOrder.id) : null
+
+  if (blockedSalesOrder) {
+    return (
+      <div className="max-w-3xl space-y-4">
+        <Link href="/forms/warehouse/distribution" className="inline-flex items-center text-sm font-black text-slate-700 hover:underline">
+          <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back to DO List", "Kembali ke Senarai DO")}
+        </Link>
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
+          <p className="font-black text-amber-900">
+            {pick(
+              `${blockedSalesOrder.internalSoNo} cannot be dispatched yet (${tStatus(blockedSalesOrder.status)}).`,
+              `${blockedSalesOrder.internalSoNo} belum boleh dihantar (${tStatus(blockedSalesOrder.status)}).`,
+            )}
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            {blockedSalesOrder.status === "FULFILLED"
+              ? pick("A DO has already been created for this order.", "DO telah dicipta untuk pesanan ini.")
+              : pick("Finance must attach the invoice (and the payment receipt for COD / cash customers) first.", "Kewangan perlu melampirkan invois (dan resit bayaran untuk pelanggan COD / tunai) dahulu.")}
+          </p>
+        </div>
+        {finance && <SalesOrderFinancePanel order={finance.order} attachments={finance.attachments} canManageFinance={false} compact />}
+      </div>
+    )
+  }
 
   const customers = rawCustomers.map((c) => ({
     id: c.id,
@@ -92,6 +123,12 @@ export default async function NewDistributionOrderPage({
       >
         <ArrowLeft className="h-4 w-4 mr-2" /> {pick("Back to DO List", "Kembali ke Senarai DO")}
       </Link>
+
+      {finance && (
+        <div className="mb-6">
+          <SalesOrderFinancePanel order={finance.order} attachments={finance.attachments} canManageFinance={false} compact />
+        </div>
+      )}
 
       <div className="bg-white border-4 border-black p-4 sm:p-10 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] relative">
         <div className="absolute -top-4 -right-2 sm:-right-4 bg-yellow-400 border-4 border-black px-2 sm:px-4 py-1 sm:py-2 rotate-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] z-10">
