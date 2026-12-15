@@ -67,6 +67,20 @@ const MODULE_CATEGORIES: CategoryDef[] = [
       { id: "GATEPASS_REQUESTER", name: "Gatepass Requester", description: "Create Gatepass planning requests and issue secure customer access links.", icon: ClipboardList },
       { id: "SECURITY_GATEPASS", name: "Security Gate Scanner", description: "Scan Gatepass QR and record vehicle check-in / check-out at guardhouse.", icon: ShieldCheck },
       { id: "RAW_MATERIAL_WITHDRAWAL", name: "Raw Material Withdrawal", description: "Record raw material taken off the warehouse rack.", icon: PackageOpen },
+      { id: "PALLET_LEDGER", name: "Pallet Transfer Ledger", description: "Record pallet transfers in/out and trace pallet movement.", icon: Layers },
+    ],
+  },
+  {
+    id: "GMP_QUALITY",
+    name: "GMP & Quality",
+    icon: ClipboardCheck,
+    iconClass: "bg-blue-50 text-blue-600 border-blue-100",
+    modules: [
+      { id: "GMP_FORMS", name: "GMP Checklists", description: "Fill in the daily / periodic GMP checklists and quality records (SGMP forms).", icon: ClipboardList },
+      { id: "GMP_SUMMARY", name: "GMP Summary & Verification", description: "Review submitted GMP records and sign as verifier.", icon: Activity },
+      { id: "GMP_REPORTS", name: "GMP Reports & Excel Export", description: "View GMP reports and export them to Excel / PDF.", icon: FileSpreadsheet },
+      { id: "GMP_STAFF_SETTINGS", name: "GMP Staff Name Settings", description: "Maintain the list of staff names that can be selected on GMP forms.", icon: Users },
+      { id: "RETENTION_SAMPLE_MANAGE", name: "Retention Sample Management", description: "Edit and manage retention sample records.", icon: BookmarkCheck },
     ],
   },
   {

@@ -1,10 +1,13 @@
 import { prisma } from "@/lib/prisma"
 
+export type EmailAttachment = { filename: string; content: string /* base64 */; contentType?: string }
+
 type EmailPayload = {
   to: string | string[]
   subject: string
   html: string
   from?: string
+  attachments?: EmailAttachment[]
 }
 
 export async function getSMTPConfig() {
@@ -39,7 +42,7 @@ export async function getSMTPConfig() {
   }
 }
 
-export async function sendEmailNotification({ to, subject, html, from }: EmailPayload) {
+export async function sendEmailNotification({ to, subject, html, from, attachments }: EmailPayload) {
   const config = await getSMTPConfig()
   const apiKey = (config.resendApiKey || process.env.RESEND_API_KEY || "").trim()
   const sender = from || config.resendFrom || "AIO System <noreply@aio-system.local>"
@@ -62,6 +65,9 @@ export async function sendEmailNotification({ to, subject, html, from }: EmailPa
         to: [to].flat().filter(Boolean),
         subject,
         html,
+        ...(attachments?.length
+          ? { attachments: attachments.map(a => ({ filename: a.filename, content: a.content, content_type: a.contentType })) }
+          : {}),
       }),
     })
 

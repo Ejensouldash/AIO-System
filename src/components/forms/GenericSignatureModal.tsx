@@ -14,28 +14,46 @@ export function GenericSignatureModal({
   title,
   description,
   defaultSignatureUrl,
+  allowDateEdit = false,
+  dateLabel,
+  verifierOptions,
+  defaultVerifier,
 }: { 
   isOpen: boolean
   onClose: () => void
-  onConfirm: (signature: string) => Promise<void>
+  /**
+   * Second argument: the chosen date (YYYY-MM-DD) when `allowDateEdit` is set,
+   * otherwise the chosen verifier when `verifierOptions` is given.
+   */
+  onConfirm: (signature: string, selection?: string) => Promise<void>
   userName: string
   role: string
   title: string
   description?: string
   defaultSignatureUrl?: string | null
+  allowDateEdit?: boolean
+  dateLabel?: string
+  verifierOptions?: readonly string[]
+  defaultVerifier?: string
 }) {
   const { pick } = useI18n()
   const [signature, setSignature] = useState<string | null>(defaultSignatureUrl || null)
   const [useCustomPad, setUseCustomPad] = useState<boolean>(!defaultSignatureUrl)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedDate, setSelectedDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date()),
+  )
+  const [selectedVerifier, setSelectedVerifier] = useState(defaultVerifier || verifierOptions?.[0] || "")
+  const hasVerifiers = Boolean(verifierOptions && verifierOptions.length > 0)
 
   if (!isOpen) return null
 
   const handleConfirm = async () => {
     if (!signature) return
+    if (hasVerifiers && !selectedVerifier) return
     setIsSubmitting(true)
     try {
-      await onConfirm(signature)
+      await onConfirm(signature, allowDateEdit ? selectedDate : hasVerifiers ? selectedVerifier : undefined)
     } finally {
       setIsSubmitting(false)
     }
@@ -56,6 +74,39 @@ export function GenericSignatureModal({
         <p className="text-sm font-bold text-gray-600 mb-6 uppercase tracking-wider">
           {description || pick("By signing below, you verify the accuracy of this document.", "Dengan menandatangani di bawah, anda mengesahkan ketepatan dokumen ini.")}
         </p>
+
+        {allowDateEdit && (
+          <div className="mb-5 space-y-1.5">
+            <label className="block text-xs font-black uppercase tracking-wider text-gray-600">
+              {dateLabel || pick("Approval Date", "Tarikh Kelulusan")}
+            </label>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={e => setSelectedDate(e.target.value)}
+              className="w-full px-3.5 py-2.5 border-2 border-black text-sm font-bold text-gray-900 bg-gray-50 outline-none focus:bg-white"
+            />
+          </div>
+        )}
+
+        {hasVerifiers && (
+          <div className="mb-5 space-y-1.5">
+            <label className="block text-xs font-black uppercase tracking-wider text-gray-600">
+              {pick("Verified By", "Disahkan Oleh")} *
+            </label>
+            <select
+              value={selectedVerifier}
+              onChange={e => setSelectedVerifier(e.target.value)}
+              className="w-full px-4 py-2.5 border-2 border-black rounded-lg text-sm font-black uppercase bg-white outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              {verifierOptions!.map(name => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {defaultSignatureUrl && !useCustomPad ? (
           <div className="mb-6 space-y-3">

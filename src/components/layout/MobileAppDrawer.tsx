@@ -24,6 +24,7 @@ import {
   Loader2,
   LayoutDashboard,
   Network,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react"
 
@@ -64,7 +65,9 @@ export function MobileAppDrawer({
   // Auto-open the module group that matches current route when drawer opens
   useEffect(() => {
     if (!isOpen) return
-    if (pathname.startsWith("/forms/maintenance")) setExpandedGroup("fms")
+    const isFms = ["tickets", "dashboard", "assets", "purchase-requests"].some(s => pathname.startsWith(`/forms/maintenance/${s}`))
+    if (pathname.startsWith("/forms/maintenance") && !isFms) setExpandedGroup("gmp")
+    else if (pathname.startsWith("/forms/maintenance")) setExpandedGroup("fms")
     else if (pathname.startsWith("/dashboard/assets")) setExpandedGroup("assets")
     else if (pathname.startsWith("/forms/sales-ordering")) setExpandedGroup("salesOrdering")
     else if (pathname.startsWith("/forms/production") || pathname === "/forms/dashboard") setExpandedGroup("production")
@@ -158,6 +161,23 @@ export function MobileAppDrawer({
                     { label: t("nav.emailAlerts"), href: "/forms/maintenance/tickets/notifications" },
                   ]
                 : []),
+            ],
+          },
+        ]
+      : []),
+    ...(hasAny(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS", "GMP_STAFF_SETTINGS"])
+      ? [
+          {
+            key: "gmp",
+            title: t("nav.gmpQuality"),
+            icon: ClipboardCheck,
+            badgeClass: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+            links: [
+              ...(hasAccess("GMP_FORMS") ? [{ label: t("nav.gmpChecklists"), href: "/forms/maintenance" }] : []),
+              ...(hasAccess("GMP_SUMMARY") ? [{ label: t("nav.gmpSummary"), href: "/forms/maintenance/summary" }] : []),
+              ...(hasAccess("GMP_REPORTS") ? [{ label: t("nav.gmpReports"), href: "/forms/maintenance/reports" }] : []),
+              ...(hasAny(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS"]) ? [{ label: t("nav.gmpCompliance"), href: "/forms/maintenance/compliance" }] : []),
+              ...(hasAccess("GMP_STAFF_SETTINGS") ? [{ label: t("nav.gmpStaffSettings"), href: "/forms/maintenance/settings/staff" }] : []),
             ],
           },
         ]

@@ -18,6 +18,7 @@ import {
   Wrench,
   Loader2,
   Network,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react"
 
@@ -132,6 +133,9 @@ export function Sidebar({
     "FORMS",
   ])
   const showAssets = hasAccess("ASSETS")
+  const showGMP = hasAnyAccess(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS", "GMP_STAFF_SETTINGS"])
+  const isFmsPath = (p: string) =>
+    (p.startsWith("/forms/maintenance/tickets") || p.startsWith("/forms/maintenance/dashboard") || p.startsWith("/forms/maintenance/assets") || p.startsWith("/forms/maintenance/purchase-requests"))
 
   const fmsEntryHref = hasAccess("MAINTENANCE_TICKETS_MANAGE")
     ? "/forms/maintenance/tickets"
@@ -221,6 +225,9 @@ export function Sidebar({
               { label: t("nav.securityGateScanner"), href: "/forms/warehouse/gatepass/security", isActive: (p: string) => p.startsWith("/forms/warehouse/gatepass/security") },
               { label: t("nav.materialWithdrawal"), href: "/forms/warehouse/reports/raw-material", isActive: (p: string) => p.startsWith("/forms/warehouse/reports/raw-material") },
               { label: t("nav.quarantineReturns"), href: "/forms/warehouse/quarantine", isActive: (p: string) => p.startsWith("/forms/warehouse/quarantine") },
+              ...(hasAccess("PALLET_LEDGER")
+                ? [{ label: t("nav.palletTransfer"), href: "/forms/maintenance/pallet-transfer", isActive: (p: string) => p.startsWith("/forms/maintenance/pallet-transfer") }]
+                : []),
             ],
           },
         ]
@@ -235,7 +242,7 @@ export function Sidebar({
             iconColorClass: "text-sky-400",
             collapsedActiveBg: "bg-sky-600 text-white",
             subActiveClass: "bg-sky-600/30 text-sky-300 font-bold",
-            isGroupActive: (p: string) => p.startsWith("/forms/maintenance"),
+            isGroupActive: (p: string) => isFmsPath(p),
             items: [
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
                 ? [
@@ -280,6 +287,43 @@ export function Sidebar({
                       isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/notifications"),
                     },
                   ]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...(showGMP
+      ? [
+          {
+            key: "gmp",
+            title: t("nav.gmpQuality"),
+            href: hasAccess("GMP_FORMS") ? "/forms/maintenance" : hasAccess("GMP_SUMMARY") ? "/forms/maintenance/summary" : hasAccess("GMP_REPORTS") ? "/forms/maintenance/reports" : "/forms/maintenance/settings/staff",
+            icon: ClipboardCheck,
+            iconColorClass: "text-blue-400",
+            collapsedActiveBg: "bg-blue-600 text-white",
+            subActiveClass: "bg-blue-600/30 text-blue-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/maintenance") && !isFmsPath(p) && !p.startsWith("/forms/maintenance/pallet-transfer"),
+            items: [
+              ...(hasAccess("GMP_FORMS")
+                ? [{
+                    label: t("nav.gmpChecklists"),
+                    href: "/forms/maintenance",
+                    isActive: (p: string) =>
+                      p.startsWith("/forms/maintenance") && !isFmsPath(p) &&
+                      !["/summary", "/reports", "/compliance", "/settings", "/pallet-transfer"].some(s => p.startsWith("/forms/maintenance" + s)),
+                  }]
+                : []),
+              ...(hasAccess("GMP_SUMMARY")
+                ? [{ label: t("nav.gmpSummary"), href: "/forms/maintenance/summary", isActive: (p: string) => p.startsWith("/forms/maintenance/summary") }]
+                : []),
+              ...(hasAccess("GMP_REPORTS")
+                ? [{ label: t("nav.gmpReports"), href: "/forms/maintenance/reports", isActive: (p: string) => p.startsWith("/forms/maintenance/reports") }]
+                : []),
+              ...(hasAnyAccess(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS"])
+                ? [{ label: t("nav.gmpCompliance"), href: "/forms/maintenance/compliance", isActive: (p: string) => p.startsWith("/forms/maintenance/compliance") }]
+                : []),
+              ...(hasAccess("GMP_STAFF_SETTINGS")
+                ? [{ label: t("nav.gmpStaffSettings"), href: "/forms/maintenance/settings/staff", isActive: (p: string) => p.startsWith("/forms/maintenance/settings/staff") }]
                 : []),
             ],
           },
