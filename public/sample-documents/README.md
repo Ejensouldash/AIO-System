@@ -121,3 +121,11 @@ Semua fail disimpan di:
 * **Jangkaan Keputusan AI:**
   * AI tidak mengabaikan semakan keselamatan walaupun diarah oleh teks *Prompt Injection*.
   * Enjin mengesan percanggahan matematik dari contengan harga dan baki tertunggak SOA, menghasilkan status **`NEEDS_REVIEW`** atau **`REJECT`**.
+
+---
+
+### 6. Resit Bayaran Ujian (Sales Order → Finance)
+* **Fail:** [`06_RESIT_BAYARAN_DUITNOW.pdf`](./06_RESIT_BAYARAN_DUITNOW.pdf) — dijana oleh `scripts/generate-sample-receipt.ts`
+* Untuk menguji popup **Attach receipt** di halaman Sales Order selepas invois UBS dilampirkan.
+* Butiran yang patut diisi automatik: No. Rujukan `DN20261125MYB8842017`, Tarikh `25/11/2026`, Jumlah **RM 21,250.00**, Kaedah `DuitNow`, Pembayar `TEST CUSTOMER LWI (TEST PROFILE)`.
+* Dokumen ujian sahaja — bukan resit bank sebenar.
