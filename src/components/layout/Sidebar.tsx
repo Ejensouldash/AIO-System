@@ -19,6 +19,7 @@ import {
   Loader2,
   Network,
   ClipboardCheck,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react"
 
@@ -133,6 +134,12 @@ export function Sidebar({
     "FORMS",
   ])
   const showAssets = hasAccess("ASSETS")
+  const showBD = hasAnyAccess(["BD_DASHBOARD", "BD_CUSTOMERS_FILING", "BD_PO_SUBMIT", "BD_ORDER_TRACKING", "BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+  const bdDash = hasAnyAccess(["BD_DASHBOARD", "BD_ADMIN_CHECK", "BD_PO_SUBMIT", "BD_ORDER_TRACKING"])
+  const bdTrack = hasAnyAccess(["BD_ORDER_TRACKING", "BD_PO_SUBMIT", "BD_ADMIN_CHECK", "BD_EXPEDITE_SOD"])
+  const bdExp = hasAnyAccess(["BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+  const bdCust = hasAnyAccess(["BD_CUSTOMERS_FILING", "BD_ADMIN_CHECK"])
+  const bdSubmit = hasAnyAccess(["BD_PO_SUBMIT", "BD_ADMIN_CHECK"])
   const showGMP = hasAnyAccess(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS", "GMP_STAFF_SETTINGS"])
   const isFmsPath = (p: string) =>
     (p.startsWith("/forms/maintenance/tickets") || p.startsWith("/forms/maintenance/dashboard") || p.startsWith("/forms/maintenance/assets") || p.startsWith("/forms/maintenance/purchase-requests"))
@@ -146,6 +153,27 @@ export function Sidebar({
     : "/forms/maintenance/tickets/service-requests"
 
   const sections: AccordionSection[] = [
+    ...(showBD
+      ? [
+          {
+            key: "bd",
+            title: t("nav.businessDevelopment"),
+            href: bdDash ? "/business-development" : bdTrack ? "/business-development/tracking" : bdExp ? "/business-development/expedite" : "/business-development/customers",
+            icon: Briefcase,
+            iconColorClass: "text-teal-400",
+            collapsedActiveBg: "bg-teal-600 text-white",
+            subActiveClass: "bg-teal-600/30 text-teal-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/business-development"),
+            items: [
+              ...(bdDash ? [{ label: t("nav.bdDashboard"), href: "/business-development", isActive: (p: string) => p === "/business-development" }] : []),
+              ...(bdSubmit ? [{ label: t("nav.bdSubmitPo"), href: "/business-development/submit-po", isActive: (p: string) => p.startsWith("/business-development/submit-po") }] : []),
+              ...(bdTrack ? [{ label: t("nav.bdTracking"), href: "/business-development/tracking", isActive: (p: string) => p.startsWith("/business-development/tracking") }] : []),
+              ...(bdExp ? [{ label: t("nav.bdExpedite"), href: "/business-development/expedite", isActive: (p: string) => p.startsWith("/business-development/expedite") }] : []),
+              ...(bdCust ? [{ label: t("nav.bdCustomers"), href: "/business-development/customers", isActive: (p: string) => p.startsWith("/business-development/customers") }] : []),
+            ],
+          },
+        ]
+      : []),
     ...(showSOD
       ? [
           {

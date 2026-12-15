@@ -25,6 +25,7 @@ import {
   LayoutDashboard,
   Network,
   ClipboardCheck,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react"
 
@@ -66,7 +67,8 @@ export function MobileAppDrawer({
   useEffect(() => {
     if (!isOpen) return
     const isFms = ["tickets", "dashboard", "assets", "purchase-requests"].some(s => pathname.startsWith(`/forms/maintenance/${s}`))
-    if (pathname.startsWith("/forms/maintenance") && !isFms) setExpandedGroup("gmp")
+    if (pathname.startsWith("/business-development")) setExpandedGroup("bd")
+    else if (pathname.startsWith("/forms/maintenance") && !isFms) setExpandedGroup("gmp")
     else if (pathname.startsWith("/forms/maintenance")) setExpandedGroup("fms")
     else if (pathname.startsWith("/dashboard/assets")) setExpandedGroup("assets")
     else if (pathname.startsWith("/forms/sales-ordering")) setExpandedGroup("salesOrdering")
@@ -137,6 +139,23 @@ export function MobileAppDrawer({
   ]
 
   const groups: DrawerGroup[] = [
+    ...(hasAny(["BD_DASHBOARD", "BD_CUSTOMERS_FILING", "BD_PO_SUBMIT", "BD_ORDER_TRACKING", "BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+      ? [
+          {
+            key: "bd",
+            title: t("nav.businessDevelopment"),
+            icon: Briefcase,
+            badgeClass: "bg-teal-500/20 text-teal-300 border-teal-500/30",
+            links: [
+              ...(hasAny(["BD_DASHBOARD", "BD_ADMIN_CHECK", "BD_PO_SUBMIT", "BD_ORDER_TRACKING"]) ? [{ label: t("nav.bdDashboard"), href: "/business-development" }] : []),
+              ...(hasAny(["BD_PO_SUBMIT", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdSubmitPo"), href: "/business-development/submit-po" }] : []),
+              ...(hasAny(["BD_ORDER_TRACKING", "BD_PO_SUBMIT", "BD_ADMIN_CHECK", "BD_EXPEDITE_SOD"]) ? [{ label: t("nav.bdTracking"), href: "/business-development/tracking" }] : []),
+              ...(hasAny(["BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdExpedite"), href: "/business-development/expedite" }] : []),
+              ...(hasAny(["BD_CUSTOMERS_FILING", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdCustomers"), href: "/business-development/customers" }] : []),
+            ],
+          },
+        ]
+      : []),
     ...(hasAny(["MAINTENANCE_TICKETS_MANAGE", "MAINTENANCE_DASHBOARD", "MAINTENANCE_ASSETS", "MAINTENANCE_TECHNICIAN", "FORMS"])
       ? [
           {

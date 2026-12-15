@@ -41,6 +41,16 @@ export default async function IntakeDetailPage({ params }: { params: Promise<{ i
               {pick("LOG No.", "No. LOG")} {intake.logNo}
             </p>
           )}
+          {intake.source === "BD" && (
+            <p className="mt-2 ml-2 inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-0.5 text-xs font-black text-teal-800">
+              {pick("Submitted by BD", "Dihantar oleh BD")}
+            </p>
+          )}
+          {intake.submissionNote && (
+            <p className="mt-2 max-w-2xl rounded-lg border border-teal-100 bg-teal-50/60 px-3 py-2 text-sm text-teal-900">
+              <b>{pick("BD note:", "Nota BD:")}</b> {intake.submissionNote}
+            </p>
+          )}
           <h2 className="mt-2 text-2xl font-black text-slate-950">{intake.fileName}</h2>
           <p className="mt-1 text-sm text-slate-500">
             {pick("Status:", "Status:")} {tStatus(intake.status)} · {pick("R2 private object", "Objek peribadi R2")}

@@ -134,6 +134,7 @@ export async function createDistributionOrder(data: DOData) {
           distributionDate: new Date(data.distributionDate),
           destination: data.destination,
           customerId: data.customerId || null,
+          salesOrderId: data.soId || null,
           totalAmount: data.totalAmount !== undefined && data.totalAmount !== null
             ? data.totalAmount
             : Math.round(calculatedDoTotal * 100) / 100,

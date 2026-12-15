@@ -157,6 +157,11 @@ model User {
   // GMP & Quality
   maintenanceDrafts      MaintenanceFormDraft[]  @relation("MaintenanceDraftOwner")
   retentionSampleRecords     RetentionSampleRecord[] @relation("RetentionSamplePreparer")
+
+  // Business Development
+  bdDocuments          BdCustomerDocument[] @relation("BdDocumentUploader")
+  bdExpediteRequests   BdExpediteRequest[]  @relation("BdExpediteRequester")
+  bdExpediteDecisions  BdExpediteRequest[]  @relation("BdExpediteDecider")
 }
 
 model Branch {
@@ -412,8 +417,10 @@ model DistributionOrder {
   sponsorshipDetails   String?
   distributionMethod   String
   customerId           String?
+  salesOrderId         String?
   totalAmount          Decimal?                    @db.Decimal(14, 2)
   items                DOLineItem[]
+  salesOrder           SalesOrder?                 @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
   createdBy            User                        @relation("DOCreator", fields: [createdById], references: [id])
   customer             Customer?                   @relation(fields: [customerId], references: [id], onDelete: SetNull)
   returns              GoodsReturnNote[]
@@ -424,6 +431,7 @@ model DistributionOrder {
   physicalPalletEvents PhysicalPalletEvent[]
 
   @@index([status, distributionDate])
+  @@index([salesOrderId])
 }
 
 model DistributionTrackingEvent {
@@ -834,6 +842,7 @@ model Customer {
   registrations      CustomerRegistration[]
   skuPrices          CustomerSkuPrice[]
   distributionOrders DistributionOrder[]
+  bdDocuments        BdCustomerDocument[]
 
   @@index([sageCustomerId])
   @@index([legalName])
@@ -927,6 +936,8 @@ model SalesDocumentIntake {
   aiProcessedAt     DateTime?
   errorMessage      String?   @db.Text
   matchedCustomerId String?
+  source            String    @default("SOD") // SOD (PO Upload) | BD (Business Development Submit PO)
+  submissionNote    String?   @db.Text
   uploadedById      String
   reviewedById      String?
   reviewedAt        DateTime?
@@ -942,6 +953,7 @@ model SalesDocumentIntake {
   @@index([status, createdAt])
   @@index([matchedCustomerId])
   @@index([fileHash])
+  @@index([uploadedById, createdAt])
 }
 
 model SalesOrder {
@@ -988,6 +1000,8 @@ model SalesOrder {
   createdBy       User                   @relation("SalesOrderCreator", fields: [createdById], references: [id])
   items           SalesOrderLineItem[]
   attachments     SalesOrderAttachment[]
+  deliveryOrders  DistributionOrder[]
+  expediteRequests BdExpediteRequest[]
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -2572,4 +2586,55 @@ model SecurityVehicleHygiene {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// Business Development
+// ============================================================
+
+model BdCustomerDocument {
+  id             String    @id @default(uuid())
+  customerId     String
+  category       String    @default("OTHER") // REGISTRATION | PERSONAL_DATA_SSM | BANK_HEADER | PAYMENT_TERMS | PURCHASE_ORDER | QUOTATION | TTA | OTHER
+  title          String
+  documentNumber String?
+  documentDate   DateTime? @db.Date
+  fileName       String
+  r2ObjectKey    String    @unique
+  mimeType       String    @default("application/pdf")
+  fileSize       Int       @default(0)
+  remarks        String?   @db.Text
+  uploadedById   String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  uploadedBy User     @relation("BdDocumentUploader", fields: [uploadedById], references: [id])
+
+  @@index([customerId, category])
+  @@index([createdAt])
+}
+
+model BdExpediteRequest {
+  id            String    @id @default(uuid())
+  referenceNo   String    @unique // EXP-2026-00001
+  salesOrderId  String
+  neededBy      DateTime? @db.Date
+  urgencyNote   String    @db.Text
+  status        String    @default("PENDING") // PENDING | APPROVED | QC_HOLD | PAYMENT_HOLD | CANCELLED
+  decisionNote  String?   @db.Text
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  salesOrder  SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  requestedBy User       @relation("BdExpediteRequester", fields: [requestedById], references: [id])
+  decidedBy   User?      @relation("BdExpediteDecider", fields: [decidedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([salesOrderId])
+  @@index([requestedById])
 }

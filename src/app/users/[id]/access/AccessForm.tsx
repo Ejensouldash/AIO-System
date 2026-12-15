@@ -71,6 +71,21 @@ const MODULE_CATEGORIES: CategoryDef[] = [
     ],
   },
   {
+    id: "BUSINESS_DEVELOPMENT",
+    name: "Business Development",
+    icon: Briefcase,
+    iconClass: "bg-teal-50 text-teal-600 border-teal-100",
+    modules: [
+      { id: "BD_DASHBOARD", name: "BD Dashboard", description: "View own PO pipeline and sales figures.", icon: LayoutDashboard },
+      { id: "BD_PO_SUBMIT", name: "BD Submit PO", description: "Submit customer POs; they get a LOG number and go to PO-SOA Check.", icon: FileCheck },
+      { id: "BD_ORDER_TRACKING", name: "BD PO & SO Tracking", description: "Track LOG → PSC → SO → Invoice → Payment → DO for own POs.", icon: Workflow },
+      { id: "BD_EXPEDITE_REQUEST", name: "BD Expedite Request", description: "Ask SOD to expedite delivery of an urgent Sales Order.", icon: Truck },
+      { id: "BD_EXPEDITE_SOD", name: "SOD Expedite Decision", description: "Approve or put on QC / Payment hold the expedite requests from BD.", icon: ShieldCheck },
+      { id: "BD_CUSTOMERS_FILING", name: "BD Customer Filing", description: "Keep customer folders: registration, SSM, bank header, payment terms, quotations.", icon: Briefcase },
+      { id: "BD_ADMIN_CHECK", name: "BD Admin / HOD", description: "See every BD submission and all BD pages.", icon: Crown },
+    ],
+  },
+  {
     id: "GMP_QUALITY",
     name: "GMP & Quality",
     icon: ClipboardCheck,

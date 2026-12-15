@@ -6,8 +6,9 @@ import { prisma } from "@/lib/prisma"
  *  POL = PO Upload LOG number
  *  PSC = PO-SOA Check case number
  *  SO  = Sales Order number
+ *  EXP = BD expedite delivery request
  */
-export type SequencePrefix = "POL" | "PSC" | "SO"
+export type SequencePrefix = "POL" | "PSC" | "SO" | "EXP"
 
 type Db = PrismaClient | Prisma.TransactionClient
 
