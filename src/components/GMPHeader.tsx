@@ -17,7 +17,7 @@ export function GMPHeader({
         <tbody>
           <tr>
             <td className="border-2 border-black p-4 text-center w-[20%]">
-              <img src="/assets/BubblesO2_Logo.png" alt="BubblesO2 Logo" className="h-12 mx-auto object-contain" />
+              <img src="/assets/LWI_Logo.png" alt="LWI BLUE Logo" className="h-12 mx-auto object-contain" />
             </td>
             <td className="border-2 border-black p-2 text-center font-bold w-[30%]">
               Document Type: Level 4<br />SUPPORTING DOCUMENTATION

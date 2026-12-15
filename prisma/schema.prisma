@@ -145,6 +145,7 @@ model User {
   uploadedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentUploader")
   reviewedSalesDocs  SalesDocumentIntake[] @relation("SalesDocumentReviewer")
   createdSalesOrders SalesOrder[]          @relation("SalesOrderCreator")
+  salesOrderAttachments SalesOrderAttachment[] @relation("SalesOrderAttachmentUploader")
 
   // Assets & Facilities Maintenance (FMS) relations
   assetAssignments               AssetAssignment[]
@@ -152,6 +153,15 @@ model User {
   createdMaintenanceTickets      MaintenanceTicket[] @relation("MaintenanceTicketCreator")
   acknowledgedMaintenanceTickets MaintenanceTicket[] @relation("MaintenanceTicketAcknowledger")
   closedMaintenanceTickets       MaintenanceTicket[] @relation("MaintenanceTicketCloser")
+
+  // GMP & Quality
+  maintenanceDrafts      MaintenanceFormDraft[]  @relation("MaintenanceDraftOwner")
+  retentionSampleRecords     RetentionSampleRecord[] @relation("RetentionSamplePreparer")
+
+  // Business Development
+  bdDocuments          BdCustomerDocument[] @relation("BdDocumentUploader")
+  bdExpediteRequests   BdExpediteRequest[]  @relation("BdExpediteRequester")
+  bdExpediteDecisions  BdExpediteRequest[]  @relation("BdExpediteDecider")
 }
 
 model Branch {
@@ -407,8 +417,10 @@ model DistributionOrder {
   sponsorshipDetails   String?
   distributionMethod   String
   customerId           String?
+  salesOrderId         String?
   totalAmount          Decimal?                    @db.Decimal(14, 2)
   items                DOLineItem[]
+  salesOrder           SalesOrder?                 @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
   createdBy            User                        @relation("DOCreator", fields: [createdById], references: [id])
   customer             Customer?                   @relation(fields: [customerId], references: [id], onDelete: SetNull)
   returns              GoodsReturnNote[]
@@ -419,6 +431,7 @@ model DistributionOrder {
   physicalPalletEvents PhysicalPalletEvent[]
 
   @@index([status, distributionDate])
+  @@index([salesOrderId])
 }
 
 model DistributionTrackingEvent {
@@ -829,6 +842,7 @@ model Customer {
   registrations      CustomerRegistration[]
   skuPrices          CustomerSkuPrice[]
   distributionOrders DistributionOrder[]
+  bdDocuments        BdCustomerDocument[]
 
   @@index([sageCustomerId])
   @@index([legalName])
@@ -908,6 +922,7 @@ model CustomerAddress {
 
 model SalesDocumentIntake {
   id                String    @id @default(uuid())
+  logNo             String?   @unique // Running number, e.g. POL-2026-00001
   fileName          String
   r2ObjectKey       String    @unique
   mimeType          String
@@ -921,6 +936,8 @@ model SalesDocumentIntake {
   aiProcessedAt     DateTime?
   errorMessage      String?   @db.Text
   matchedCustomerId String?
+  source            String    @default("SOD") // SOD (PO Upload) | BD (Business Development Submit PO)
+  submissionNote    String?   @db.Text
   uploadedById      String
   reviewedById      String?
   reviewedAt        DateTime?
@@ -931,10 +948,12 @@ model SalesDocumentIntake {
   uploadedBy      User        @relation("SalesDocumentUploader", fields: [uploadedById], references: [id])
   reviewedBy      User?       @relation("SalesDocumentReviewer", fields: [reviewedById], references: [id])
   salesOrder      SalesOrder?
+  creditCheckCase CreditCheckCase?
 
   @@index([status, createdAt])
   @@index([matchedCustomerId])
   @@index([fileHash])
+  @@index([uploadedById, createdAt])
 }
 
 model SalesOrder {
@@ -963,13 +982,26 @@ model SalesOrder {
   orderRemarks            String?   @db.Text
   createdById             String
   submittedToWarehouseAt  DateTime?
+  creditCheckCaseId       String?   @unique
+  // Finance workflow: AWAITING_INVOICE -> (COD) AWAITING_PAYMENT -> SUBMITTED_TO_WAREHOUSE
+  paymentRequired         Boolean   @default(true) // COD / cash customers must pay before dispatch
+  paymentStatus           String    @default("UNPAID") // UNPAID, PARTIAL, PAID
+  paidTotal               Decimal   @default(0) @db.Decimal(14, 2)
+  invoiceNo               String?
+  invoicedAt              DateTime?
+  paidAt                  DateTime?
+  financeNotifiedAt       DateTime?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
-  customer       Customer             @relation(fields: [customerId], references: [id])
-  sourceDocument SalesDocumentIntake? @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
-  createdBy      User                 @relation("SalesOrderCreator", fields: [createdById], references: [id])
-  items          SalesOrderLineItem[]
+  customer        Customer               @relation(fields: [customerId], references: [id])
+  sourceDocument  SalesDocumentIntake?   @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  creditCheckCase CreditCheckCase?       @relation(fields: [creditCheckCaseId], references: [id], onDelete: SetNull)
+  createdBy       User                   @relation("SalesOrderCreator", fields: [createdById], references: [id])
+  items           SalesOrderLineItem[]
+  attachments     SalesOrderAttachment[]
+  deliveryOrders  DistributionOrder[]
+  expediteRequests BdExpediteRequest[]
 
   @@index([customerId, createdAt])
   @@index([status, createdAt])
@@ -1002,6 +1034,8 @@ model SalesOrderLineItem {
 
 model CreditCheckCase {
   id                  String    @id @default(uuid())
+  caseNo              String?   @unique // Running number, e.g. PSC-2026-00001
+  intakeId            String?   @unique
   poFileName          String
   poR2ObjectKey       String    @unique
   soaFileName         String
@@ -1025,8 +1059,51 @@ model CreditCheckCase {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
+  intake     SalesDocumentIntake? @relation(fields: [intakeId], references: [id], onDelete: SetNull)
+  salesOrder SalesOrder?
+
   @@index([status, createdAt])
   @@index([recommendation, createdAt])
+}
+
+// Invoice (from UBS) and customer payment receipts attached to a Sales Order.
+model SalesOrderAttachment {
+  id            String    @id @default(uuid())
+  salesOrderId  String
+  kind          String // INVOICE, RECEIPT
+  fileName      String
+  r2ObjectKey   String    @unique
+  mimeType      String
+  fileSize      Int
+  fileHash      String?
+  // Invoice fields
+  invoiceNo     String?
+  invoiceDate   DateTime? @db.Date
+  // Receipt / payment fields
+  paymentRef    String?
+  paymentDate   DateTime? @db.Date
+  payerName     String?
+  bankName      String?
+  paymentMethod String?
+  amount        Decimal?  @db.Decimal(14, 2)
+  extractedData Json?
+  remarks       String?   @db.Text
+  uploadedById  String
+  createdAt     DateTime  @default(now())
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  uploadedBy User       @relation("SalesOrderAttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([salesOrderId, kind])
+  @@index([paymentRef])
+  @@index([fileHash])
+}
+
+// Yearly running-number counters (key e.g. "POL-2026").
+model DocumentSequence {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1603,4 +1680,961 @@ model MaintenancePurchaseRequestLog {
   createdAt DateTime                   @default(now())
 
   @@index([prId])
+}
+
+// ============================================================
+// GMP & Quality (ported from the previous system)
+// ============================================================
+
+model GmpStaffMember {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  initial   String?  // Optional 2-3 char code for matrix reports (e.g., SFQ, TFK)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model MaintenanceCIP {
+  id                  String    @id @default(uuid())
+  date                DateTime
+  equipment           String
+  productionLine      String
+  cleaningStartTime   String
+  cleaningEndTime     String
+  checklist           Json      // [{ no, activity, done, remarks }]
+  parameters          Json      // { chemicalNames, chemicalConcentrations, waterTemperatures, circulationTimes }
+  qcVerification      Json      // [{ no, inspection, criteria, actualResult, status }]
+  overallQcResult     String?   // "PASS" | "FAIL" | null
+  cleanedBy           String
+  cleanedSignature    String?
+  cleanedDate         DateTime?
+  checkedBy           String?
+  checkedSignature    String?
+  checkedDate         DateTime?
+  qcVerifiedBy        String?
+  qcVerifiedSignature String?
+  qcVerifiedDate      DateTime?
+  verifiedBy          String?   // Approved By (QA/QC)
+  verifiedSignature   String?   // Approved By (QA/QC) signature
+  verifiedAt          DateTime? // Approved By (QA/QC) date
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([date])
+}
+
+model MaintenanceChemical {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  chemicalCode       String
+  timeTaken          String
+  takenBy            String
+  performedSignature String?
+  timeReturn         String?
+  returnBy           String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceCleaning {
+  id      String   @id @default(uuid())
+  date    DateTime
+  shift   String // AM (Sesi Pagi) | PM (Sesi Petang)
+  section String // meeting-changing | filtration-uv | labelling | raw-material | packing | machine-3in1 | finishing | blower-buffer | auto-scrambler
+  line    String? // Line 1 | Line 2 (null for meeting-changing and filtration-uv)
+
+  // Cleaner type & quantity
+  floorCleaner    String?
+  platformCleaner String?
+  trashCleaner    String?
+  mirrorCleaner   String?
+  ceilingCleaner  String?
+  machineCleaner  String?
+  shutterCleaner  String?
+
+  // Checklist values
+  floorOk    Boolean @default(false)
+  platformOk Boolean @default(false)
+  trashOk    Boolean @default(false)
+  mirrorOk   Boolean @default(false)
+  ceilingOk  Boolean @default(false)
+  machineOk  Boolean @default(false)
+  shutterOk  Boolean @default(false)
+
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceDQIP {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  entries            Json // { cap1881, emptyBottle425, emptyBottle800, filledBottle425, filledBottle800, taste, smell, particle }
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceEquipmentRecord {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  activities         Json
+  checkedBy          String   @default("")
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+
+  // 800ML Morning Shift
+  checkedBy800M      String?
+  signature800M      String?
+  verifiedBy800M     String?
+  verifiedSig800M    String?
+
+  // 800ML Night Shift
+  checkedBy800N      String?
+  signature800N      String?
+  verifiedBy800N     String?
+  verifiedSig800N    String?
+
+  // 425ML Morning Shift
+  checkedBy425M      String?
+  signature425M      String?
+  verifiedBy425M     String?
+  verifiedSig425M    String?
+
+  // 425ML Night Shift
+  checkedBy425N      String?
+  signature425N      String?
+  verifiedBy425N     String?
+  verifiedSig425N    String?
+
+  remarks            String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFPIR {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  rows               Json // [{ line, sku, time, weightKg, boxSealing, batchNumber, pallet }]
+  remarks            String?
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFiltrationBackwash {
+  id   String   @id @default(uuid())
+  date DateTime
+
+  quartzStart String?
+  quartzStop  String?
+
+  carbonStart String?
+  carbonStop  String?
+
+  membraneStart String?
+  membraneStop  String?
+
+  doneBy             String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFinishedGoods {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  qtyDamage425x24    Int      @default(0)
+  qtyDamage425x6     Int      @default(0)
+  qtyDamage800x12    Int      @default(0)
+  qtyDamage800x20    Int      @default(0)
+  actionTaken        String?
+  performedBy        String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  remarks            String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFlyTrapDaily {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  station1           Boolean  @default(false)
+  station2           Boolean  @default(false)
+  station3           Boolean  @default(false)
+  station4           Boolean  @default(false)
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFoodHandler {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  employeeName       String
+  hairnet            Boolean  @default(false)
+  facemask           Boolean  @default(false)
+  cleanUniform       Boolean  @default(false)
+  shoes              Boolean  @default(false)
+  glove              Boolean  @default(false)
+  fingernails        Boolean  @default(false)
+  noJewellery        Boolean  @default(false)
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceFormDraft {
+  id        String   @id @default(uuid())
+  formType  String // route slug, e.g. "qcdr", "dqip", "cleaning:packing"
+  userId    String
+  payload   Json // snapshot of the form state, signatures excluded
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation("MaintenanceDraftOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([formType, userId])
+  @@index([userId])
+}
+
+model MaintenanceHazardProcessControl {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  shift              String   // "DAY" or "NIGHT"
+  rows               Json
+  remarks            String?
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  isLocked           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([date, shift])
+  @@index([date])
+}
+
+model MaintenanceLighting {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  coverageArea       String
+  results            String
+  action             String?
+  performedBy        String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceMonitoringEquipment {
+  id                  String    @id @default(uuid())
+  date                DateTime
+  line                String    // "LINE 1 (800ML)" | "LINE 2 (425ML)"
+  shift               String    // "AM" | "PM"
+  inspectionTime      String
+
+  // 13 Equipment statuses: "GOOD" (√) | "NOT_GOOD" (X)
+  autoScrambler       String    @default("GOOD")
+  threeInOne          String    @default("GOOD")
+  blower              String    @default("GOOD")
+  labeling            String    @default("GOOD")
+  printer             String    @default("GOOD")
+  weighing            String    @default("GOOD")
+  sealer              String    @default("GOOD")
+  roboticArm          String    @default("GOOD")
+  wrapping            String    @default("GOOD")
+  airCompressor       String    @default("GOOD")
+  rawWaterTankPump    String    @default("GOOD")
+  rawTank             String    @default("GOOD")
+  filteredTank        String    @default("GOOD")
+
+  remarks             String?   @db.Text
+
+  checkedBy           String
+  performedSignature  String?   @db.Text
+  verifiedBy          String?
+  verifiedSignature   String?   @db.Text
+  verifiedAt          DateTime?
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([date, line, shift])
+  @@index([date, line])
+}
+
+model MaintenancePestControlDaily {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  station1           Boolean  @default(false)
+  station2           Boolean  @default(false)
+  station3           Boolean  @default(false)
+  station4           Boolean  @default(false)
+  station5           Boolean  @default(false)
+  station6           Boolean  @default(false)
+  station7           Boolean  @default(false)
+  station8           Boolean  @default(false)
+  station9           Boolean  @default(false)
+  station10          Boolean  @default(false)
+  station11          Boolean  @default(false)
+  station12          Boolean  @default(false)
+  station13          Boolean  @default(false)
+  station14          Boolean  @default(false)
+  station15          Boolean  @default(false)
+  station16          Boolean  @default(false)
+  station17          Boolean  @default(false)
+  station18          Boolean  @default(false)
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenancePestControlSchedule {
+  id                 String   @id @default(uuid())
+  date               DateTime // Date of Service
+  companyName        String
+  servicedBy         String
+  verifiedBy         String?
+  remark             String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenancePreventiveInspection {
+  id   String   @id @default(uuid())
+  date DateTime
+  time String
+
+  autoScrambler  Boolean @default(false)
+  threeInOne     Boolean @default(false)
+  blower         Boolean @default(false)
+  label          Boolean @default(false)
+  printer        Boolean @default(false)
+  steamGenerator Boolean @default(false)
+  weighing       Boolean @default(false)
+  sealer         Boolean @default(false)
+  roboticArm     Boolean @default(false)
+  wrapping       Boolean @default(false)
+  sandFilter     Boolean @default(false)
+  carbonFilter   Boolean @default(false)
+  hollowMembrane Boolean @default(false)
+  uvMachine      Boolean @default(false)
+  airCompressor  Boolean @default(false)
+  rawWaterPump   Boolean @default(false)
+  rawTank        Boolean @default(false)
+  filteredTank   Boolean @default(false)
+  well           Boolean @default(false)
+
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenancePreventiveRecord {
+  id   String   @id @default(uuid())
+  date DateTime
+  line String
+
+  autoScrambler  Boolean @default(false)
+  threeInOne     Boolean @default(false)
+  blower         Boolean @default(false)
+  label          Boolean @default(false)
+  laserPrinting  Boolean @default(false)
+  weighing       Boolean @default(false)
+  sealer         Boolean @default(false)
+  roboticArm     Boolean @default(false)
+  wrapping       Boolean @default(false)
+  sandFilter     Boolean @default(false)
+  carbonFilter   Boolean @default(false)
+  hollowMembrane Boolean @default(false)
+  uvMachine      Boolean @default(false)
+  airCompressor  Boolean @default(false)
+  rawWaterPump   Boolean @default(false)
+  rawTank        Boolean @default(false)
+  filteredTank   Boolean @default(false)
+
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceQCDR {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  rows               Json // [{ description, results, conclusion, correctiveAction }]
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceSEF {
+  id                 String    @id @default(uuid())
+  date               DateTime
+  batches            Json      // Array of batch records and sample evaluations
+  remarks            String?
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([date])
+}
+
+model MaintenanceWQTR {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  rows               Json // [{ time, phUnfiltered, phFiltered, tdsUnfiltered, tdsFiltered, turbidity, colour }]
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceWasteDisposal {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  line               String?  @default("800ML")
+  inspectionTime     String
+  feederArea         Boolean  @default(false)
+  labelArea          Boolean  @default(false)
+  fillingArea        Boolean  @default(false)
+  packagingArea      Boolean  @default(false)
+  changingRoom       Boolean  @default(false)
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceWasteManagement {
+  id   String   @id @default(uuid())
+  date DateTime
+  line  String?  @default("800ML")
+  shift String?  @default("Pagi")
+
+  // RECYCLE
+  recyclePlasticBottle String?
+  recycleCap           String?
+  recycleCartonBox     String?
+  recycleLabel         String?
+  recycleOthers        String?
+
+  // DISPOSAL
+  disposalPlasticBottle String?
+  disposalCap           String?
+  disposalCartonBox     String?
+  disposalLabel         String?
+  disposalOthers        String?
+
+  checkedBy          String
+  performedSignature String?
+  verifiedBy         String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductRecall {
+  id             String              @id @default(uuid())
+  recallNo       String?
+  recallDate     DateTime
+  reason         String?             @db.Text
+  remarks        String?             @db.Text
+  preparedById   String?
+  preparedByName String
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  items          ProductRecallItem[]
+
+  @@index([recallDate])
+  @@index([createdAt])
+  @@index([preparedById])
+}
+
+model ProductRecallItem {
+  id          String        @id @default(uuid())
+  recallId    String
+  customer    String
+  sku         String
+  batchNumber String
+  quantity    Int
+  remarks     String?       @db.Text
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  recall      ProductRecall @relation(fields: [recallId], references: [id], onDelete: Cascade)
+
+  @@index([recallId])
+  @@index([customer])
+  @@index([sku])
+  @@index([batchNumber])
+}
+
+model ProductionExternalCalibrationSchedule {
+  id                  String    @id @default(uuid())
+  date                DateTime  @default(now())
+  srNo                Int?
+  instrumentEquipment String
+  thirdParty          String
+  frequency           String
+  tolerance           String?
+  calibrationDueSign  String?
+  calibrationDueDate  DateTime?
+
+  // Sign-off (Prepared by / Approved by)
+  preparedBy          String
+  performedSignature  String?   @db.Text
+  verifiedBy          String?
+  verifiedSignature   String?   @db.Text
+  verifiedAt          DateTime?
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([date])
+  @@index([calibrationDueDate])
+  @@index([createdAt])
+}
+
+model ProductionGlassBreakage {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  areaOfInterest     String
+  causedBy           String
+  nextCourseOfAction String?
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionGlassLog {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  inspectionArea     String
+  conditionOfGlass   String
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionInstrumentMasterList {
+  id                                String    @id @default(uuid())
+  date                              DateTime  @default(now())
+  srNo                              Int?
+  instrumentEquipmentName           String
+  model                             String?
+  location                          String?
+  qualificationStatus               String?
+  operationCalibrationSop           String?
+  historyCard                       String?
+  updateExternalCalibrationSchedule String?
+
+  // Sign-off (Prepared by / Approved by)
+  preparedBy                        String
+  performedSignature                String?   @db.Text
+  verifiedBy                        String?
+  verifiedSignature                 String?   @db.Text
+  verifiedAt                        DateTime?
+
+  createdAt                         DateTime  @default(now())
+  updatedAt                         DateTime  @updatedAt
+
+  @@index([date])
+  @@index([createdAt])
+}
+
+model ProductionLightingFixture {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  cleaningLocation   String
+  activityPerformed  String
+  condition          String // GOOD | NOT_GOOD
+  nextCourseOfAction String?
+  supervisedBy       String
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionPlasticBreakage {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  areaOfInterest     String
+  causedBy           String
+  nextCourseOfAction String?
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionPlasticLog {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  inspectionArea     String
+  conditionOfPlastic String
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionUVMachineChecklist {
+  id                  String   @id @default(uuid())
+  date                DateTime
+
+  // LINE 1 (800ML) - UV Sterilizer Operational Status
+  line1Intensity      String?
+  line1OperatingHours String?
+  line1RunningDays    String?
+  line1Time           String?
+  line1Pic            String?
+  line1Signature      String?  @db.Text
+  line1Remarks        String?
+
+  // LINE 2 (425ML) - UV Machine Status
+  line2MachineStatus  String?  // "Green Light" | "Red Light"
+  line2Time           String?
+  line2Pic            String?
+  line2Signature      String?  @db.Text
+  line2Remarks        String?
+
+  // Verification
+  verifiedBy          String?
+  verifiedSignature   String?  @db.Text
+  verifiedAt          DateTime?
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([date])
+}
+
+model ProductionWaterQualityRO {
+  id                 String   @id @default(uuid())
+  dateTime           DateTime
+  picName            String
+  ph                 String
+  turbidity          String   // "Yes" | "No"
+  colour             String   // "Clear" | "Not Clear"
+  smell              String   // "Okay" | "Not Okay"
+  condBefore         Float?
+  condAfter          Float?
+  condPerformance    Float?   // Computed %: ((Before - After) / Before) * 100
+  uvIntensity        String?
+  uvOperatingHours   String?
+  uvRunningDays      String?
+  remarks            String?
+  performedSignature String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([dateTime])
+}
+
+model ProductionWellFlowrate {
+  id                 String   @id @default(uuid())
+  dateTime           DateTime
+  picName            String
+  well2              String?
+  well3              String?
+  well4              String?
+  well7              String?
+  well8              String?
+  well12             String?
+  remarks            String?
+  performedSignature String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([dateTime])
+}
+
+model ProductionWoodBreakage {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  areaOfInterest     String
+  causedBy           String
+  nextCourseOfAction String?
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductionWoodLog {
+  id                 String   @id @default(uuid())
+  inspectionMonth    String
+  inspectionArea     String
+  conditionOfWood    String
+  remarks            String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ReminderPMOccurrence {
+  id                 String   @id @default(uuid())
+  scheduleId         String
+  dueDate            String
+  equipment          String
+  srs                String?
+  checklist          String[]
+  picIds             String[]
+  completedChecklist String[] @default([])
+  result             String?
+  notes              String?  @db.Text
+  inspectedDate      String?
+  performedSignature String?  @db.Text
+  completedById      String?
+  completedAt        DateTime?
+  verifiedById       String?
+  verifiedSignature  String?  @db.Text
+  verifiedAt         DateTime?
+  schedule           ReminderPMSchedule @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+
+  @@unique([scheduleId, dueDate])
+  @@index([dueDate, completedAt])
+}
+
+model ReminderPMSchedule {
+  id             String   @id @default(uuid())
+  sourceKey      String?  @unique
+  importId       String?
+  sourceRows     Json?
+  equipment      String
+  srs            String?
+  checklist      String[]
+  startDate      String
+  intervalUnit   String
+  intervalCount  Int
+  activationDate String
+  generationFrom String
+  picIds         String[]
+  createdById    String
+  archivedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  occurrences    ReminderPMOccurrence[]
+
+  @@index([archivedAt])
+}
+
+model RetentionSampleRecord {
+  id              String    @id @default(uuid())
+  sampleDateTime  DateTime  // Sampling date & time
+  sku             String    // Selected SKU (e.g. "425", "800", "425 ML X 24", "800 ML X 12")
+  skuLabel        String?   // Snapshot of display label
+  amountSample    Int       // Positive integer quantity (e.g. 12, 24)
+  batchNo         String    // Batch string preserving leading zeros (e.g. "013526-01")
+  preparedById    String    // User who prepared the sample record
+  preparedByName  String    // Snapshot of user display name at creation time
+  remarks         String?   @db.Text
+  
+  // Quality Audit & Lifecycle Control
+  status          String    @default("ACTIVE") // ACTIVE | VOID
+  voidedAt        DateTime?
+  voidedById      String?
+  voidReason      String?   @db.Text
+  
+  editedAt        DateTime?
+  editedById      String?
+  editReason      String?   @db.Text
+  
+  // Signatures & Verification
+  performedSignature String?   @db.Text
+  verifiedBy         String?
+  verifiedSignature  String?   @db.Text
+  verifiedAt         DateTime?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  preparedByUser  User      @relation("RetentionSamplePreparer", fields: [preparedById], references: [id])
+
+  @@index([sampleDateTime])
+  @@index([batchNo])
+  @@index([sku])
+  @@index([preparedById])
+  @@index([status, sampleDateTime])
+}
+
+model SecurityIncomingVehicle {
+  id                 String   @id @default(uuid())
+  date               DateTime
+  vehicleNo          String
+  companyName        String
+  purpose            String // Receive / Deliver
+  product            String // Bottle / Box / Label / Finished Good
+  visualInspection   Boolean  @default(true) // OK(true) / NOT OK(false)
+  reason             String? // If NOT OK
+  furtherAction      String?
+  checkedBy          String
+  verifiedBy         String?
+  performedSignature String?
+  verifiedSignature  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model SecurityVehicleHygiene {
+  id            String   @id @default(uuid())
+  date          DateTime
+  companyName   String
+  vehicleNo     String
+  vehicleType   String
+  driverName    String
+  inspectorName String
+
+  // Checklist (Yes=true, No=false)
+  extClean          Boolean @default(false)
+  intClean          Boolean @default(false)
+  noTrash           Boolean @default(false)
+  seatsClean        Boolean @default(false)
+  floorClean        Boolean @default(false)
+  noOdor            Boolean @default(false)
+  windowsClean      Boolean @default(false)
+  noSpills          Boolean @default(false)
+  wasteBinEmpty     Boolean @default(false)
+  noPests           Boolean @default(false)
+  noChemicals       Boolean @default(false)
+  suitableCondition Boolean @default(false)
+  noHazardous       Boolean @default(false)
+  noIllegal         Boolean @default(false)
+
+  issues           String?
+  correctiveAction String?
+
+  driverSignature    String?
+  inspectorSignature String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// Business Development
+// ============================================================
+
+model BdCustomerDocument {
+  id             String    @id @default(uuid())
+  customerId     String
+  category       String    @default("OTHER") // REGISTRATION | PERSONAL_DATA_SSM | BANK_HEADER | PAYMENT_TERMS | PURCHASE_ORDER | QUOTATION | TTA | OTHER
+  title          String
+  documentNumber String?
+  documentDate   DateTime? @db.Date
+  fileName       String
+  r2ObjectKey    String    @unique
+  mimeType       String    @default("application/pdf")
+  fileSize       Int       @default(0)
+  remarks        String?   @db.Text
+  uploadedById   String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  uploadedBy User     @relation("BdDocumentUploader", fields: [uploadedById], references: [id])
+
+  @@index([customerId, category])
+  @@index([createdAt])
+}
+
+model BdExpediteRequest {
+  id            String    @id @default(uuid())
+  referenceNo   String    @unique // EXP-2026-00001
+  salesOrderId  String
+  neededBy      DateTime? @db.Date
+  urgencyNote   String    @db.Text
+  status        String    @default("PENDING") // PENDING | APPROVED | QC_HOLD | PAYMENT_HOLD | CANCELLED
+  decisionNote  String?   @db.Text
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  salesOrder  SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  requestedBy User       @relation("BdExpediteRequester", fields: [requestedById], references: [id])
+  decidedBy   User?      @relation("BdExpediteDecider", fields: [decidedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([salesOrderId])
+  @@index([requestedById])
 }

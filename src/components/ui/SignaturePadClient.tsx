@@ -5,12 +5,21 @@ import SignatureCanvas from "react-signature-canvas"
 import { Eraser, PenTool, CheckCircle2, RefreshCw } from "lucide-react"
 import { getCurrentUserSignature } from "@/app/actions/user"
 import { useI18n } from "@/components/i18n/I18nProvider"
+import { isSelectedStaffCurrentUser } from "@/lib/gmpStaff"
 
 interface SignaturePadClientProps {
   onSave: (signatureValue: string | null) => void
   label?: string
   savedSignatureUrl?: string | null
   autoLoadSaved?: boolean
+  /**
+   * Name of a staff <select>/<input> in the same form. When set, the profile
+   * signature is only offered while that field matches the signed-in user.
+   */
+  watchFieldName?: string
+  currentUserName?: string | null
+  /** Increment to clear the pad from the parent. */
+  clearSignal?: number
 }
 
 export function SignaturePadClient({
@@ -18,6 +27,9 @@ export function SignaturePadClient({
   label,
   savedSignatureUrl,
   autoLoadSaved = true,
+  watchFieldName,
+  currentUserName,
+  clearSignal,
 }: SignaturePadClientProps) {
   const { pick } = useI18n()
   const resolvedLabel = label || pick("Signature", "Tandatangan")
@@ -26,22 +38,53 @@ export function SignaturePadClient({
   const [savedUrl, setSavedUrl] = useState<string | null>(savedSignatureUrl || null)
   const [isUsingSaved, setIsUsingSaved] = useState(false)
   const [isLoadingProfile, setIsLoadingProfile] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [watchedValue, setWatchedValue] = useState("")
+
+  // Follow the selected staff member so a colleague's profile signature is never used.
+  useEffect(() => {
+    if (!watchFieldName) return
+    const form = rootRef.current?.closest("form")
+    if (!form) return
+    const read = () => {
+      const el = form.elements.namedItem(watchFieldName) as HTMLInputElement | HTMLSelectElement | null
+      setWatchedValue(el?.value || "")
+    }
+    read()
+    form.addEventListener("change", read)
+    form.addEventListener("input", read)
+    return () => {
+      form.removeEventListener("change", read)
+      form.removeEventListener("input", read)
+    }
+  }, [watchFieldName])
+
+  const staffMatches = !watchFieldName || isSelectedStaffCurrentUser(watchedValue, currentUserName)
+  const effectiveAutoLoad = autoLoadSaved && staffMatches
 
   // Fetch current user's profile signature on mount if autoLoadSaved is enabled
   useEffect(() => {
     let isMounted = true
 
     async function loadSignature() {
+      if (!effectiveAutoLoad && watchFieldName) {
+        setIsUsingSaved(prev => {
+          if (prev) onSave(null)
+          return false
+        })
+        return
+      }
+
       if (savedSignatureUrl) {
         setSavedUrl(savedSignatureUrl)
-        if (autoLoadSaved) {
+        if (effectiveAutoLoad) {
           setIsUsingSaved(true)
           onSave(savedSignatureUrl)
         }
         return
       }
 
-      if (autoLoadSaved) {
+      if (effectiveAutoLoad) {
         try {
           setIsLoadingProfile(true)
           const res = await getCurrentUserSignature()
@@ -63,7 +106,17 @@ export function SignaturePadClient({
     return () => {
       isMounted = false
     }
-  }, [savedSignatureUrl, autoLoadSaved])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedSignatureUrl, effectiveAutoLoad])
+
+  useEffect(() => {
+    if (clearSignal === undefined) return
+    sigCanvas.current?.clear()
+    setIsEmpty(true)
+    setIsUsingSaved(false)
+    onSave(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clearSignal])
 
   const handleUseSaved = () => {
     if (savedUrl) {
@@ -97,7 +150,7 @@ export function SignaturePadClient({
   }
 
   return (
-    <div className="flex flex-col items-center w-full">
+    <div ref={rootRef} className="flex flex-col items-center w-full">
       <div className="w-full flex justify-between items-center mb-2">
         <div className="flex items-center gap-2">
           <label className="text-xs font-black uppercase tracking-wider text-gray-700">
@@ -121,7 +174,7 @@ export function SignaturePadClient({
             </button>
           )}
 
-          {savedUrl && !isUsingSaved && (
+          {savedUrl && !isUsingSaved && staffMatches && (
             <button
               type="button"
               onClick={handleUseSaved}

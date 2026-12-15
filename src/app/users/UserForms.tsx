@@ -141,7 +141,7 @@ export function EditUserButton({ user, branches, units }: { user: any, branches:
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in text-left whitespace-normal">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <h3 className="font-bold text-gray-900 text-lg flex items-center">
@@ -152,7 +152,7 @@ export function EditUserButton({ user, branches, units }: { user: any, branches:
               </button>
             </div>
             
-            <div className="p-6 overflow-y-auto space-y-8">
+            <div className="p-6 overflow-y-auto overflow-x-hidden space-y-8">
               <EditProfileForm user={user} branches={branches} units={units} onClose={() => setIsOpen(false)} />
               
               <hr className="border-gray-100" />

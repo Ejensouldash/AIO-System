@@ -17,6 +17,9 @@ import {
   Package,
   Wrench,
   Loader2,
+  Network,
+  ClipboardCheck,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react"
 
@@ -110,6 +113,7 @@ export function Sidebar({
     "SALES_ORDERING_INTAKE",
     "SALES_ORDERING_CREDIT_CHECK",
     "SALES_ORDERING_ORDERS",
+    "SALES_ORDERING_FINANCE",
   ]
 
   const showSOD = hasAnyAccess(sodModules)
@@ -130,6 +134,15 @@ export function Sidebar({
     "FORMS",
   ])
   const showAssets = hasAccess("ASSETS")
+  const showBD = hasAnyAccess(["BD_DASHBOARD", "BD_CUSTOMERS_FILING", "BD_PO_SUBMIT", "BD_ORDER_TRACKING", "BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+  const bdDash = hasAnyAccess(["BD_DASHBOARD", "BD_ADMIN_CHECK", "BD_PO_SUBMIT", "BD_ORDER_TRACKING"])
+  const bdTrack = hasAnyAccess(["BD_ORDER_TRACKING", "BD_PO_SUBMIT", "BD_ADMIN_CHECK", "BD_EXPEDITE_SOD"])
+  const bdExp = hasAnyAccess(["BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+  const bdCust = hasAnyAccess(["BD_CUSTOMERS_FILING", "BD_ADMIN_CHECK"])
+  const bdSubmit = hasAnyAccess(["BD_PO_SUBMIT", "BD_ADMIN_CHECK"])
+  const showGMP = hasAnyAccess(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS", "GMP_STAFF_SETTINGS"])
+  const isFmsPath = (p: string) =>
+    (p.startsWith("/forms/maintenance/tickets") || p.startsWith("/forms/maintenance/dashboard") || p.startsWith("/forms/maintenance/assets") || p.startsWith("/forms/maintenance/purchase-requests"))
 
   const fmsEntryHref = hasAccess("MAINTENANCE_TICKETS_MANAGE")
     ? "/forms/maintenance/tickets"
@@ -140,6 +153,27 @@ export function Sidebar({
     : "/forms/maintenance/tickets/service-requests"
 
   const sections: AccordionSection[] = [
+    ...(showBD
+      ? [
+          {
+            key: "bd",
+            title: t("nav.businessDevelopment"),
+            href: bdDash ? "/business-development" : bdTrack ? "/business-development/tracking" : bdExp ? "/business-development/expedite" : "/business-development/customers",
+            icon: Briefcase,
+            iconColorClass: "text-teal-400",
+            collapsedActiveBg: "bg-teal-600 text-white",
+            subActiveClass: "bg-teal-600/30 text-teal-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/business-development"),
+            items: [
+              ...(bdDash ? [{ label: t("nav.bdDashboard"), href: "/business-development", isActive: (p: string) => p === "/business-development" }] : []),
+              ...(bdSubmit ? [{ label: t("nav.bdSubmitPo"), href: "/business-development/submit-po", isActive: (p: string) => p.startsWith("/business-development/submit-po") }] : []),
+              ...(bdTrack ? [{ label: t("nav.bdTracking"), href: "/business-development/tracking", isActive: (p: string) => p.startsWith("/business-development/tracking") }] : []),
+              ...(bdExp ? [{ label: t("nav.bdExpedite"), href: "/business-development/expedite", isActive: (p: string) => p.startsWith("/business-development/expedite") }] : []),
+              ...(bdCust ? [{ label: t("nav.bdCustomers"), href: "/business-development/customers", isActive: (p: string) => p.startsWith("/business-development/customers") }] : []),
+            ],
+          },
+        ]
+      : []),
     ...(showSOD
       ? [
           {
@@ -167,7 +201,7 @@ export function Sidebar({
               ...(canSODTab("SALES_ORDERING_CREDIT_CHECK")
                 ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check", isActive: (p: string) => p.startsWith("/forms/sales-ordering/credit-check") }]
                 : []),
-              ...(canSODTab("SALES_ORDERING_ORDERS")
+              ...(canSODTab("SALES_ORDERING_ORDERS") || hasAccess("SALES_ORDERING_FINANCE")
                 ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders", isActive: (p: string) => p.startsWith("/forms/sales-ordering/orders") }]
                 : []),
             ],
@@ -219,6 +253,9 @@ export function Sidebar({
               { label: t("nav.securityGateScanner"), href: "/forms/warehouse/gatepass/security", isActive: (p: string) => p.startsWith("/forms/warehouse/gatepass/security") },
               { label: t("nav.materialWithdrawal"), href: "/forms/warehouse/reports/raw-material", isActive: (p: string) => p.startsWith("/forms/warehouse/reports/raw-material") },
               { label: t("nav.quarantineReturns"), href: "/forms/warehouse/quarantine", isActive: (p: string) => p.startsWith("/forms/warehouse/quarantine") },
+              ...(hasAccess("PALLET_LEDGER")
+                ? [{ label: t("nav.palletTransfer"), href: "/forms/maintenance/pallet-transfer", isActive: (p: string) => p.startsWith("/forms/maintenance/pallet-transfer") }]
+                : []),
             ],
           },
         ]
@@ -233,7 +270,7 @@ export function Sidebar({
             iconColorClass: "text-sky-400",
             collapsedActiveBg: "bg-sky-600 text-white",
             subActiveClass: "bg-sky-600/30 text-sky-300 font-bold",
-            isGroupActive: (p: string) => p.startsWith("/forms/maintenance"),
+            isGroupActive: (p: string) => isFmsPath(p),
             items: [
               ...(hasAccess("MAINTENANCE_TICKETS_MANAGE")
                 ? [
@@ -278,6 +315,43 @@ export function Sidebar({
                       isActive: (p: string) => p.startsWith("/forms/maintenance/tickets/notifications"),
                     },
                   ]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...(showGMP
+      ? [
+          {
+            key: "gmp",
+            title: t("nav.gmpQuality"),
+            href: hasAccess("GMP_FORMS") ? "/forms/maintenance" : hasAccess("GMP_SUMMARY") ? "/forms/maintenance/summary" : hasAccess("GMP_REPORTS") ? "/forms/maintenance/reports" : "/forms/maintenance/settings/staff",
+            icon: ClipboardCheck,
+            iconColorClass: "text-blue-400",
+            collapsedActiveBg: "bg-blue-600 text-white",
+            subActiveClass: "bg-blue-600/30 text-blue-300 font-bold",
+            isGroupActive: (p: string) => p.startsWith("/forms/maintenance") && !isFmsPath(p) && !p.startsWith("/forms/maintenance/pallet-transfer"),
+            items: [
+              ...(hasAccess("GMP_FORMS")
+                ? [{
+                    label: t("nav.gmpChecklists"),
+                    href: "/forms/maintenance",
+                    isActive: (p: string) =>
+                      p.startsWith("/forms/maintenance") && !isFmsPath(p) &&
+                      !["/summary", "/reports", "/compliance", "/settings", "/pallet-transfer"].some(s => p.startsWith("/forms/maintenance" + s)),
+                  }]
+                : []),
+              ...(hasAccess("GMP_SUMMARY")
+                ? [{ label: t("nav.gmpSummary"), href: "/forms/maintenance/summary", isActive: (p: string) => p.startsWith("/forms/maintenance/summary") }]
+                : []),
+              ...(hasAccess("GMP_REPORTS")
+                ? [{ label: t("nav.gmpReports"), href: "/forms/maintenance/reports", isActive: (p: string) => p.startsWith("/forms/maintenance/reports") }]
+                : []),
+              ...(hasAnyAccess(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS"])
+                ? [{ label: t("nav.gmpCompliance"), href: "/forms/maintenance/compliance", isActive: (p: string) => p.startsWith("/forms/maintenance/compliance") }]
+                : []),
+              ...(hasAccess("GMP_STAFF_SETTINGS")
+                ? [{ label: t("nav.gmpStaffSettings"), href: "/forms/maintenance/settings/staff", isActive: (p: string) => p.startsWith("/forms/maintenance/settings/staff") }]
                 : []),
             ],
           },
@@ -502,6 +576,30 @@ export function Sidebar({
               {!isCollapsed && <span className="truncate">{t("nav.userManagement")}</span>}
             </span>
             {!isCollapsed && isPending("/users") && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+            )}
+          </Link>
+        )}
+
+        {/* Administration: Branches & Departments */}
+        {hasAccess("ORGANIZATION_MANAGE") && (
+          <Link
+            href="/organization"
+            prefetch={true}
+            onMouseEnter={() => prefetchRoute("/organization")}
+            onClick={() => handleLinkClick("/organization")}
+            className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              currentPath.startsWith("/organization")
+                ? "bg-cyan-600 text-white shadow-sm"
+                : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+            }`}
+            title={t("nav.organization")}
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Network className="h-5 w-5 shrink-0" />
+              {!isCollapsed && <span className="truncate">{t("nav.organization")}</span>}
+            </span>
+            {!isCollapsed && isPending("/organization") && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
             )}
           </Link>

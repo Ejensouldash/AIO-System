@@ -1,12 +1,19 @@
 import { cache } from "react"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { isSelectedStaffCurrentUser } from "@/lib/gmpStaff"
+import { isAllowedGmpStaffNameFromDb } from "@/lib/gmpStaffServer"
 
 // Dedupes auth() across every call within a single request's render tree.
 export const getSession = cache(async () => auth())
 
 export const FORM_MODULES = [
   "FORMS",
+  "GMP_FORMS",
+  "GMP_REPORTS",
+  "GMP_SUMMARY",
+  "GMP_STAFF_SETTINGS",
+  "RETENTION_SAMPLE_MANAGE",
   "PRODUCTION_STOCK",
   "HANDOVER",
   "TRANSFER_IN_HISTORY",
@@ -43,6 +50,9 @@ export const FMS_MODULES = [
 ]
 
 export const ASSET_MODULES = ["ASSETS"]
+
+/** Branch & Department (Unit) setup. SuperAdmin always has it. */
+export const ORGANIZATION_MODULE = "ORGANIZATION_MANAGE"
 
 export const WAREHOUSE_MODULES = [
   "WAREHOUSE",
@@ -141,4 +151,159 @@ export async function getUserModuleAccess(userId: string) {
     hasModule: (mod: string) => isSuperAdmin || userModules.has(mod),
     hasAnyModule: (mods: string[]) => isSuperAdmin || mods.some(m => userModules.has(m)),
   }
+}
+
+// ─── GMP & Quality ───────────────────────────────────────────
+
+export const GMP_FORMS_MODULES = ["GMP_FORMS", "MAINTENANCE_FORMS"]
+export const GMP_REPORTS_MODULES = ["GMP_REPORTS", "MAINTENANCE_REPORTS"]
+export const GMP_SUMMARY_MODULES = ["GMP_SUMMARY", "MAINTENANCE_SUMMARY"]
+export const GMP_STAFF_SETTINGS_MODULE = "GMP_STAFF_SETTINGS"
+export const GMP_ALL_MODULES = [
+  ...GMP_FORMS_MODULES,
+  ...GMP_REPORTS_MODULES,
+  ...GMP_SUMMARY_MODULES,
+  GMP_STAFF_SETTINGS_MODULE,
+  "RETENTION_SAMPLE_MANAGE",
+  "PALLET_LEDGER",
+]
+
+export function canAccessGmpForms(access: AccessInfo | null): boolean {
+  if (!access) return false
+  return access.isSuperAdmin || hasAnyModule(access, GMP_FORMS_MODULES)
+}
+
+export function canAccessGmpReports(access: AccessInfo | null): boolean {
+  if (!access) return false
+  return access.isSuperAdmin || hasAnyModule(access, GMP_REPORTS_MODULES)
+}
+
+export function canAccessGmpSummary(access: AccessInfo | null): boolean {
+  if (!access) return false
+  return access.isSuperAdmin || hasAnyModule(access, GMP_SUMMARY_MODULES)
+}
+
+export function canManageGmpStaffSettings(access: AccessInfo | null): boolean {
+  if (!access) return false
+  return access.isSuperAdmin || access.modules.includes(GMP_STAFF_SETTINGS_MODULE)
+}
+
+/**
+ * Shared server-action authorization guard for GMP maintenance forms.
+ */
+export async function requireGmpFormActionAccess(): Promise<
+  { authorized: true; access: AccessInfo } | { authorized: false; error: string }
+> {
+  const access = await getAccessInfo()
+  if (!access) {
+    return { authorized: false, error: "Unauthorized. Please log in first." }
+  }
+  if (!canAccessGmpForms(access)) {
+    return { authorized: false, error: "Forbidden: GMP form access required." }
+  }
+  return { authorized: true, access }
+}
+
+/**
+ * Shared read guard for GMP form/report actions (allows forms, reports, and summary users).
+ */
+export async function requireGmpReadAccess(): Promise<
+  { authorized: true; access: AccessInfo } | { authorized: false; error: string }
+> {
+  const access = await getAccessInfo()
+  if (!access) {
+    return { authorized: false, error: "Unauthorized. Please log in first." }
+  }
+  if (!canAccessGmpForms(access) && !canAccessGmpReports(access) && !canAccessGmpSummary(access)) {
+    return { authorized: false, error: "Forbidden: GMP access required." }
+  }
+  return { authorized: true, access }
+}
+
+const MAX_SIGNATURE_DATA_URI_LENGTH = 3_000_000
+const API_SIGNATURE_PATH_REGEX =
+  /^\/api\/users\/([^/?#]+)\/signature(?:\?(?:v|t)=([a-zA-Z0-9_-]+))?$/
+
+/**
+ * Verifies submitted signature integrity:
+ * - Preserves an unchanged persisted DB signature when editing existing records
+ * - Accepts manual PNG canvas captures (`data:image/png;base64,...`)
+ * - Rejects `/api/users/<id>/signature` profile URLs unless `<id>` matches selected staff
+ */
+export async function verifySignatureSignerMatchesStaff(
+  signatureValue: string | null | undefined,
+  staffName: string,
+  existingPersistedSignature?: string | null
+): Promise<boolean> {
+  if (!signatureValue) return false
+  const sig = signatureValue.trim()
+  if (!sig) return false
+
+  if (existingPersistedSignature && sig === existingPersistedSignature.trim()) {
+    return true
+  }
+
+  if (sig.startsWith("data:image/png;base64,")) {
+    return sig.length <= MAX_SIGNATURE_DATA_URI_LENGTH
+  }
+
+  const match = API_SIGNATURE_PATH_REGEX.exec(sig)
+  if (!match) return false
+
+  const signerUserId = match[1]
+  const signer = await prisma.user.findUnique({
+    where: { id: signerUserId },
+    select: { name: true },
+  })
+  if (!signer?.name) return false
+
+  return isSelectedStaffCurrentUser(staffName, signer.name)
+}
+
+/**
+ * Unified server-side validation for GMP operator attribution & signature binding.
+ * Enforces 22-name roster (or DB-loaded legacy fallback on edit) and blocks
+ * submitting another colleague's profile signature URL.
+ */
+export async function validateGmpStaffSubmission(opts: {
+  staffName: string | null | undefined
+  fieldLabel: string
+  signatureValue: string | null | undefined
+  requireSignature?: boolean
+  existingStaffName?: string | null
+  existingSignature?: string | null
+}): Promise<{ valid: true; trimmedStaffName: string } | { valid: false; error: string }> {
+  const trimmedStaffName = (opts.staffName || "").trim()
+  if (!trimmedStaffName) {
+    return { valid: false, error: `${opts.fieldLabel} is required.` }
+  }
+
+  if (!(await isAllowedGmpStaffNameFromDb(trimmedStaffName, opts.existingStaffName))) {
+    return {
+      valid: false,
+      error: `Invalid ${opts.fieldLabel} selection. Please choose a staff member from the approved dropdown list.`,
+    }
+  }
+
+  const submittedSig = (opts.signatureValue || "").trim()
+  const effectiveSig = submittedSig || (opts.existingSignature || "").trim()
+  if (opts.requireSignature !== false && !effectiveSig) {
+    return { valid: false, error: "Digital signature is required." }
+  }
+
+  if (effectiveSig) {
+    const signerValid = await verifySignatureSignerMatchesStaff(
+      effectiveSig,
+      trimmedStaffName,
+      opts.existingSignature
+    )
+    if (!signerValid) {
+      return {
+        valid: false,
+        error: "Profile signature does not match selected staff name. Please sign manually.",
+      }
+    }
+  }
+
+  return { valid: true, trimmedStaffName }
 }

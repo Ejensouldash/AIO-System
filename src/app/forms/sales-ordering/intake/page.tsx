@@ -34,6 +34,7 @@ export default async function IntakeQueuePage({ searchParams }: { searchParams: 
       matchedCustomer: true,
       uploadedBy: { select: { name: true } },
       salesOrder: { select: { internalSoNo: true } },
+      creditCheckCase: { select: { caseNo: true } },
     },
   })
 
@@ -51,6 +52,7 @@ export default async function IntakeQueuePage({ searchParams }: { searchParams: 
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
+                <th className="px-5 py-3">{pick("LOG No.", "No. LOG")}</th>
                 <th className="px-5 py-3">{pick("Document", "Dokumen")}</th>
                 <th className="px-5 py-3">{pick("Customer", "Pelanggan")}</th>
                 <th className="px-5 py-3">{pick("Status", "Status")}</th>
@@ -61,6 +63,19 @@ export default async function IntakeQueuePage({ searchParams }: { searchParams: 
             <tbody className="divide-y divide-slate-100">
               {items.map(item => (
                 <tr key={item.id} className="hover:bg-slate-50">
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <p className="font-mono text-xs font-black text-cyan-800">
+                      {item.logNo || "-"}
+                      {item.source === "BD" && (
+                        <span className="ml-1.5 rounded bg-teal-100 px-1.5 py-0.5 font-sans text-[10px] font-black text-teal-800" title={item.submissionNote || undefined}>BD</span>
+                      )}
+                    </p>
+                    {(item.creditCheckCase?.caseNo || item.salesOrder?.internalSoNo) && (
+                      <p className="mt-1 font-mono text-[11px] text-slate-400">
+                        {[item.creditCheckCase?.caseNo, item.salesOrder?.internalSoNo].filter(Boolean).join(" → ")}
+                      </p>
+                    )}
+                  </td>
                   <td className="px-5 py-4">
                     <p className="font-black text-slate-900">{item.fileName}</p>
                     <p className="text-xs text-slate-400">{item.documentType || pick("Unprocessed", "Belum Diproses")}</p>

@@ -67,7 +67,8 @@ export async function GET(request: Request) {
   if (
     !access ||
     (!canAccessSalesOrderingTab(access, "intake") &&
-      !canAccessSalesOrderingTab(access, "customers"))
+      !canAccessSalesOrderingTab(access, "customers") &&
+      !canAccessSalesOrderingTab(access, "creditCheck"))
   ) {
     return NextResponse.json(
       { error: "Akses AI Intake atau Customers diperlukan." },

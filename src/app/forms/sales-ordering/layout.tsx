@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { canAccessSalesOrderingTab, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { canAccessSalesOrderingTab, canViewSalesOrders, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
 import { SalesOrderingTabs } from "@/components/sales-ordering/SalesOrderingTabs"
 import { getServerI18n } from "@/lib/i18n/server"
 
@@ -20,7 +20,7 @@ export default async function SalesOrderingLayout({ children }: { children: Reac
         documents: canAccessSalesOrderingTab(access, "documents"),
         intake: canAccessSalesOrderingTab(access, "intake"),
         creditCheck: canAccessSalesOrderingTab(access, "creditCheck"),
-        orders: canAccessSalesOrderingTab(access, "orders"),
+        orders: canViewSalesOrders(access),
         isSuperAdmin: access.isSuperAdmin,
       }} />
       {children}

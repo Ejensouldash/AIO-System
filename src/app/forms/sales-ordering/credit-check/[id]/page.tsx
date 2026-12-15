@@ -9,6 +9,8 @@ import { canAccessSalesOrderingTab, canManageSalesOrderingDocuments, firstSalesO
 import type { CreditResult } from "@/lib/sales-ordering/credit-check"
 import type { ExtractedSalesDocument } from "@/lib/sales-ordering/types"
 import { getServerI18n } from "@/lib/i18n/server"
+import { CreditCaseSalesOrderPanel } from "@/components/sales-ordering/CreditCaseSalesOrderPanel"
+import { isCreditCaseApproved } from "@/lib/sales-ordering/so-service"
 
 export default async function CreditCheckDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const access = await getSalesOrderingAccess()
@@ -17,7 +19,13 @@ export default async function CreditCheckDetailPage({ params }: { params: Promis
   const { pick } = await getServerI18n()
 
   const { id } = await params
-  const item = await prisma.creditCheckCase.findUnique({ where: { id } })
+  const item = await prisma.creditCheckCase.findUnique({
+    where: { id },
+    include: {
+      intake: { select: { id: true, logNo: true } },
+      salesOrder: { select: { id: true, internalSoNo: true, status: true } },
+    },
+  })
   if (!item) notFound()
 
   if (!item.result || !item.poData) {
@@ -39,6 +47,15 @@ export default async function CreditCheckDetailPage({ params }: { params: Promis
       <Link href="/forms/sales-ordering/credit-check" className="inline-flex items-center gap-1 text-xs font-black text-cyan-700 hover:underline">
         <ArrowLeft className="h-3.5 w-3.5" /> {pick("Back to PO-SOA Check List", "Kembali ke Senarai Semakan PO-SOA")}
       </Link>
+      <CreditCaseSalesOrderPanel
+        caseId={item.id}
+        caseNo={item.caseNo}
+        logNo={item.intake?.logNo || null}
+        intakeId={item.intake?.id || null}
+        approved={isCreditCaseApproved(item)}
+        canCreate={canManageSalesOrderingDocuments(access)}
+        salesOrder={item.salesOrder}
+      />
       <CreditCheckReview
         id={item.id}
         result={item.result as unknown as CreditResult}

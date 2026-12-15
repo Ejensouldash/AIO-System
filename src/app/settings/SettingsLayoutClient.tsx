@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { ProfileForm, GlobalSettingsForm } from "./SettingsClient"
-import { User, Settings } from "lucide-react"
+import { EmailSettingsForm } from "./EmailSettingsForm"
+import { User, Settings, Mail } from "lucide-react"
 import { useI18n } from "@/components/i18n/I18nProvider"
 
 type Tab = {
@@ -26,7 +27,7 @@ export function SettingsLayoutClient({
   isTrueSuperAdmin: boolean
 }) {
   const [activeTab, setActiveTab] = useState("PROFILE")
-  const { t } = useI18n()
+  const { t, pick } = useI18n()
 
   const tabs: Tab[] = [
     {
@@ -42,6 +43,13 @@ export function SettingsLayoutClient({
             name: t("auth.globalConfig"),
             description: t("auth.globalConfigDesc"),
             icon: Settings,
+            adminOnly: true,
+          },
+          {
+            id: "EMAIL",
+            name: pick("Email & Notifications", "E-mel & Notifikasi"),
+            description: pick("Resend email delivery and Finance recipients for Sales Order invoices.", "Penghantaran e-mel Resend dan penerima Kewangan untuk invois Pesanan Jualan."),
+            icon: Mail,
             adminOnly: true,
           },
         ]
@@ -104,6 +112,7 @@ export function SettingsLayoutClient({
           <div className="pt-2 border-t border-zinc-100">
             {activeTab === "PROFILE" && <ProfileForm user={user} />}
             {activeTab === "CONFIG" && <GlobalSettingsForm settingsMap={settingsMap} />}
+            {activeTab === "EMAIL" && <EmailSettingsForm settingsMap={settingsMap} />}
           </div>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { canAccessSalesOrderingTab, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
 import { createPdfUploadUrl, safePdfName } from "@/lib/sales-ordering/r2"
+import { nextSequence } from "@/lib/sequence"
 
 export const runtime = "nodejs"
 
@@ -30,15 +31,18 @@ export async function POST(request: Request) {
     const now = new Date()
     const objectKey = `sales-order-intake/pending/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${intakeId}-${safePdfName(fileName)}`
 
-    await prisma.salesDocumentIntake.create({
-      data: {
-        id: intakeId,
-        fileName,
-        fileSize,
-        mimeType,
-        r2ObjectKey: objectKey,
-        uploadedById: access.userId,
-      },
+    await prisma.$transaction(async tx => {
+      await tx.salesDocumentIntake.create({
+        data: {
+          id: intakeId,
+          logNo: await nextSequence("POL", tx),
+          fileName,
+          fileSize,
+          mimeType,
+          r2ObjectKey: objectKey,
+          uploadedById: access.userId,
+        },
+      })
     })
 
     const uploadUrl = await createPdfUploadUrl(objectKey, mimeType)

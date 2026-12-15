@@ -145,7 +145,7 @@ export function UserSignatureModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200 text-left whitespace-normal">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden border border-gray-100 flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-purple-50/60 to-indigo-50/60 flex justify-between items-center">

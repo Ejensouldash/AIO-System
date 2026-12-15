@@ -6,6 +6,7 @@ import path from "node:path"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { SalesOrderPdfDocument, type SalesOrderPdfData } from "@/lib/pdf/SalesOrderPdfDocument"
+import { getOrderDocumentAccess } from "@/lib/sales-ordering/order-access"
 
 export const runtime = "nodejs"
 
@@ -18,6 +19,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const gate = await getOrderDocumentAccess()
+    if (!gate?.canView) return new NextResponse("Access denied", { status: 403 })
     const { id } = await params
     const download = request.nextUrl.searchParams.get("download") === "true"
 
@@ -30,6 +33,8 @@ export async function GET(
           },
         },
         items: true,
+        sourceDocument: { select: { logNo: true } },
+        creditCheckCase: { select: { caseNo: true } },
         createdBy: {
           select: { name: true },
         },
@@ -46,6 +51,8 @@ export async function GET(
             },
           },
           items: true,
+          sourceDocument: { select: { logNo: true } },
+          creditCheckCase: { select: { caseNo: true } },
           createdBy: {
             select: { name: true },
           },
@@ -69,6 +76,9 @@ export async function GET(
     const pdfData: SalesOrderPdfData = {
       id: order.id,
       internalSoNo: order.internalSoNo,
+      logNo: order.sourceDocument?.logNo || null,
+      caseNo: order.creditCheckCase?.caseNo || null,
+      invoiceNo: order.invoiceNo,
       sageSalesOrderNo: order.sageSalesOrderNo,
       poNumber: order.poNumber,
       customerDocumentNo: order.customerDocumentNo,

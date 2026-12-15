@@ -23,6 +23,9 @@ import {
   ChevronDown,
   Loader2,
   LayoutDashboard,
+  Network,
+  ClipboardCheck,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react"
 
@@ -63,7 +66,10 @@ export function MobileAppDrawer({
   // Auto-open the module group that matches current route when drawer opens
   useEffect(() => {
     if (!isOpen) return
-    if (pathname.startsWith("/forms/maintenance")) setExpandedGroup("fms")
+    const isFms = ["tickets", "dashboard", "assets", "purchase-requests"].some(s => pathname.startsWith(`/forms/maintenance/${s}`))
+    if (pathname.startsWith("/business-development")) setExpandedGroup("bd")
+    else if (pathname.startsWith("/forms/maintenance") && !isFms) setExpandedGroup("gmp")
+    else if (pathname.startsWith("/forms/maintenance")) setExpandedGroup("fms")
     else if (pathname.startsWith("/dashboard/assets")) setExpandedGroup("assets")
     else if (pathname.startsWith("/forms/sales-ordering")) setExpandedGroup("salesOrdering")
     else if (pathname.startsWith("/forms/production") || pathname === "/forms/dashboard") setExpandedGroup("production")
@@ -133,6 +139,23 @@ export function MobileAppDrawer({
   ]
 
   const groups: DrawerGroup[] = [
+    ...(hasAny(["BD_DASHBOARD", "BD_CUSTOMERS_FILING", "BD_PO_SUBMIT", "BD_ORDER_TRACKING", "BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"])
+      ? [
+          {
+            key: "bd",
+            title: t("nav.businessDevelopment"),
+            icon: Briefcase,
+            badgeClass: "bg-teal-500/20 text-teal-300 border-teal-500/30",
+            links: [
+              ...(hasAny(["BD_DASHBOARD", "BD_ADMIN_CHECK", "BD_PO_SUBMIT", "BD_ORDER_TRACKING"]) ? [{ label: t("nav.bdDashboard"), href: "/business-development" }] : []),
+              ...(hasAny(["BD_PO_SUBMIT", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdSubmitPo"), href: "/business-development/submit-po" }] : []),
+              ...(hasAny(["BD_ORDER_TRACKING", "BD_PO_SUBMIT", "BD_ADMIN_CHECK", "BD_EXPEDITE_SOD"]) ? [{ label: t("nav.bdTracking"), href: "/business-development/tracking" }] : []),
+              ...(hasAny(["BD_EXPEDITE_REQUEST", "BD_EXPEDITE_SOD", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdExpedite"), href: "/business-development/expedite" }] : []),
+              ...(hasAny(["BD_CUSTOMERS_FILING", "BD_ADMIN_CHECK"]) ? [{ label: t("nav.bdCustomers"), href: "/business-development/customers" }] : []),
+            ],
+          },
+        ]
+      : []),
     ...(hasAny(["MAINTENANCE_TICKETS_MANAGE", "MAINTENANCE_DASHBOARD", "MAINTENANCE_ASSETS", "MAINTENANCE_TECHNICIAN", "FORMS"])
       ? [
           {
@@ -161,6 +184,23 @@ export function MobileAppDrawer({
           },
         ]
       : []),
+    ...(hasAny(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS", "GMP_STAFF_SETTINGS"])
+      ? [
+          {
+            key: "gmp",
+            title: t("nav.gmpQuality"),
+            icon: ClipboardCheck,
+            badgeClass: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+            links: [
+              ...(hasAccess("GMP_FORMS") ? [{ label: t("nav.gmpChecklists"), href: "/forms/maintenance" }] : []),
+              ...(hasAccess("GMP_SUMMARY") ? [{ label: t("nav.gmpSummary"), href: "/forms/maintenance/summary" }] : []),
+              ...(hasAccess("GMP_REPORTS") ? [{ label: t("nav.gmpReports"), href: "/forms/maintenance/reports" }] : []),
+              ...(hasAny(["GMP_FORMS", "GMP_SUMMARY", "GMP_REPORTS"]) ? [{ label: t("nav.gmpCompliance"), href: "/forms/maintenance/compliance" }] : []),
+              ...(hasAccess("GMP_STAFF_SETTINGS") ? [{ label: t("nav.gmpStaffSettings"), href: "/forms/maintenance/settings/staff" }] : []),
+            ],
+          },
+        ]
+      : []),
     ...(hasAccess("ASSETS")
       ? [
           {
@@ -179,7 +219,7 @@ export function MobileAppDrawer({
           },
         ]
       : []),
-    ...(hasAny(["SALES_ORDERING", "SALES_ORDERING_DASHBOARD", "SALES_ORDERING_CUSTOMERS", "SALES_ORDERING_DOCUMENTS", "SALES_ORDERING_INTAKE", "SALES_ORDERING_CREDIT_CHECK", "SALES_ORDERING_ORDERS"])
+    ...(hasAny(["SALES_ORDERING", "SALES_ORDERING_DASHBOARD", "SALES_ORDERING_CUSTOMERS", "SALES_ORDERING_DOCUMENTS", "SALES_ORDERING_INTAKE", "SALES_ORDERING_CREDIT_CHECK", "SALES_ORDERING_ORDERS", "SALES_ORDERING_FINANCE"])
       ? [
           {
             key: "salesOrdering",
@@ -192,7 +232,7 @@ export function MobileAppDrawer({
               ...(canSODTab("SALES_ORDERING_DOCUMENTS") ? [{ label: t("nav.documents"), href: "/forms/sales-ordering/documents" }] : []),
               ...(canSODTab("SALES_ORDERING_INTAKE") ? [{ label: t("nav.poUpload"), href: "/forms/sales-ordering/intake" }] : []),
               ...(canSODTab("SALES_ORDERING_CREDIT_CHECK") ? [{ label: t("nav.poSoaCheck"), href: "/forms/sales-ordering/credit-check" }] : []),
-              ...(canSODTab("SALES_ORDERING_ORDERS") ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders" }] : []),
+              ...(canSODTab("SALES_ORDERING_ORDERS") || hasAccess("SALES_ORDERING_FINANCE") ? [{ label: t("nav.salesOrders"), href: "/forms/sales-ordering/orders" }] : []),
             ],
           },
         ]
@@ -421,6 +461,17 @@ export function MobileAppDrawer({
                   >
                     <Users className="h-4 w-4 text-cyan-400" />
                     {t("nav.users")}
+                  </Link>
+                )}
+                {hasAccess("ORGANIZATION_MANAGE") && (
+                  <Link
+                    href="/organization"
+                    prefetch={true}
+                    onClick={() => handleNavigate("/organization")}
+                    className="col-span-2 flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700/80"
+                  >
+                    <Network className="h-4 w-4 text-emerald-400" />
+                    {t("nav.organization")}
                   </Link>
                 )}
                 <Link

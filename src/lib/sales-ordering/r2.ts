@@ -96,3 +96,27 @@ export async function deleteR2Object(objectKey: string) {
   const { bucket } = getR2Config()
   await getR2Client().send(new DeleteObjectCommand({ Bucket: bucket, Key: objectKey }))
 }
+
+/** Signed inline view URL for any stored file type (PDF or image). */
+export async function createFileViewUrl(objectKey: string, contentType: string, fileName?: string) {
+  const { bucket } = getR2Config()
+  const safeName = (fileName || "document").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 100)
+  return getSignedUrl(
+    getR2Client(),
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: objectKey,
+      ResponseContentType: contentType,
+      ResponseContentDisposition: `inline; filename="${safeName}"`,
+    }),
+    { expiresIn: 3600 },
+  )
+}
+
+/** Moves an object to a new key (R2 has no rename: copy + delete). */
+export async function moveR2Object(fromKey: string, toKey: string, contentType: string) {
+  const body = await readR2Object(fromKey)
+  await putR2Object(toKey, body, contentType)
+  await deleteR2Object(fromKey).catch(() => undefined)
+  return body
+}

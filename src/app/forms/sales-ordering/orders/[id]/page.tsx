@@ -4,7 +4,9 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { ArrowLeft, Download, FileText, Printer, ShieldCheck } from "lucide-react"
 import { prisma } from "@/lib/prisma"
-import { canAccessSalesOrderingTab, firstSalesOrderingPath, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { canManageSalesOrderFinance, canViewSalesOrders, firstSalesOrderingPath, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
+import { SalesOrderFinancePanel } from "@/components/sales-ordering/SalesOrderFinancePanel"
+import { getFinancePanelData } from "@/lib/sales-ordering/finance-data"
 import { getServerI18n } from "@/lib/i18n/server"
 
 const snapshotText = (value: unknown) =>
@@ -17,10 +19,17 @@ function formatItemTitle(sku: string | null | undefined, desc: string, fallback:
   return desc || sku || fallback
 }
 
-export default async function SalesOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SalesOrderDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams?: Promise<{ action?: string }>
+}) {
   const access = await getSalesOrderingAccess()
   if (!access) redirect("/dashboard")
-  if (!canAccessSalesOrderingTab(access, "orders")) redirect(firstSalesOrderingPath(access))
+  if (!canViewSalesOrders(access)) redirect(firstSalesOrderingPath(access))
+  const action = (await searchParams)?.action
   const { pick, tStatus, formatDate, formatDateTime } = await getServerI18n()
   const { id } = await params
 
@@ -46,6 +55,12 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
   }
   if (!order) notFound()
 
+  const finance = await getFinancePanelData(order.id)
+  const statusTone =
+    order.status === "AWAITING_INVOICE" || order.status === "AWAITING_PAYMENT"
+      ? "bg-amber-100 border-amber-300 text-amber-800"
+      : "bg-emerald-100 border-emerald-300 text-emerald-800"
+
   const pdfUrl = `/api/sales-ordering/pdf/so/${order.id}`
   const pdfDownloadUrl = `/api/sales-ordering/pdf/so/${order.id}?download=true`
 
@@ -63,7 +78,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
           <div>
             <div className="flex items-center gap-3">
               <h2 className="text-3xl font-black text-slate-950 font-mono">{order.internalSoNo}</h2>
-              <span className="rounded-full bg-emerald-100 border border-emerald-300 px-3.5 py-1 text-xs font-black uppercase text-emerald-800 tracking-wider">
+              <span className={`rounded-full border px-3.5 py-1 text-xs font-black uppercase tracking-wider ${statusTone}`}>
                 {tStatus(order.status)}
               </span>
             </div>
@@ -107,6 +122,15 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
           </p>
         </div>
       </div>
+
+      {finance && (
+        <SalesOrderFinancePanel
+          order={finance.order}
+          attachments={finance.attachments}
+          canManageFinance={canManageSalesOrderFinance(access)}
+          autoOpenInvoice={action === "invoice"}
+        />
+      )}
 
       {/* Details Grid */}
       <section className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">

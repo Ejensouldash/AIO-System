@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { canAccessSalesOrderingTab, getSalesOrderingAccess } from "@/lib/sales-ordering/access"
 import { createPdfUploadUrl, safePdfName } from "@/lib/sales-ordering/r2"
 import type { CheckMode } from "@/lib/sales-ordering/decision-engine"
+import { nextSequence } from "@/lib/sequence"
 
 export const runtime = "nodejs"
 const MAX_SIZE = 20 * 1024 * 1024
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     await prisma.creditCheckCase.create({
       data: {
         id,
+        caseNo: await nextSequence("PSC"),
         poFileName: body.poName!,
         poR2ObjectKey,
         soaFileName: body.soaName!,

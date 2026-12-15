@@ -26,6 +26,9 @@ export type SalesOrderItemData = {
 export type SalesOrderPdfData = {
   id: string
   internalSoNo: string
+  logNo?: string | null
+  caseNo?: string | null
+  invoiceNo?: string | null
   sageSalesOrderNo?: string | null
   poNumber?: string | null
   customerDocumentNo?: string | null
@@ -515,6 +518,11 @@ export function SalesOrderPdfDocument({
             <View style={styles.soBadge}>
               <Text style={styles.soBadgeText}>{data.internalSoNo}</Text>
             </View>
+            {(data.logNo || data.caseNo || data.invoiceNo) && (
+              <Text style={[styles.docSubTitle, { marginTop: 3 }]}>
+                {[data.logNo && `LOG ${data.logNo}`, data.caseNo && `PSC ${data.caseNo}`, data.invoiceNo && `INV ${data.invoiceNo}`].filter(Boolean).join("  |  ")}
+              </Text>
+            )}
             <View style={styles.statusBadge}>
               <Text style={styles.statusBadgeText}>STATUS: {data.status}</Text>
             </View>
